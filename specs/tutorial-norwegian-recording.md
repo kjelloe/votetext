@@ -12,6 +12,10 @@ English. One video takes about 51 takes and 10–11 minutes of speech.
 
 The steps below use the Oslo scenario; drop `--scenario oslo` for the garden one.
 
+**2026-11-19:** the takes can also be synthesised in the owner's cloned voice instead of recorded —
+`specs/tutorial-norwegian-tts.md` (Chatterbox Multilingual, Piper as backup). A recorded take still wins over a
+synthesised one for any beat, so this guide stays the way to fix single beats by hand.
+
 ## 1. Print the take list
 
 ```bash

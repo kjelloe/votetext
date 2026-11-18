@@ -167,3 +167,5 @@ tests/e2e/.auth/
 
 # Extras
 archive/
+tutorial/.venv/
+tutorial/voices/
