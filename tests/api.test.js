@@ -634,19 +634,22 @@ test('POST /variants/:id/relations — add relation → 201', async () => {
     assert.equal(r.status, 201);
 });
 
-test('POST /variants/:id/relations — duplicate → 409', async () => {
-    // Use the existing overlapping variants (overlaps relations are auto-created)
+test('POST /variants/:id/relations — duplicate → 409; closed (archived) document → 422', async () => {
     const vList = db.prepare('SELECT id FROM variants WHERE document_id = ? LIMIT 2').all(docId);
     if (vList.length < 2) return;
     const [a, b] = vList;
-    // Insert manually
-    db.prepare("INSERT OR IGNORE INTO variant_relations (from_variant_id, to_variant_id, relation_type, created_by) VALUES (?, ?, 'conflicts', 1)").run(a.id, b.id);
-    // Try to insert same relation via API
-    const r = await req('POST', `/variants/${a.id}/relations`, {
-        body: { to_variant_id: b.id, relation_type: 'conflicts' },
-        cookie: sessionCookie,
-    });
+    const closed = await req('POST', `/variants/${a.id}/relations`, { body: { to_variant_id: b.id, relation_type: 'conflicts' }, cookie: sessionCookie });
+    assert.equal(closed.status, 422, 'docId is archived at this point: closed to new relations');
+
+    const d = await req('POST', '/documents', { body: { title: 'Dup relation', text: 'Alpha beta gamma delta' }, cookie: sessionCookie });
+    await req('POST', `/documents/${d.data.document.id}/status`, { body: { status: 'open' }, cookie: sessionCookie });
+    const mk = async (cs, ce) => (await req('POST', `/documents/${d.data.document.id}/variants`, { body: { char_start: cs, char_end: ce, operation: 'replace', new_text: 'X', title: 'dup' }, cookie: sessionCookie })).data.variant.id;
+    const x = await mk(0, 5), y = await mk(6, 10);
+    db.prepare("INSERT OR IGNORE INTO variant_relations (from_variant_id, to_variant_id, relation_type, created_by) VALUES (?, ?, 'conflicts', 1)").run(x, y);
+    const r = await req('POST', `/variants/${x}/relations`, { body: { to_variant_id: y, relation_type: 'conflicts' }, cookie: sessionCookie });
     assert.equal(r.status, 409);
+    const bad = await req('POST', `/variants/${x}/relations`, { body: { to_variant_id: { id: y }, relation_type: 'conflicts' }, cookie: sessionCookie });
+    assert.equal(bad.status, 400, 'a non-integer id is refused, not a 500');
 });
 
 // ── SOFT DELETE (G14) ─────────────────────────────────────────────────────────
@@ -768,9 +771,14 @@ test('GET /activity?mine=true — returns only own actions', async () => {
 // ── STATUS LIFECYCLE EDGE CASES (H7 / H9) ────────────────────────────────────
 // docId is archived at this point in the test sequence
 
-test('POST /documents/:id/status — archived → any → 422', async () => {
-    const r = await req('POST', `/documents/${docId}/status`, { body: { status: 'resolved' }, cookie: sessionCookie });
+test('POST /documents/:id/status — archived → open → 422; archived → resolved reopens (admin only) and back', async () => {
+    let r = await req('POST', `/documents/${docId}/status`, { body: { status: 'open' }, cookie: sessionCookie });
     assert.equal(r.status, 422);
+    r = await req('POST', `/documents/${docId}/status`, { body: { status: 'resolved' }, cookie: sessionCookie });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.document.status, 'resolved');
+    r = await req('POST', `/documents/${docId}/status`, { body: { status: 'archived' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
 });
 
 test('POST /documents/:id/variants — propose on archived document → 422', async () => {
@@ -3449,4 +3457,136 @@ test('AF4: invite email must be a string with @ and at most 254 characters, and 
     assert.equal(ok.status, 201);
     assert.equal(users(), before + 1);
     assert.ok(db.prepare('SELECT id FROM users WHERE email = ?').get('af-viewer@test.com'), 'trimmed and lower-cased');
+});
+
+// ============================================================================
+// Group AG — lifecycle decisions after the 2026-11-18 review (T3 in plan-update.md)
+// ============================================================================
+
+let agDocId, agA, agB, agProposerCookie, agVoterCookie;
+
+test('AG1: setup — open document, proposer and voter; the proposer owns proposal A', async () => {
+    const d = await req('POST', '/documents', { body: { title: 'AG lifecycle', text: 'Alpha beta gamma.\nDelta epsilon zeta.' }, cookie: sessionCookie });
+    agDocId = d.data.document.id;
+    await req('POST', `/documents/${agDocId}/status`, { body: { status: 'open' }, cookie: sessionCookie });
+    for (const [email, level] of [['ag-proposer@test.com', 'proposer'], ['ag-voter@test.com', 'voter']]) {
+        const r = await req('POST', `/documents/${agDocId}/access`, { body: { email, access_level: level }, cookie: sessionCookie });
+        assert.equal(r.status, 201);
+    }
+    agProposerCookie = await loginAs('ag-proposer@test.com');
+    agVoterCookie = await loginAs('ag-voter@test.com');
+    const mk = async (cs, ce, title, cookie) => (await req('POST', `/documents/${agDocId}/variants`, { body: { char_start: cs, char_end: ce, operation: 'replace', new_text: 'X', title }, cookie })).data.variant.id;
+    agA = await mk(0, 5, 'AG-A', agProposerCookie);
+    agB = await mk(6, 10, 'AG-B', sessionCookie);
+    assert.ok(agA && agB);
+});
+
+test('AG2: voting → open with recorded tallies needs a choice; keep locks the tallied proposal (T3.2)', async () => {
+    const status = (s, extra = {}) => req('POST', `/documents/${agDocId}/status`, { body: { status: s, ...extra }, cookie: sessionCookie });
+    assert.equal((await status('voting')).status, 200);
+    assert.equal((await status('final_voting')).status, 200);
+    const t = await req('PATCH', `/variants/${agA}/final-vote`, { body: { yes: 5, no: 1, abstain: 0 }, cookie: sessionCookie });
+    assert.equal(t.status, 200, JSON.stringify(t.data));
+    assert.equal((await status('voting')).status, 200);
+
+    let r = await status('open');
+    assert.equal(r.status, 422);
+    assert.equal(r.data.tallied, 1);
+    r = await status('open', { tallies: 'later' });
+    assert.equal(r.status, 422);
+    r = await status('open', { tallies: 'keep' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const kept = db.prepare('SELECT final_yes FROM variants WHERE id = ?').get(agA);
+    assert.equal(kept.final_yes, 5);
+    const log = db.prepare("SELECT metadata FROM activity_log WHERE document_id = ? AND action = 'document_status_changed' ORDER BY id DESC LIMIT 1").get(agDocId);
+    assert.equal(JSON.parse(log.metadata).tallies, 'keep');
+
+    const edit = await req('PATCH', `/variants/${agA}`, { body: { title: 'AG-A edited' }, cookie: agProposerCookie });
+    assert.equal(edit.status, 422, 'a tallied proposal is locked while the tally is kept');
+    assert.match(edit.data.error, /locked/);
+    const other = await req('PATCH', `/variants/${agB}`, { body: { title: 'AG-B edited' }, cookie: sessionCookie });
+    assert.equal(other.status, 200, 'untallied proposals edit as before');
+});
+
+test('AG3: voting → open with tallies: clear drops them and unlocks editing; no tallies → no choice needed', async () => {
+    const status = (s, extra = {}) => req('POST', `/documents/${agDocId}/status`, { body: { status: s, ...extra }, cookie: sessionCookie });
+    assert.equal((await status('voting')).status, 200);
+    let r = await status('open', { tallies: 'clear' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(db.prepare('SELECT final_yes FROM variants WHERE id = ?').get(agA).final_yes, null);
+    const edit = await req('PATCH', `/variants/${agA}`, { body: { title: 'AG-A edited' }, cookie: agProposerCookie });
+    assert.equal(edit.status, 200);
+    assert.equal((await status('voting')).status, 200);
+    r = await status('open');
+    assert.equal(r.status, 200, 'nothing tallied: the choice is not required');
+});
+
+test('AG4: unhide is refused once the document is resolved (T3.1)', async () => {
+    const status = (s, extra = {}) => req('POST', `/documents/${agDocId}/status`, { body: { status: s, ...extra }, cookie: sessionCookie });
+    const hide = await req('POST', `/variants/${agB}/hide`, { body: {}, cookie: sessionCookie });
+    assert.equal(hide.status, 200, JSON.stringify(hide.data));
+    assert.equal((await status('voting')).status, 200);
+    assert.equal((await status('final_voting')).status, 200);
+    const t = await req('PATCH', `/variants/${agA}/final-vote`, { body: { yes: 1, no: 5, abstain: 0 }, cookie: sessionCookie });
+    assert.equal(t.status, 200);
+    const r = await status('resolved');
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const un = await req('POST', `/variants/${agB}/unhide`, { body: {}, cookie: sessionCookie });
+    assert.equal(un.status, 422);
+    assert.match(un.data.error, /resolved/);
+    assert.equal(db.prepare('SELECT is_hidden FROM variants WHERE id = ?').get(agB).is_hidden, 1);
+});
+
+test('AG5: an archived document is closed — resolved text readable, proposals/discussion/votes supervisor-only, no new comments (UC-27)', async () => {
+    const c = await req('POST', `/variants/${agA}/comments`, { body: { text: 'still open for discussion while resolved' }, cookie: agVoterCookie });
+    assert.equal(c.status, 201, 'commenting on a resolved document stays allowed');
+    let r = await req('POST', `/documents/${agDocId}/status`, { body: { status: 'archived' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+
+    const text = await req('GET', `/documents/${agDocId}/resolved-text`, { cookie: agVoterCookie });
+    assert.equal(text.status, 200);
+    assert.ok(typeof text.data.text === 'string' && text.data.text.length > 0);
+    const list = await req('GET', `/documents/${agDocId}/variants`, { cookie: agVoterCookie });
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.data.variants, []);
+    assert.equal(list.data.closed, true);
+    for (const sub of ['', '/comments', '/votes', '/relations']) {
+        const x = await req('GET', `/variants/${agA}${sub}`, { cookie: agVoterCookie });
+        assert.equal(x.status, 403, `GET /variants/:id${sub} is closed`);
+        assert.equal(x.data.error, 'This document is closed');
+    }
+    const post = await req('POST', `/variants/${agA}/comments`, { body: { text: 'too late' }, cookie: agVoterCookie });
+    assert.equal(post.status, 422);
+    const ownerPost = await req('POST', `/variants/${agA}/comments`, { body: { text: 'too late for the owner too' }, cookie: sessionCookie });
+    assert.equal(ownerPost.status, 422);
+
+    const owner = await req('GET', `/documents/${agDocId}/variants`, { cookie: sessionCookie });
+    assert.ok(owner.data.variants.length >= 1, 'supervisor+ still sees the proposals');
+    assert.equal((await req('GET', `/variants/${agA}/comments`, { cookie: sessionCookie })).status, 200);
+
+    r = await req('POST', `/documents/${agDocId}/status`, { body: { status: 'resolved' }, cookie: sessionCookie });
+    assert.equal(r.status, 200, 'the admin can reopen a closed document to resolved');
+    const again = await req('GET', `/documents/${agDocId}/variants`, { cookie: agVoterCookie });
+    assert.ok(again.data.variants.length >= 1 && !again.data.closed);
+    const vote = db.prepare("SELECT COUNT(*) n FROM variants WHERE document_id = ? AND status = 'approved'").get(agDocId).n;
+    assert.equal(vote, 0, 'reopening from archived does not re-run the resolve (A failed its tally)');
+});
+
+test('AG6: access-management actions are listed for supervisor+ only (T3.4)', async () => {
+    const voter = db.prepare('SELECT id FROM users WHERE email = ?').get('ag-voter@test.com');
+    const b = await req('PATCH', `/documents/${agDocId}/access/${voter.id}`, { body: { blocked: true }, cookie: sessionCookie });
+    assert.equal(b.status, 200, JSON.stringify(b.data));
+    await req('PATCH', `/documents/${agDocId}/access/${voter.id}`, { body: { blocked: false }, cookie: sessionCookie });
+    const actions = rows => rows.filter(a => a.document_id === agDocId).map(a => a.action);
+    const asOwner = actions((await req('GET', `/documents/${agDocId}/activity`, { cookie: sessionCookie })).data.activity);
+    assert.ok(asOwner.includes('user_blocked') && asOwner.includes('user_unblocked'));
+    const asProposer = actions((await req('GET', `/documents/${agDocId}/activity`, { cookie: agProposerCookie })).data.activity);
+    assert.ok(asProposer.length > 0 && !asProposer.includes('user_blocked') && !asProposer.includes('user_unblocked'));
+    const feed = actions((await req('GET', '/activity', { cookie: sessionCookie })).data.activity);
+    assert.ok(!feed.includes('user_blocked'), 'the global feed is always redacted');
+});
+
+test('AG7: Permissions-Policy header is set', async () => {
+    const r = await fetch('http://localhost:3099/');
+    assert.match(r.headers.get('permissions-policy') || '', /microphone=\(\)/);
 });

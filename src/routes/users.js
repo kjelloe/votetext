@@ -27,8 +27,10 @@ router.patch('/:id/protection', requireAuth, requireRole('superadmin'), (req, re
         const user = getOne('SELECT id, is_protected FROM users WHERE id = ?', [req.params.id]);
         if (!user) return res.status(404).json({ error: 'User not found' });
         const val = req.body.is_protected ? 1 : 0;
-        run("UPDATE users SET is_protected = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [val, user.id]);
-        logActivity(req.user.id, null, null, val ? 'user_protected' : 'user_unprotected', { target_user_id: user.id });
+        transaction(() => {
+            run("UPDATE users SET is_protected = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [val, user.id]);
+            logActivity(req.user.id, null, null, val ? 'user_protected' : 'user_unprotected', { target_user_id: user.id });
+        });
         res.json({ user: getOne(`SELECT ${USER_FIELDS} FROM users WHERE id = ?`, [user.id]) });
     } catch (err) {
         next(err);

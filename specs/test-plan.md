@@ -544,6 +544,20 @@ Also changed: the variants-list test no longer expects `top_percent` (setting re
 Also changed: "cross-document relation" now expects 404 (no existence oracle); the copy-data
 ownership test grants bob `creator` first.
 
+## Group AG — Lifecycle decisions after the 2026-11-18 review (plan-update.md T3, UC-27, UC-28)
+
+| ID | Scenario | Expected |
+|----|----------|----------|
+| AG1 | Setup: open document, `proposer` (owns A) and `voter`, B by the owner | 201s |
+| AG2 | voting → final_voting, tally on A, back to voting, then `open` without / with `tallies: 'later'` / with `'keep'` | 422 `{ tallied: 1 }` twice; 200 with keep, `final_yes` still 5, metadata `tallies: 'keep'`; proposer's `PATCH /variants/A` → 422 "locked", B edits normally |
+| AG3 | voting → `open` with `tallies: 'clear'`; then voting → open with nothing tallied | `final_yes` NULL, A editable again; no choice required |
+| AG4 | Hide B, resolve (A fails its tally), `POST /variants/B/unhide` | 422 mentioning resolved; B stays hidden |
+| AG5 | Comment on the resolved document, archive it, read as voter / owner, reopen | comment 201; voter: resolved text 200, variants `[]` + `closed: true`, `GET /variants/:id`, `/comments`, `/votes`, `/relations` 403 "This document is closed", `POST /comments` 422 for voter and owner; owner lists the proposals; archived → resolved 200 and the voter sees them again, no proposal flipped to approved |
+| AG6 | Block and unblock the voter | owner's document feed lists `user_blocked`/`user_unblocked`; proposer's feed and the global feed do not |
+| AG7 | Any response | `Permissions-Policy` carries `microphone=()` |
+
+Also changed: the duplicate-relation test now runs on a fresh open document (the shared document is archived by then and answers 422), and checks that a non-integer `to_variant_id` is a 400; "archived → any" became "archived → open 422, archived → resolved 200 and back".
+
 ## Unit tests (`tests/unit.test.js`)
 
 > 39 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts — no DB, no server. Run as
@@ -600,7 +614,7 @@ ownership test grants bob `creator` first.
 
 ## Playwright E2E Suite
 
-> Tests live in `tests/e2e/*.spec.js` (92 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
+> Tests live in `tests/e2e/*.spec.js` (96 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
 > Requires system libs (`sudo npx playwright install-deps`) the first time; uses Firefox.
 > The suite manages its own server lifecycle and isolated DB — does not touch `votetext.db`.
 > Specs create their own documents via the API (`tests/e2e/helpers.js`) so they stay order-independent.
@@ -633,7 +647,8 @@ ownership test grants bob `creator` first.
 | `browse.spec.js` | UC-25 | Three proposals (one voted, one commented): order *Most voted* / *Most discussed* / *Newest* reorder the sidebar and *Newest* survives a reload; *Not yet voted by me (2)* hides the voted one; proposal page Next/Prev follow *Newest*, and under the voter filter Next skips the voted proposal; changing a selector keeps keyboard focus on it; once the document is in final voting the *Not yet voted by me* option is gone and a stored choice falls back to *All* |
 | `regression.spec.js` | guard rail | Bugs that only show on the second action in one page: Reply after the thread re-rendered; Change status touching a previously opened document; a document without overlapping proposals reaching final voting; selecting text inside a highlighted line; "Use different email" on the login form |
 | `theme.spec.js` | dark mode (Phase D) | A dark system scheme shows the toggle pressed with no `data-theme`; a click sets `data-theme="light"`, flips `aria-pressed` and the label, changes the canvas colour and survives a reload (`localStorage.vt_theme`); a second click returns to dark; a light system stays light with nothing stored; the button sits at the right edge of the header |
-| `xss.spec.js` | guard rail | Hostile `<img onerror>` / `<script>` payloads in document title, variant title/rationale/text, and comments render as inert text (`esc()` regression net for template changes) |
+| `xss.spec.js` | guard rail | Hostile `<img onerror>` / `<script>` payloads in document title, variant title/rationale/text, and comments render as inert text (`esc()` regression net for template changes); a user whose display name and organisation carry the payloads is inert in the comment thread, the activity feed and user search; the resolved-text print popup escapes the title |
+| `lifecycle.spec.js` | UC-27, UC-28 | voting → open shows the tallies choice; *keep* leaves the proposal page with a *Locked* note and no Edit; the status modal explains closing; a voter on an archived document gets the resolved-text view with the closed notice, no proposal cards, and no proposal page |
 
 ### Known limitations
 

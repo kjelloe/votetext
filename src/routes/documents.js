@@ -5,7 +5,7 @@ const { db, getOne, getAll, run, transaction, logActivity, applyVotingSchedules 
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { checkText, pickSettings } = require('../lib/limits');
 const { proposalCooldown } = require('../lib/cooldown');
-const { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL } = require('../middleware/access');
+const { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL, MANAGEMENT_ACTIONS_SQL } = require('../middleware/access');
 const { applyVariantsToText, decideOutcomes, escapeHtml, VALID_THRESHOLDS, importText, importPagedText, exportPagedText } = require('../lib/text');
 const { sendMail, budgetLeft } = require('../lib/mail');
 
@@ -115,7 +115,7 @@ const VALID_TRANSITIONS = {
     voting: ['resolved', 'open', 'final_voting'],
     final_voting: ['resolved', 'voting'],
     resolved: ['archived'],
-    archived: [],
+    archived: ['resolved'],
 };
 
 // GET /api/documents
@@ -256,17 +256,18 @@ router.patch('/:id', requireAuth, requireDocumentAccess('editor'), (req, res, ne
             if (bad) return res.status(400).json({ error: bad });
         }
 
-        run(
-            "UPDATE documents SET title = ?, description = ?, settings = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-            [
-                title != null ? title.trim() : doc.title,
-                description != null ? description.trim() : doc.description,
-                JSON.stringify(newSettings),
-                doc.id,
-            ]
-        );
-
-        logActivity(req.user.id, doc.id, null, 'document_updated', {});
+        transaction(() => {
+            run(
+                "UPDATE documents SET title = ?, description = ?, settings = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+                [
+                    title != null ? title.trim() : doc.title,
+                    description != null ? description.trim() : doc.description,
+                    JSON.stringify(newSettings),
+                    doc.id,
+                ]
+            );
+            logActivity(req.user.id, doc.id, null, 'document_updated', {});
+        });
         res.json({ document: getOne('SELECT * FROM documents WHERE id = ?', [doc.id]) });
     } catch (err) {
         next(err);
@@ -297,8 +298,10 @@ router.post('/:id/status', requireAuth, requireDocumentAccess('supervisor'), (re
 
         if (cancel_schedule) {
             if (!doc.voting_scheduled_at) return res.status(422).json({ error: 'No scheduled voting to cancel' });
-            run("UPDATE documents SET voting_scheduled_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [doc.id]);
-            logActivity(req.user.id, doc.id, null, 'voting_schedule_cancelled', {});
+            transaction(() => {
+                run("UPDATE documents SET voting_scheduled_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [doc.id]);
+                logActivity(req.user.id, doc.id, null, 'voting_schedule_cancelled', {});
+            });
             return res.json({ document: fullDoc() });
         }
 
@@ -312,20 +315,38 @@ router.post('/:id/status', requireAuth, requireDocumentAccess('supervisor'), (re
             const mins = parseInt(countdown_minutes);
             if (mins > 10080) return res.status(400).json({ error: 'Countdown cannot exceed 10080 minutes (14 days)' });
             const scheduledAt = new Date(Date.now() + mins * 60000).toISOString();
-            run("UPDATE documents SET voting_scheduled_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [scheduledAt, doc.id]);
-            logActivity(req.user.id, doc.id, null, 'voting_scheduled', { countdown_minutes: mins, scheduled_at: scheduledAt });
+            transaction(() => {
+                run("UPDATE documents SET voting_scheduled_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [scheduledAt, doc.id]);
+                logActivity(req.user.id, doc.id, null, 'voting_scheduled', { countdown_minutes: mins, scheduled_at: scheduledAt });
+            });
             return res.json({ document: fullDoc() });
         }
 
-        if (status === 'resolved') {
+        const resolving = status === 'resolved' && doc.status !== 'archived';
+        if (resolving) {
             const blocker = resolveBlocker(doc);
             if (blocker) return res.status(422).json(blocker);
         }
 
+        // voting → open reopens editing: the admin says what happens to tallies recorded in final voting
+        let tallies = null;
+        if (doc.status === 'voting' && status === 'open') {
+            const tallied = getOne('SELECT COUNT(*) as n FROM variants WHERE document_id = ? AND final_yes IS NOT NULL', [doc.id]).n;
+            if (tallied > 0) {
+                if (!['clear', 'keep'].includes(req.body.tallies)) {
+                    return res.status(422).json({ error: `${tallied} proposal(s) carry a recorded tally. Send tallies: 'clear' to drop them or 'keep' to keep them and lock those proposals against editing.`, tallied });
+                }
+                tallies = req.body.tallies;
+            }
+        }
+
         transaction(() => {
             run("UPDATE documents SET status = ?, voting_scheduled_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [status, doc.id]);
-            logActivity(req.user.id, doc.id, null, 'document_status_changed', { from: doc.status, to: status });
-            if (status === 'resolved') resolveVariants(doc);
+            if (tallies === 'clear') {
+                run("UPDATE variants SET final_yes = NULL, final_no = NULL, final_abstain = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE document_id = ? AND final_yes IS NOT NULL", [doc.id]);
+            }
+            logActivity(req.user.id, doc.id, null, 'document_status_changed', tallies ? { from: doc.status, to: status, tallies } : { from: doc.status, to: status });
+            if (resolving) resolveVariants(doc);
         });
         res.json({ document: getOne('SELECT * FROM documents WHERE id = ?', [doc.id]) });
     } catch (err) {
@@ -507,7 +528,13 @@ router.get('/:id/variants', (req, res, next) => {
 
         let settings = {};
         try { settings = JSON.parse(doc.settings || '{}'); } catch {}
-        if (resolveAccessLevel(doc, settings, req) === null) return res.status(403).json({ error: 'Access denied' });
+        const level = resolveAccessLevel(doc, settings, req);
+        if (level === null) return res.status(403).json({ error: 'Access denied' });
+        const comment_heat = {
+            orange: parseInt(process.env.COMMENT_HEAT_ORANGE || '10'),
+            red: parseInt(process.env.COMMENT_HEAT_RED || '25'),
+        };
+        if (doc.status === 'archived' && !meetsLevel(level, 'supervisor', req)) return res.json({ variants: [], comment_heat, closed: true });
 
         const variants = getAll(
             `SELECT v.*, u.display_name as proposer_name, u.organization as proposer_org,
@@ -523,10 +550,6 @@ router.get('/:id/variants', (req, res, next) => {
              ORDER BY v.char_start ASC, v.created_at ASC`,
             [req.user ? req.user.id : null, doc.id]
         );
-        const comment_heat = {
-            orange: parseInt(process.env.COMMENT_HEAT_ORANGE || '10'),
-            red: parseInt(process.env.COMMENT_HEAT_RED || '25'),
-        };
         res.json({ variants, comment_heat });
     } catch (err) {
         next(err);
@@ -620,9 +643,9 @@ router.get('/:id/activity', requireAuth, requireDocumentAccess('viewer'), (req, 
             `SELECT al.*, u.display_name as user_name FROM activity_log al
              JOIN users u ON u.id = al.user_id
              LEFT JOIN variants hv ON hv.id = al.variant_id
-             WHERE al.document_id = ? AND (? = 1 OR hv.id IS NULL OR hv.is_hidden = 0)
+             WHERE al.document_id = ? AND (? = 1 OR hv.id IS NULL OR hv.is_hidden = 0) AND (? = 1 OR al.action NOT IN ${MANAGEMENT_ACTIONS_SQL})
              ORDER BY al.created_at DESC LIMIT ? OFFSET ?`,
-            [req.params.id, full ? 1 : 0, limit, (page - 1) * limit]
+            [req.params.id, full ? 1 : 0, full ? 1 : 0, limit, (page - 1) * limit]
         );
         res.json({ activity: full ? activity : redactActivity(activity), page });
     } catch (err) {
@@ -754,11 +777,13 @@ router.patch('/:id/doc-vote', requireAuth, requireDocumentAccess('supervisor'), 
         const newYes     = yes     !== undefined ? yes     : doc.doc_vote_yes;
         const newNo      = no      !== undefined ? no      : doc.doc_vote_no;
         const newAbstain = abstain !== undefined ? abstain : doc.doc_vote_abstain;
-        run(
-            "UPDATE documents SET doc_vote_yes = ?, doc_vote_no = ?, doc_vote_abstain = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-            [newYes, newNo, newAbstain, doc.id]
-        );
-        logActivity(req.user.id, doc.id, null, 'document_updated', { doc_vote_yes: newYes, doc_vote_no: newNo, doc_vote_abstain: newAbstain });
+        transaction(() => {
+            run(
+                "UPDATE documents SET doc_vote_yes = ?, doc_vote_no = ?, doc_vote_abstain = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+                [newYes, newNo, newAbstain, doc.id]
+            );
+            logActivity(req.user.id, doc.id, null, 'document_updated', { doc_vote_yes: newYes, doc_vote_no: newNo, doc_vote_abstain: newAbstain });
+        });
         res.json({ document: getOne('SELECT * FROM documents WHERE id = ?', [doc.id]) });
     } catch (err) {
         next(err);

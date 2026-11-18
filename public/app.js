@@ -370,6 +370,7 @@ async function viewDocument(docId) {
     ]);
 
     const doc = docData.document;
+    if (variantData.closed) return viewResolvedText(docId, { closed: true });
     const rawVariants = variantData.variants || [];
     const heatConfig = variantData.comment_heat || { orange: 10, red: 25 };
     const variants = rawVariants;
@@ -1069,7 +1070,7 @@ async function viewVariant(variantId) {
 
             ${state.user && v.proposed_by === state.user.id && v.status === 'pending' && doc && ['draft', 'open'].includes(doc.status) ? `
                 <div class="flex gap-1 mt-2">
-                    <button id="edit-variant-btn" class="btn btn-ghost btn-sm">Edit</button>
+                    ${v.final_yes == null ? '<button id="edit-variant-btn" class="btn btn-ghost btn-sm">Edit</button>' : '<span class="text-muted" id="variant-locked-note">Locked: a recorded tally was kept when voting was reopened</span>'}
                     <button id="withdraw-variant-btn" class="btn btn-danger btn-sm">Withdraw</button>
                 </div>` : ''}
         </div>

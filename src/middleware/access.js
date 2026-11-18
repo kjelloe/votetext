@@ -81,6 +81,10 @@ const VISIBLE_DOCUMENT_IDS_SQL = `
         OR (uda.user_id IS NOT NULL AND uda.blocked = 0 AND (d.status != 'draft' OR uda.access_level IN ('editor', 'admin')))
     )`;
 
+// Access management is supervisor business: feeds below that level skip these
+// rows altogether (SQL fragment, bound to no user input).
+const MANAGEMENT_ACTIONS_SQL = "('user_blocked', 'user_unblocked', 'user_access_changed', 'user_access_removed')";
+
 // Strip activity metadata that only supervisors should read: the previous text
 // of edited comments, the email addresses of invitees and how a voter voted.
 const REDACTED_METADATA = ['previous_text', 'email', 'vote_value'];
@@ -94,4 +98,4 @@ function redactActivity(rows) {
     });
 }
 
-module.exports = { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL };
+module.exports = { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL, MANAGEMENT_ACTIONS_SQL };

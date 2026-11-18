@@ -317,6 +317,7 @@ restore() {
         as_svc cp "$BACKUP" "$DB"
         say "Database restored from $BACKUP"
     fi
+    rm -rf "${STAGE:?}"
     if [ "$HAD_PREVIOUS" = 1 ]; then
         sudo systemctl start "$SERVICE"
         if healthy; then

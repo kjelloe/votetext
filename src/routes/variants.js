@@ -34,6 +34,14 @@ function hiddenFrom(variant, doc, req) {
     return !!variant.is_hidden && !(req.user && checkDocAccess(doc, req, 'supervisor'));
 }
 
+// An archived document is closed (UC-27): the resolved text stays readable, but
+// its proposals, discussion and votes are shown to supervisor+ only and take no
+// new comments or relations.
+function closedFor(doc, req) {
+    return doc.status === 'archived' && !(req.user && checkDocAccess(doc, req, 'supervisor'));
+}
+const CLOSED = { error: 'This document is closed' };
+
 // When a proposal leaves the vote its children become ordinary unordered proposals
 // again — otherwise no view shows them, yet they still need a tally to resolve.
 function releaseChildren(variantId) {
@@ -70,6 +78,7 @@ router.get('/:id', (req, res, next) => {
         if (!doc) return res.status(403).json({ error: 'Access denied' });
         const sharedOk = !!variant.allow_anonymous_share && doc.status !== 'draft' && !blockedOn(doc, req);
         if (!sharedOk && !checkDocAccess(doc, req)) return res.status(403).json({ error: 'Access denied' });
+        if (closedFor(doc, req)) return res.status(403).json(CLOSED);
         if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
 
         res.json({ variant });
@@ -126,6 +135,7 @@ router.post('/:id/unhide', requireAuth, (req, res, next) => {
         if (!doc) return res.status(404).json({ error: 'Document not found' });
         if (!checkDocAccess(doc, req, 'supervisor')) return res.status(403).json({ error: 'Supervisor access required' });
         if (!variant.is_hidden) return res.status(422).json({ error: 'Variant is not hidden' });
+        if (['resolved', 'archived'].includes(doc.status)) return res.status(422).json({ error: 'Cannot unhide a proposal once the document is resolved' });
         transaction(() => {
             run("UPDATE variants SET is_hidden = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [variant.id]);
             logActivity(req.user.id, doc.id, variant.id, 'variant_unhidden', { title: variant.title });
@@ -195,8 +205,10 @@ router.patch('/:id/threshold', requireAuth, (req, res, next) => {
             return res.status(400).json({ error: 'Invalid threshold. Use simple, absolute, two_thirds, or three_quarters.' });
         }
         const value = majority_threshold || null;
-        run("UPDATE variants SET majority_threshold = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [value, variant.id]);
-        logActivity(req.user.id, doc.id, variant.id, 'variant_threshold_changed', { threshold: value });
+        transaction(() => {
+            run("UPDATE variants SET majority_threshold = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [value, variant.id]);
+            logActivity(req.user.id, doc.id, variant.id, 'variant_threshold_changed', { threshold: value });
+        });
         res.json({ variant: getOne('SELECT * FROM variants WHERE id = ?', [variant.id]) });
     } catch (err) {
         next(err);
@@ -216,17 +228,22 @@ router.patch('/:id', requireAuth, (req, res, next) => {
         if (!['draft', 'open'].includes(doc.status)) {
             return res.status(422).json({ error: 'Cannot edit proposals after voting has started' });
         }
+        if (variant.final_yes != null) {
+            return res.status(422).json({ error: 'This proposal carries a recorded tally and is locked; the tally was kept when voting was reopened' });
+        }
 
         const { new_text, title, rationale } = req.body;
         for (const [value, key] of [[new_text, 'new_text'], [title, 'title'], [rationale, 'rationale']]) {
             const bad = checkText(value, key);
             if (bad) return res.status(400).json({ error: bad });
         }
-        run(
-            "UPDATE variants SET new_text = COALESCE(?, new_text), title = COALESCE(?, title), rationale = COALESCE(?, rationale), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-            [new_text !== undefined ? new_text : null, title !== undefined ? title : null, rationale !== undefined ? rationale : null, variant.id]
-        );
-        logActivity(req.user.id, variant.document_id, variant.id, 'variant_updated', {});
+        transaction(() => {
+            run(
+                "UPDATE variants SET new_text = COALESCE(?, new_text), title = COALESCE(?, title), rationale = COALESCE(?, rationale), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+                [new_text !== undefined ? new_text : null, title !== undefined ? title : null, rationale !== undefined ? rationale : null, variant.id]
+            );
+            logActivity(req.user.id, variant.document_id, variant.id, 'variant_updated', {});
+        });
         res.json({ variant: getOne('SELECT * FROM variants WHERE id = ?', [variant.id]) });
     } catch (err) {
         next(err);
@@ -333,11 +350,13 @@ router.patch('/:id/conflict-order', requireAuth, (req, res, next) => {
 
         const newVoteOrder = vote_order !== undefined ? vote_order : variant.vote_order;
         const newParentId = parent_variant_id !== undefined ? parent_variant_id : variant.parent_variant_id;
-        run(
-            "UPDATE variants SET vote_order = ?, parent_variant_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-            [newVoteOrder, newParentId, variant.id]
-        );
-        logActivity(req.user.id, variant.document_id, variant.id, 'variant_updated', { vote_order: newVoteOrder, parent_variant_id: newParentId });
+        transaction(() => {
+            run(
+                "UPDATE variants SET vote_order = ?, parent_variant_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+                [newVoteOrder, newParentId, variant.id]
+            );
+            logActivity(req.user.id, variant.document_id, variant.id, 'variant_updated', { vote_order: newVoteOrder, parent_variant_id: newParentId });
+        });
         res.json({ variant: getOne('SELECT * FROM variants WHERE id = ?', [variant.id]) });
     } catch (err) {
         next(err);
@@ -405,6 +424,7 @@ router.get('/:id/relations', (req, res, next) => {
 
         const doc = getDoc(variant.document_id);
         if (!doc || !checkDocAccess(doc, req)) return res.status(403).json({ error: 'Access denied' });
+        if (closedFor(doc, req)) return res.status(403).json(CLOSED);
         if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
 
         const seesHidden = !!(req.user && checkDocAccess(doc, req, 'supervisor'));
@@ -428,7 +448,7 @@ router.get('/:id/relations', (req, res, next) => {
 router.post('/:id/relations', requireAuth, (req, res, next) => {
     try {
         const { to_variant_id, relation_type } = req.body;
-        if (!to_variant_id || !relation_type) return res.status(400).json({ error: 'to_variant_id and relation_type required' });
+        if (!Number.isInteger(to_variant_id) || !relation_type) return res.status(400).json({ error: 'to_variant_id (a variant id) and relation_type required' });
 
         const validTypes = ['based_on', 'overlaps', 'conflicts', 'supersedes'];
         if (!validTypes.includes(relation_type)) return res.status(400).json({ error: 'Invalid relation type' });
@@ -438,6 +458,7 @@ router.post('/:id/relations', requireAuth, (req, res, next) => {
 
         const doc = getDoc(from.document_id);
         if (!doc || !checkDocAccess(doc, req, 'proposer')) return res.status(403).json({ error: 'Proposer access required' });
+        if (doc.status === 'archived') return res.status(422).json(CLOSED);
 
         const to = getOne('SELECT * FROM variants WHERE id = ?', [to_variant_id]);
         if (!to || to.document_id !== from.document_id) return res.status(404).json({ error: 'Target variant not found' });
@@ -468,6 +489,7 @@ router.get('/:id/comments', (req, res, next) => {
 
         const doc = getDoc(variant.document_id);
         if (!doc || !checkDocAccess(doc, req)) return res.status(403).json({ error: 'Access denied' });
+        if (closedFor(doc, req)) return res.status(403).json(CLOSED);
         if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
 
         const canModerate = !!(req.user && checkDocAccess(doc, req, 'supervisor'));
@@ -498,6 +520,7 @@ router.post('/:id/comments', requireAuth, (req, res, next) => {
 
         const doc = getDoc(variant.document_id);
         if (!doc || !checkDocAccess(doc, req, 'commenter')) return res.status(403).json({ error: 'Access denied' });
+        if (doc.status === 'archived') return res.status(422).json(CLOSED);
         if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
 
         const wait = commentCooldown(req.user.id);
@@ -587,6 +610,7 @@ router.get('/:id/votes', (req, res, next) => {
 
         const doc = getDoc(variant.document_id);
         if (!doc || !checkDocAccess(doc, req)) return res.status(403).json({ error: 'Access denied' });
+        if (closedFor(doc, req)) return res.status(403).json(CLOSED);
         if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
 
         // Who voted how is visible to participants who can vote themselves; others get the tallies only

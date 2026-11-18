@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const { getAll, applyVotingSchedules } = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { redactActivity, VISIBLE_DOCUMENT_IDS_SQL } = require('../middleware/access');
+const { redactActivity, VISIBLE_DOCUMENT_IDS_SQL, MANAGEMENT_ACTIONS_SQL } = require('../middleware/access');
 
 const router = Router();
 
@@ -31,6 +31,7 @@ router.get('/', requireAuth, (req, res, next) => {
              LEFT JOIN variants hv ON hv.id = al.variant_id
              WHERE al.document_id IN (${VISIBLE_DOCUMENT_IDS_SQL})
                AND (hv.id IS NULL OR hv.is_hidden = 0)
+               AND al.action NOT IN ${MANAGEMENT_ACTIONS_SQL}
              ${mineClause}
              ORDER BY al.created_at DESC
              LIMIT ? OFFSET ?`,

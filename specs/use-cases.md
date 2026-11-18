@@ -741,7 +741,7 @@ A supervisor therefore inherits everything up to voter (view, comment, propose, 
 | `PATCH /documents/:id` (title/text/settings incl. doc default threshold) | editor | editor (unchanged) |
 | Change/block/remove existing access; grant supervisor+ | admin | admin (unchanged) |
 | Draft document visibility | editor | editor (unchanged) |
-| Delete, copy-data, draft→open, resolved→archived | admin/owner | admin/owner (unchanged) |
+| Delete, copy-data, draft→open, resolved→archived (close, UC-27), archived→resolved (reopen), voting→open (with the tallies choice, UC-28) | admin/owner | admin/owner (unchanged) |
 
 ### Status transitions — voting cycle only
 
@@ -1022,6 +1022,51 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 - Production: `specs/tutorial-video-script*.md`, `specs/tutorial-norwegian-recording.md`, ARCHITECTURE § Tutorial toolkit.
 
 **Tests:** `GET /auth/config` and `tutorial_videos` in group J (`tests/api.test.js`), the wiring contract in `tests/frontend.test.js`, the name-pattern and deploy contracts in `tests/unit.test.js` and `tests/deploy.test.js`; manual rows in `manual-validation.md`.
+
+---
+
+## UC-27: Close a document
+
+**Actor:** Document admin (the owner, or site superadmin).
+**Entry point:** Document viewer → **Change status** on a `resolved` document → **archived**.
+
+Decision 2026-11-18 (owner): commenting on a resolved document stays allowed, so a resolved document keeps its discussion open indefinitely. Closing is the admin's way to end it without hiding the outcome.
+
+### Main flow
+
+1. The admin opens **Change status** on a resolved document. The modal explains what **archived** does before the button is pressed.
+2. On `archived` the document is *closed*: every participant with access can still open it and reads the resolved text (the document page itself renders the resolved-text view with a "This document is closed" notice and a link back to the list). Proposals, discussion and votes are no longer shown.
+3. Supervisor+ still see the proposals, comments and votes for the record, but nobody, the owner included, can add a comment or a relation; proposing and voting were already refused on archived documents.
+4. **archived → resolved** (admin) reopens the document to its participants; the resolve itself is not re-run and the stored resolved text and outcomes are untouched.
+5. To hide a document altogether, including its resolved text, the owner deletes it (soft delete, UC-6 rules).
+
+### API
+
+- `GET /documents/:id/variants` answers `{ variants: [], comment_heat, closed: true }` below supervisor on an archived document.
+- `GET /variants/:id`, `/comments`, `/votes`, `/relations` answer 403 `This document is closed` below supervisor; `POST /variants/:id/comments` and `/relations` answer 422 for everyone.
+- `GET /documents/:id/resolved-text` and `GET /documents/:id` are unchanged (viewer+).
+- `VALID_TRANSITIONS.archived = ['resolved']`.
+
+**Tests:** AG5 (`tests/api.test.js`), `tests/e2e/lifecycle.spec.js`; manual rows in `manual-validation.md`.
+
+---
+
+## UC-28: Reopen voting — what happens to recorded tallies
+
+**Actor:** Document admin.
+**Entry point:** **Change status** on a `voting` document → **open** (editing resumes for proposers).
+
+Decision 2026-11-18 (owner): the admin chooses, every time, between clearing the tallies recorded in final voting and keeping them with the tallied proposals locked against editing, so a later resolve never applies new text to old numbers.
+
+### Rules
+
+- The status modal shows the choice (radio, *Clear* preselected) whenever a voting document goes back to open. The server requires `tallies: 'clear' | 'keep'` only when at least one proposal carries a tally and answers 422 `{ error, tallied: n }` otherwise.
+- **clear** sets `final_yes/no/abstain` to NULL on every tallied proposal of the document; the final-vote log keeps the history.
+- **keep** leaves the numbers; `PATCH /variants/:id` answers 422 "locked" for a tallied proposal and the proposal page shows a *Locked* note instead of **Edit** (withdrawing stays possible). The lock lifts when the tallies are cleared on a later reopen.
+- The choice is written into the `document_status_changed` metadata (`tallies`).
+- Unhiding a proposal once the document is `resolved` or `archived` is refused (422): a hidden proposal was skipped by the resolve and must not reappear as a live pending proposal.
+
+**Tests:** AG2–AG4 (`tests/api.test.js`), `tests/e2e/lifecycle.spec.js`.
 
 ---
 

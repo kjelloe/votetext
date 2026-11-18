@@ -192,7 +192,7 @@ h1{font-size:1.4rem;margin-bottom:.25rem}
     if (win) { win.document.write(html); win.document.close(); }
 }
 
-async function viewResolvedText(docId) {
+async function viewResolvedText(docId, opts = {}) {
     if (!state.user) { location.hash = '#/login'; return; }
     const [docData, rtData] = await Promise.all([
         api('GET', `/documents/${docId}`),
@@ -211,8 +211,11 @@ async function viewResolvedText(docId) {
     const toolbar = el('div', { class: 'flex gap-1' });
     const mdBtn   = el('button', { class: 'btn btn-ghost btn-sm' }, 'Export Markdown');
     const printBtn = el('button', { class: 'btn btn-ghost btn-sm' }, 'Print HTML');
-    const backHref = doc.status === 'final_voting' ? `#/documents/${esc(String(docId))}/final-vote` : `#/documents/${esc(String(docId))}`;
-    const backBtn = el('a', { href: backHref, class: 'btn btn-ghost btn-sm' }, '← Back');
+    const backHref = opts.closed ? '#/documents' : doc.status === 'final_voting' ? `#/documents/${esc(String(docId))}/final-vote` : `#/documents/${esc(String(docId))}`;
+    const backBtn = el('a', { href: backHref, class: 'btn btn-ghost btn-sm' }, opts.closed ? '← Documents' : '← Back');
+    if (opts.closed) {
+        hdr.append(el('p', { class: 'text-muted', id: 'closed-notice' }, 'This document is closed. The resolved text below is final; proposals, discussion and votes are no longer shown.'));
+    }
     mdBtn.addEventListener('click', () => _downloadMarkdown(doc, text, docVotePassed, resolvedAt));
     printBtn.addEventListener('click', () => _printResolvedHTML(doc, text, docVotePassed, resolvedAt));
     toolbar.append(mdBtn, printBtn, backBtn);
@@ -1403,7 +1406,7 @@ function openDocSettingsModal(doc) {
 }
 
 function openStatusModal(doc) {
-    const transitions = { draft: ['open'], open: ['voting', 'draft'], voting: ['resolved', 'open'], final_voting: ['voting', 'resolved'], resolved: ['archived'], archived: [] };
+    const transitions = { draft: ['open'], open: ['voting', 'draft'], voting: ['resolved', 'open'], final_voting: ['voting', 'resolved'], resolved: ['archived'], archived: ['resolved'] };
     const supervisorTransitions = { open: ['voting'], voting: [], final_voting: ['voting', 'resolved'] };
     const allowed = (hasLevel(doc, 'admin') ? transitions[doc.status] : supervisorTransitions[doc.status]) || [];
     if (!allowed.length && !(doc.voting_scheduled_at && doc.status === 'open')) {
@@ -1435,12 +1438,24 @@ function openStatusModal(doc) {
             </div>
         </div>` : '';
 
+    const talliesChoice = doc.status === 'voting' && allowed.includes('open') ? `
+        <fieldset id="tallies-choice" class="mb-2" style="border:1px solid var(--color-border);border-radius:var(--radius);padding:0.5rem 0.75rem;font-size:0.875rem">
+            <legend>Tallies recorded in final voting, when going back to <strong>open</strong></legend>
+            <label style="display:block"><input type="radio" name="tallies" value="clear" checked> Clear them — proposals can be edited again</label>
+            <label style="display:block"><input type="radio" name="tallies" value="keep"> Keep them — tallied proposals are locked against editing</label>
+        </fieldset>` : '';
+    const closeHint = allowed.includes('archived')
+        ? '<p class="text-muted mb-2" style="font-size:0.875rem"><strong>archived</strong> closes the document: the resolved text stays readable for everyone with access, proposals, discussion and votes become supervisor-only and no new comments are taken. To hide the document altogether, delete it.</p>'
+        : doc.status === 'archived' ? '<p class="text-muted mb-2" style="font-size:0.875rem">Going back to <strong>resolved</strong> reopens the proposals and discussion to every participant.</p>' : '';
+
     openModal(`
         ${cancelBanner}
         <p class="mb-2">Current status: ${statusBadge(doc.status)}</p>
         <p class="mb-2">Transition to:</p>
         ${votingSection}
+        ${talliesChoice}
         ${otherBtns}
+        ${closeHint}
         <p id="status-err" class="error-msg" style="display:none"></p>
     `, 'Change status');
 
@@ -1476,8 +1491,11 @@ function openStatusModal(doc) {
         const btn = e.target.closest('button[data-status]');
         if (!btn) return;
         errEl.style.display = 'none';
+        const body = { status: btn.dataset.status };
+        const choice = btn.dataset.status === 'open' ? mc.querySelector('input[name="tallies"]:checked') : null;
+        if (choice) body.tallies = choice.value;
         try {
-            await api('POST', `/documents/${doc.id}/status`, { status: btn.dataset.status });
+            await api('POST', `/documents/${doc.id}/status`, body);
             closeModal(); location.reload();
         } catch (err) { errEl.textContent = err.message; errEl.style.display = ''; }
     });

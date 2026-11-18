@@ -44,9 +44,10 @@ router.patch('/:id', requireAuth, (req, res, next) => {
         }
         if (!withinWindow) return res.status(422).json({ error: `Edit window has passed (${editWindowMins} min)` });
 
-        run("UPDATE comments SET text = ?, edited_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [text.trim(), comment.id]);
-
-        logActivity(req.user.id, variant.document_id, comment.variant_id, 'comment_updated', { comment_id: comment.id, previous_text: comment.text });
+        transaction(() => {
+            run("UPDATE comments SET text = ?, edited_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [text.trim(), comment.id]);
+            logActivity(req.user.id, variant.document_id, comment.variant_id, 'comment_updated', { comment_id: comment.id, previous_text: comment.text });
+        });
 
         res.json({ comment: getOne('SELECT c.*, u.display_name as author_name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?', [comment.id]) });
     } catch (err) {

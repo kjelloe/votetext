@@ -43,7 +43,7 @@ There is **no bundler, no transpiler, no framework**. The frontend is a single H
 - Pre-numbered text: optional strip of leading line numbers before import
 - Automatic page/line structuring (configurable lines per page, default 30)
 - Documents support 1–200 pages, 27–60 lines per page or *Auto* (page breaks and line numbers read from the file)
-- Document status lifecycle: `draft → open → voting → final_voting → resolved → archived`
+- Document status lifecycle: `draft → open → voting → final_voting → resolved → archived` (archived = closed: resolved text readable, proposals and discussion supervisor-only; admin can reopen)
 - **Resolved text** — on transition to `resolved`, approved variants are applied to the original text and stored; readable by every participant once resolved (supervisor+ preview during final voting), with line numbers, PASSED/FAILED banner (with timestamp), Export Markdown and Print HTML buttons, and a "Fork as new document" option for the owner
 - **Draft visibility** — draft documents are only shown to the owner and users with `editor`/`admin` access; all other roles and anonymous users see 403 until the document is opened
 - **Copy document** — owner can duplicate a document (same title + " (copy)", same text) from the viewer toolbar, with optional checkboxes to also copy proposals, votes, and comments from the source

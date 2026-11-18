@@ -269,7 +269,7 @@ Routes are grouped by resource and mounted in `server.js`:
 
 Unknown `/api/*` paths return a JSON 404 rather than the SPA shell.
 
-Activity metadata is redacted for readers below supervisor: `previous_text` (comment edits), `email` (invites) and `vote_value` (how a voter voted — `GET /variants/:id/votes` withholds identities below voter, so the feed must not hand them out) are stripped by `redactActivity()` in `middleware/access.js`. `GET /api/documents/:id/activity` returns the full metadata to supervisor+; the cross-document `GET /api/activity` is always redacted. Both feeds and the document list use the same visibility rule (`VISIBLE_DOCUMENT_IDS_SQL`), so drafts never surface for users below editor.
+Activity metadata is redacted for readers below supervisor: `previous_text` (comment edits), `email` (invites) and `vote_value` (how a voter voted — `GET /variants/:id/votes` withholds identities below voter, so the feed must not hand them out) are stripped by `redactActivity()` in `middleware/access.js`; access-management rows (`user_blocked`, `user_unblocked`, `user_access_changed`, `user_access_removed`, `MANAGEMENT_ACTIONS_SQL`) are left out of the feed below supervisor and of the global feed altogether. `GET /api/documents/:id/activity` returns the full metadata to supervisor+; the cross-document `GET /api/activity` is always redacted. Both feeds and the document list use the same visibility rule (`VISIBLE_DOCUMENT_IDS_SQL`), so drafts never surface for users below editor.
 
 All write endpoints (except logout) require a valid session cookie. Read endpoints on documents with `allow_anonymous_view = true` (and status ≠ `draft`) permit unauthenticated access. `GET /api/variants/:id` additionally allows anonymous access when `allow_anonymous_share = 1` on the variant — unless the variant is hidden by a moderator, in which case non-supervisors get 404.
 
@@ -514,10 +514,13 @@ Two new columns on `variants` support the voting-order tree established in the c
 ### Document status lifecycle
 
 ```
-draft → open → voting → final_voting → resolved → archived
-                  ↑           ↓
-                  └── voting ←┘  (can roll back)
+draft → open → voting → final_voting → resolved ⇄ archived
+          ↑       ↑           ↓
+          │       └── voting ←┘  (can roll back)
+          └── open  (admin; with tallies recorded the body must say tallies: 'clear' | 'keep')
 ```
+
+`archived` is the closed state (UC-27, 2026-11-18): the resolved text stays readable for viewer+, while `GET /documents/:id/variants` answers an empty list with `closed: true` below supervisor, the variant sub-routes answer 403 `This document is closed`, and comments and relations are refused with 422 for everyone (`closedFor()` in `variants.js`). `archived → resolved` reopens without re-running the resolve. `voting → open` with recorded tallies needs the admin's choice (UC-28): `clear` nulls `final_*` on the document's proposals, `keep` leaves them and `PATCH /variants/:id` refuses a tallied proposal with 422. Unhide is refused once a document is `resolved`/`archived`.
 
 `final_voting` is the stage after all conflicts have been ordered. The document transitions there via the **Ready for final voting** button in the conflict resolution view. From `final_voting`, an owner can roll back to `voting` (via the Change Status flow) or proceed to `resolved`.
 

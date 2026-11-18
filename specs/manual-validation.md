@@ -2,7 +2,10 @@
 
 Compact per-UC checklist for features that shipped recently and are not covered by
 automated e2e tests. A UC is closed in `use-cases.md` only when its section here is
-fully checked. Run against `npm run dev` (seeded DB gives alice/bob/carol sessions).
+fully checked. Run against `npm run dev`; `npm run seed-demo` gives the four tutorial personas (owner,
+proposer, voter, commenter) with documents in every status, `npm run seed` the smaller alice/bob/carol set.
+Rows marked `[x] (covered by …spec.js)` are now automated and need no hand check; they stay as a map of what
+the suite proves. Omission pass 2026-11-18.
 
 ---
 
@@ -11,24 +14,24 @@ fully checked. Run against `npm run dev` (seeded DB gives alice/bob/carol sessio
 The app was unbootable in real browsers between the app.js split and 2026-07-09
 (routes array referenced `viewLogin`/`viewProfile` before auth.js loaded).
 
-- [ ] Hard-refresh (Ctrl+Shift+R) → login page renders, no console errors
-- [ ] Log in → document list renders; Profile page opens from the header menu
-- [ ] Quick click-through: document view → proposal detail → back
+- [x] Hard-refresh (Ctrl+Shift+R) → login page renders, no console errors *(covered by `crossfile.spec.js` and the Chromium `mobile` project — every run boots the app in two real browsers`)*
+- [x] Log in → document list renders; Profile page opens from the header menu *(covered by `crossfile.spec.js`)*
+- [x] Quick click-through: document view → proposal detail → back *(covered by `navigation.spec.js`)*
 
 ---
 
 ## UC-15 — Resolved text
 
 - [ ] `final_voting` doc → Review → **Resolved text** → preview shows approved variants applied, line numbers correct
-- [ ] **Mark as Resolved** → confirm → status becomes `resolved`; PASSED or FAILED banner with timestamp
-- [ ] **Export Markdown** downloads a correct `.md`; **Print HTML** opens a clean printable tab
+- [x] **Mark as Resolved** → confirm → status becomes `resolved`; PASSED or FAILED banner with timestamp *(covered by `resolved.spec.js`)*
+- [x] **Export Markdown** downloads a correct `.md`; **Print HTML** opens a clean printable tab *(covered by `resolved.spec.js`)*
 - [ ] **Fork as new document** → new draft; contains resolved text if PASSED, original text if FAILED
-- [ ] Resolved/archived doc → "Resolved text" button visible in document toolbar (owner)
+- [x] Resolved/archived doc → "Resolved text" button visible in document toolbar (owner) *(covered by `resolved.spec.js`)*
 
 ## UC-16 — Fork a variant
 
-- [ ] Open doc, as proposer: proposal detail shows **Fork** button → modal pre-filled with "Your variant of {title}" + original proposed text
-- [ ] Submit fork → navigates to the new proposal; original shows a "based on" relation
+- [x] Open doc, as proposer: proposal detail shows **Fork** button → modal pre-filled with "Your variant of {title}" + original proposed text *(covered by `fork.spec.js`)*
+- [x] Submit fork → navigates to the new proposal; original shows a "based on" relation *(covered by `fork.spec.js`)*
 - [ ] Voting doc, as editor/admin: fork works
 - [ ] Voting doc, as plain proposer: fork submit is rejected with a 403 error toast
 - [ ] Withdrawn/rejected proposal: no Fork button
@@ -48,10 +51,10 @@ Invite a test user as `supervisor` on a doc you own, log in as them in a second 
 
 - [ ] Supervisor sees **Manage access** button; modal shows the access list read-only (no Remove buttons, no Default access selector) with an invite form capped at supervisor
 - [ ] Supervisor invites a new user at `supervisor` → appears in list; re-inviting an existing user → error toast (admin required)
-- [ ] Supervisor moves doc open → voting; runs Review (status buttons work), Resolve conflicts, transitions to final voting
+- [x] Supervisor moves doc open → voting; runs Review (status buttons work), Resolve conflicts, transitions to final voting *(covered by `supervisor.spec.js`)*
 - [ ] Supervisor records tallies, changes a per-proposal threshold, fills overall doc vote, views resolved text, clicks Mark as Resolved → doc resolves
 - [ ] Supervisor can NOT: edit document settings (settings modal hidden/403), see a draft doc, archive a resolved doc
-- [ ] Voter-level user still gets 403 on all of the above
+- [x] Voter-level user still gets 403 on all of the above *(covered by `supervisor.spec.js`)*
 
 ---
 
@@ -59,10 +62,10 @@ Invite a test user as `supervisor` on a doc you own, log in as them in a second 
 
 Use the supervisor from UC-19 (or any editor/admin) plus a voter in a second browser.
 
-- [ ] Supervisor opens a proposal → **Hide** button → confirm → red "Hidden by moderator" banner appears
-- [ ] Voter's sidebar no longer lists the proposal; opening its direct URL shows an error (404)
-- [ ] Document sidebar shows a **Moderation** link for the supervisor (voter has none) → page lists the hidden proposal → **Unhide** restores it for the voter
-- [ ] Supervisor clicks **Hide** on the voter's comment → voter sees "*Comment hidden by moderator*" placeholder (no text/author); supervisor still sees the text inline + Unhide
+- [x] Supervisor opens a proposal → **Hide** button → confirm → red "Hidden by moderator" banner appears *(covered by `moderation.spec.js`)*
+- [x] Voter's sidebar no longer lists the proposal; opening its direct URL shows an error (404) *(covered by `moderation.spec.js`)*
+- [x] Document sidebar shows a **Moderation** link for the supervisor (voter has none) → page lists the hidden proposal → **Unhide** restores it for the voter *(covered by `moderation.spec.js`)*
+- [x] Supervisor clicks **Hide** on the voter's comment → voter sees "*Comment hidden by moderator*" placeholder (no text/author); supervisor still sees the text inline + Unhide *(covered by `moderation.spec.js`)*
 - [ ] Voter deletes their own comment → gone for everyone; it does NOT appear on the Moderation page and cannot be unhidden
 - [ ] Set your own `users.role = 'superadmin'` in the DB, re-login → **Users** link in the header menu → Protect a user → they vanish from the access-invite search; Unprotect brings them back
 
@@ -72,8 +75,8 @@ Use the supervisor from UC-19 (or any editor/admin) plus a voter in a second bro
 
 Post a comment as one user; use a second browser for the reply-grace checks.
 
-- [ ] Own comment shows an **Edit** button within the window → click → inline form pre-filled with the current text; Save updates it in place
-- [ ] After saving, a "· edited <time>" marker appears next to the timestamp; reload keeps the marker and the new text
+- [x] Own comment shows an **Edit** button within the window → click → inline form pre-filled with the current text; Save updates it in place *(covered by `comment.spec.js`)*
+- [x] After saving, a "· edited <time>" marker appears next to the timestamp; reload keeps the marker and the new text *(covered by `comment.spec.js`)*
 - [ ] Another user's comment shows no Edit button; your own comment past the 30-min window (`COMMENT_EDIT_WINDOW_MINUTES`) no longer offers Edit
 - [ ] Edit a parent comment → its direct replies show a "parent comment was edited" hint and regain an **Edit** button even if their own window had passed
 - [ ] A comment hidden by a moderator cannot be edited (no Edit button; direct PATCH returns 422)
@@ -86,30 +89,30 @@ Post a comment as one user; use a second browser for the reply-grace checks.
 Two browsers: the document owner and an invited voter.
 
 - [ ] Draft doc with a proposal: a user invited as viewer gets an error opening the proposal link, and their Activity page shows nothing about the draft
-- [ ] Open doc: your own pending proposal shows **Edit** and **Withdraw**; move the doc to voting → both buttons are gone
+- [x] Open doc: your own pending proposal shows **Edit** and **Withdraw**; move the doc to voting → both buttons are gone *(covered by `proposal.spec.js`)*
 - [ ] Final voting: save a passing tally → **Resolved text** preview shows that change applied; a failing tally is not applied
-- [ ] Leave one proposal without a tally → **Mark as Resolved** shows an error naming it and the doc stays in final voting; record the tally → resolve works
+- [x] Leave one proposal without a tally → **Mark as Resolved** shows an error naming it and the doc stays in final voting; record the tally → resolve works *(covered by `resolved.spec.js`)*
 - [ ] Two overlapping proposals with passing tallies → **Mark as Resolved** names both; mark one NOT VOTING in the review view → resolve works and only the other is applied
 - [ ] Login: five wrong codes → "Too many incorrect codes", the emailed code no longer works, a newly requested code does
 - [ ] Activity page as a voter: an edited comment shows "comment updated" with no old text anywhere in the page or the network response
 - [ ] Create a document with more than 6000 short lines → clear error about the page limit, no blank failure
 - [ ] Propose an **Insert** over a selected word, approve it in final voting, resolve → the resolved text has the new text *and* the selected word
 - [ ] Voting doc whose proposals do not overlap: Review → Resolve conflicts shows "No conflicts" and a green **Ready for final voting** button that works
-- [ ] Open Change status on one document, close it, go to another document and change its status → only the second document changes
-- [ ] Post a comment, then click **Reply** on it without reloading → the reply form opens (and closes on a second click)
+- [x] Open Change status on one document, close it, go to another document and change its status → only the second document changes *(covered by `regression.spec.js`)*
+- [x] Post a comment, then click **Reply** on it without reloading → the reply form opens (and closes on a second click) *(covered by `regression.spec.js`)*
 - [ ] On a line that already has a proposal, drag-select a phrase → you stay on the document and can click Propose
 - [ ] Make a proposal a child in conflict resolution, then mark its parent NOT VOTING → the child is back under Unassigned
 - [ ] Activity page shows an icon and a readable line for: access changed, access removed, share changed, document deleted
 
 ## Phase 3 (2026-10-03) — UI gaps and review findings
 
-- [ ] Supervisor who is not the owner: document page shows **Change status** (voting-cycle options only) but no **Settings**; can start voting, order conflicts with the **+ root / ↑ ↓ / child of…** controls without dragging, record tallies, and **Mark as Resolved**
+- [x] Supervisor who is not the owner: document page shows **Change status** (voting-cycle options only) but no **Settings**; can start voting, order conflicts with the **+ root / ↑ ↓ / child of…** controls without dragging, record tallies, and **Mark as Resolved** *(covered by `supervisor.spec.js`)*
 - [ ] Viewer-level user: no Propose button, vote buttons greyed with "Voter access is required", no comment form, review page refuses
 - [ ] Final voting: red banner lists missing tallies and overlapping winners and disappears when fixed; order badges read 1, 2, 3; progress reaches "N of N" when a child is skipped because its parent passed
 - [ ] Resolved document with no overall vote shows **RESOLVED** (not PASSED) in the banner, the Markdown export and the print view
 - [ ] Manage access as admin: change a level from the dropdown, Block/Unblock, Remove; as supervisor the list is read-only
-- [ ] Settings modal (owner): **Delete document** → OK → back on the list without it
-- [ ] Fork a proposal → new proposal shows "based on #N"; the original shows "forked as #M"
+- [x] Settings modal (owner): **Delete document** → OK → back on the list without it *(covered by `document.spec.js`)*
+- [x] Fork a proposal → new proposal shows "based on #N"; the original shows "forked as #M" *(covered by `fork.spec.js`)*
 - [ ] Hover a highlighted line → tooltip with proposal numbers; Tab to a proposal card and press Enter → it opens
 - [ ] Phone (≤480px): Documents and Activity links visible under the logo; long-press to select text, then Propose works; review page stacks text above proposals
 - [ ] Let the session expire (or delete the cookie) → next action returns you to the login page instead of an empty document list
@@ -118,14 +121,14 @@ Two browsers: the document owner and an invited voter.
 
 ## Security hardening (2026-10-21) — site roles and limits
 
-- [ ] Sign in with a brand-new address → documents list shows the notice and no **New document** button; `#/admin/users` is not in the menu
+- [x] Sign in with a brand-new address → documents list shows the notice and no **New document** button; `#/admin/users` is not in the menu *(covered by `roles.spec.js`)*
 - [x] As superadmin, **Users** → set that account to **creator** → after a reload it sees **New document** and can create; set it back to **user** → button gone *(covered by `roles.spec.js` since 2026-10-22)*
 - [x] As superadmin, the dropdown is absent on your own row *(covered by `roles.spec.js`)*
 - [ ] On the server, `node scripts/grant-role.js <email> creator` prints the change and the Users page reflects it
 - [ ] Manage access as a non-owner supervisor: the invite search still returns results (it passes the document id)
 - [ ] Paste a 60 000-character proposal text → "new_text is too long (max 50000 characters)" and nothing saved
 - [ ] Request a sign-in code twice → only the second code works
-- [ ] Anonymous visit to a document with *Anyone can view*: proposal page shows tallies, no voter names
+- [x] Anonymous visit to a document with *Anyone can view*: proposal page shows tallies, no voter names *(covered by `share.spec.js`)*
 
 ## Automatic page detection (2026-10-23, UC-23)
 
@@ -168,6 +171,9 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] Data created before the deploy is still there afterwards
 - [ ] After `~/first-deploy.sh`: `./scripts/deploy.sh --check` shows `nginx client_max_body_size set` (add `client_max_body_size 2m;` to the HTTPS server block and reload nginx if not); a 1.5 MB document imports without a 413
 - [ ] With `SIGNUP_MODE=invited`: an unknown address gets "Code sent" but no email; an invited address and an allowlisted address get a code
+- [ ] `--check` on the simple layout (2026-11-18) warns `data dir mode 755`; after `chmod 750 /opt/votetext/data` on the server the warning is gone and the app still works
+- [ ] After `sudo reboot` in a quiet minute: the `reboot required` warning is gone and the service came back by itself
+- [ ] The tutorial videos listed on the login page after a deploy are the ones in `public/video/` on the laptop (the upload is from the working tree)
 
 ## Server hardening in place (2026-10-22 guide, private ops notes)
 
@@ -175,7 +181,9 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] After the restart under the hardened unit: `systemctl status votetext` active, `/healthz` OK, `ps` shows `node src/server.js` running as `votetext`, sign-in works in the browser
 - [ ] Deploy user: `sudo -n -l` lists only the service commands and `(votetext) ALL`; `sudo -n apt-get update` is refused
 - [ ] `./scripts/deploy.sh` on the same commit: "Dependencies unchanged", backup written under `/opt/votetext/backups/`, healthy
-- [ ] `./scripts/deploy.sh --check`: service user, limited sudo and the three unit options OK; no "unmanaged files" warning for `.ssh`
+- [ ] `./scripts/deploy.sh --check`: service user, limited sudo and the three unit options OK; no "unmanaged files" warning for `.ssh`; no data-dir warning
+- [ ] Deploy user (2026-11-18 rules): `sudo -n journalctl -u votetext --no-pager -n 5` works, `sudo -n journalctl -u votetext -n 5` is refused, `sudo -n certbot --version` is refused, `sudo -n systemctl restart votetext` still works under `noexec`
+- [ ] `systemctl show votetext -p ReadWritePaths -p InaccessiblePaths` prints `/opt/votetext/data` and `/opt/votetext/.ssh`; the nightly backup still appears in `/opt/votetext/backups/` the next morning
 - [ ] Offsite: the Storage Box lists `votetext-<date>.db` the morning after the cron was installed; a copy pulled to the laptop opens in `sqlite3` with sane row counts
 
 ---
@@ -210,6 +218,21 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] The same document as **supervisor** (or owner): Propose is offered during voting and the proposal lands as pending
 - [ ] Vote on a proposal as a voter, then open the document's Activity as another voter: the vote event is listed with the voter's name but without for/against; the owner's feed shows the choice
 - [ ] Manage access → type `nobody` (no `@`) and Invite: the error toast says *Valid email required* and the list is unchanged
+- [ ] After the deploy: `curl -sI https://votetext.kjell.solutions/ | grep -iE "permissions-policy|strict-transport"` shows `microphone=()` and `includeSubDomains`
+
+## Lifecycle decisions (2026-11-18, UC-27 close a document, UC-28 reopen voting)
+
+`lifecycle.spec.js` covers the tallies radio, the locked proposal page and the closed view for a voter on desktop. By hand:
+
+- [ ] Voting document with a recorded tally, **Change status** → **open** with *Clear* (the default): the proposer can edit the proposal again; the final-voting walkthrough later shows the tally gone
+- [ ] Same with *Keep*: as the **proposer** (not the owner) the proposal page shows *Locked: a recorded tally was kept…* and no **Edit**; **Withdraw** still works
+- [ ] Voting document with no tallies: **open** goes through without the server asking (the radio is shown but ignored)
+- [ ] Resolved document: a voter can still comment; the owner's **Change status** modal explains what **archived** does; after archiving, the voter on a **phone** lands on the resolved text with the closed notice and *← Documents*; the document is still listed with its badge and its activity still shows
+- [ ] Owner on the archived document: proposals and comments still visible, but posting a comment answers *This document is closed*
+- [ ] **archived → resolved**: the voter sees the proposals again; nothing changed in the resolved text
+- [ ] Supervisor who is not the owner: neither **archived** nor the reopen is offered
+- [ ] Hide a proposal, resolve, open the Moderation page: **Unhide** answers an error mentioning resolved and the proposal stays hidden
+- [ ] Owner blocks and unblocks a participant: the owner's document Activity lists both events; a voter's Activity (document and global) shows neither
 
 ## Sign-off
 
@@ -232,4 +255,8 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | Dark mode (phone + desktop + print) | | | |
 | Tutorial video links | | | |
 | Security review 2026-11-18 | | | |
+| Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |
+| Security hardening 2026-10-21 (site roles) | | | |
+| UC-23 (paged import) | | | |
 | Deploy | | | |
+| Server hardening (B.2) | | | |
