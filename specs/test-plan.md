@@ -560,7 +560,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Unit tests (`tests/unit.test.js`)
 
-> 39 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts — no DB, no server. Run as
+> 40 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts (including the `tutorial/tts/` dev tools: scripts parse, shared `jobs.json` contract, never in the deploy's shipped items) — no DB, no server. Run as
 > part of `npm test` (which executes `tests/api.test.js`, `tests/unit.test.js`,
 > and `tests/frontend.test.js`).
 

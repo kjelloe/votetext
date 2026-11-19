@@ -169,3 +169,4 @@ tests/e2e/.auth/
 archive/
 tutorial/.venv/
 tutorial/voices/
+__pycache__/

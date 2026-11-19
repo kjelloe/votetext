@@ -15,7 +15,9 @@
     "test:e2e": "playwright test",
     "test:deploy": "bash tests/deploy/run-local.sh",
     "tutorial": "node tutorial/record.js",
-    "tutorial:publish": "node tutorial/publish.js"
+    "tutorial:publish": "node tutorial/publish.js",
+    "tutorial:tts-install": "bash tutorial/tts/install.sh",
+    "tutorial:tts-preview": "node tutorial/tts/preview.js"
   },
   "keywords": [
     "voting",

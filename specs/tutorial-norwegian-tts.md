@@ -24,6 +24,21 @@ A hand-recorded take still wins over synthesis for any beat.
 Kokoro (the English engine) stays for English: it has no Norwegian and no released training pipeline. Whisper is
 speech-to-text and plays no part except, optionally, as a checker (see *Later*).
 
+## Measured 2026-11-19 (first real run, stock voice, chapter 6 of Oslo)
+
+`tutorial/tts/install.sh` built the environment on Python 3.10 without complaint (Torch 2.6.0+cpu,
+chatterbox-tts 0.1.7, 1.8 GB). The first `preview.js` run loaded the model in 16.5 minutes (download included;
+a warm load is a fraction of that) and rendered the five beats in **5½ to 8½ minutes each** on the CPU,
+8–11 s of speech per beat, 48 kHz mono as intended. Two beats logged Chatterbox's "forcing EOS, token
+repetition" warning, which can mean a stuttered or clipped ending — listening decides. The files to listen to:
+`tutorial/out/tts-preview/oslo-no-ch06-chatterbox/beat-1.wav` … `beat-5.wav`.
+
+Consequence: a full Oslo video (≈ 51 beats) is **about 5–6 hours of unattended CPU time**, acceptable once,
+not for iterating. Ways down, in order of promise: try `--device cuda` on the MX550 (2 GB VRAM; it may run
+out of memory, costs nothing to try), render only changed beats (the cache does that already), or a rented
+GPU hour for the full set. Piper renders the same chapter in seconds, which is the other reason it stays the
+backup.
+
 ## Laptop facts that shape the plan
 
 WSL2, Python 3.10.12, 16 cores, 15 GB RAM, GeForce MX550 (2 GB, not enough VRAM for Chatterbox; CPU rendering

@@ -419,3 +419,23 @@ test('tutorial videos: the server, the publish script and the recorder agree on 
     const m = 'votetext-tutorial-oslo-no.subtitled.mp4'.match(server);
     assert.deepStrictEqual([m[1], m[2]], ['oslo', 'no'], 'the server pattern captures scenario and language for the label');
 });
+
+test('tutorial tts dev tools: the scripts parse, share the jobs.json contract and are never shipped', () => {
+    const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+    const dir = path.join(__dirname, '..', 'tutorial', 'tts');
+    execFileSync('bash', ['-n', path.join(dir, 'install.sh')]);
+    for (const f of ['chatterbox_tts.py', 'piper_tts.py']) {
+        const src = fs.readFileSync(path.join(dir, f), 'utf8');
+        assert.match(src, /jobs\.json/, `${f} documents the jobs file`);
+        assert.match(src, /'--rate'.*default=48000/, `${f} renders at the hand-take rate by default`);
+        assert.match(src, /print\(json\.dumps\(\{'out': job\['out'\], 'seconds'/, `${f} reports one JSON line per file`);
+        try { execFileSync('python3', ['-m', 'py_compile', path.join(dir, f)], { stdio: 'pipe' }); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    }
+    const deploy = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'deploy.sh'), 'utf8');
+    assert.match(deploy, /^ITEMS="src public scripts package\.json package-lock\.json schema\.sql"$/m, 'tutorial/ is not in the shipped items');
+    const ignore = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
+    assert.match(ignore, /^tutorial\/\.venv\/$/m); assert.match(ignore, /^tutorial\/voices\/$/m);
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    assert.equal(pkg.scripts['tutorial:tts-install'], 'bash tutorial/tts/install.sh');
+    assert.equal(pkg.scripts['tutorial:tts-preview'], 'node tutorial/tts/preview.js');
+});

@@ -17,6 +17,8 @@ npm run seed      # seed sample users + document (prints browser session cookie)
 npm run seed-demo # tutorial-video demo data (four personas, four documents; `-- oslo` seeds the Oslo programme scenario instead — tutorial/scenarios/)
 npm run tutorial -- 6 # record tutorial chapter 6 as a narrated clip (tutorial/record.js; `all` = every chapter into one video with markers; --scenario oslo = the Oslo programme scenario; --phone = iPhone viewport; --silent skips Kokoro; --lang no --list-beats prints the text + WAV name per beat for the owner's Norwegian takes, `all --list-beats` for every chapter — specs/tutorial-norwegian-recording.md; output in tutorial/out/, gitignored)
 npm run tutorial:publish # copy the finished *.subtitled.mp4 videos into public/video/ (gitignored; scripts/deploy.sh ships them from the working tree; the app links to them)
+npm run tutorial:tts-install # local dev tool: tutorial/.venv with Chatterbox Multilingual (--piper adds Piper) for Norwegian narration — specs/tutorial-norwegian-tts.md; never shipped
+npm run tutorial:tts-preview -- --scenario oslo --chapter 6 --ref tutorial/voices/no-owner.wav # render one chapter's beats into tutorial/out/tts-preview/ to judge the cloned voice
 npm run dev       # start with nodemon auto-reload → http://localhost:3000
 npm start         # production start
 npm test          # integration + unit + frontend-contract + migration + deploy-contract tests (isolated DBs, no email needed)
