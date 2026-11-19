@@ -438,4 +438,13 @@ test('tutorial tts dev tools: the scripts parse, share the jobs.json contract an
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
     assert.equal(pkg.scripts['tutorial:tts-install'], 'bash tutorial/tts/install.sh');
     assert.equal(pkg.scripts['tutorial:tts-preview'], 'node tutorial/tts/preview.js');
+    assert.equal(pkg.scripts['tutorial:tts-pack'], 'node tutorial/tts/export-jobs.js');
+    for (const f of ['preview.js', 'export-jobs.js']) execFileSync(process.execPath, ['--check', path.join(dir, f)]);
+    const exp = fs.readFileSync(path.join(dir, 'export-jobs.js'), 'utf8');
+    for (const f of ['install.sh', 'install.ps1', 'chatterbox_tts.py', 'piper_tts.py', 'README.md']) {
+        assert.ok(fs.existsSync(path.join(dir, f)), `${f} exists`);
+        assert.ok(exp.includes(`'${f}'`), `export-jobs.js packs ${f}`);
+    }
+    assert.match(exp, /recordedFile\(/, 'the pack names outputs like recorded takes, so the toolkit needs no engine flag');
+    assert.match(fs.readFileSync(path.join(dir, 'install.sh'), 'utf8'), /--cuda\) INDEX=https:\/\/download\.pytorch\.org\/whl\/cu126/);
 });

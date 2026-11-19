@@ -19,6 +19,7 @@ npm run tutorial -- 6 # record tutorial chapter 6 as a narrated clip (tutorial/r
 npm run tutorial:publish # copy the finished *.subtitled.mp4 videos into public/video/ (gitignored; scripts/deploy.sh ships them from the working tree; the app links to them)
 npm run tutorial:tts-install # local dev tool: tutorial/.venv with Chatterbox Multilingual (--piper adds Piper) for Norwegian narration — specs/tutorial-norwegian-tts.md; never shipped
 npm run tutorial:tts-preview -- --scenario oslo --chapter 6 --ref tutorial/voices/no-owner.wav # render one chapter's beats into tutorial/out/tts-preview/ to judge the cloned voice
+npm run tutorial:tts-pack -- --scenario oslo --lang no --ref tutorial/voices/no-owner.wav # pack scripts + beats + clip for a GPU machine (tutorial/out/tts-pack/); `--import <dir>` brings the rendered takes back as chNN-<beat>.wav
 npm run dev       # start with nodemon auto-reload → http://localhost:3000
 npm start         # production start
 npm test          # integration + unit + frontend-contract + migration + deploy-contract tests (isolated DBs, no email needed)

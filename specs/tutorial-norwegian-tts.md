@@ -39,6 +39,24 @@ out of memory, costs nothing to try), render only changed beats (the cache does 
 GPU hour for the full set. Piper renders the same chapter in seconds, which is the other reason it stays the
 backup.
 
+## Rendering on the RTX 4090 machine (added 2026-11-19)
+
+`node tutorial/tts/export-jobs.js --scenario oslo --lang no --ref tutorial/voices/no-owner.wav` packs the
+render scripts, the 51 beats as text, the clip and a `RUN.md` into `tutorial/out/tts-pack/oslo-no.tar.gz`
+(12 KB plus the clip; no VoteText code). On the other machine, **Ubuntu under WSL2 is the easiest route**:
+the same `install.sh --cuda` runs unchanged, and CUDA inside WSL2 needs only the Windows NVIDIA driver (no
+CUDA toolkit; the Torch wheel brings its own runtime). Unpack on the Linux side (`~/`, not `/mnt/c/`, which
+is slow), run `./install.sh --cuda`, then the one render command from `RUN.md` with `--device cuda`; a 4090
+renders a beat in seconds, the whole video in a few minutes. `nvidia-smi` inside WSL must list the card
+first; if it does not, the Windows driver is too old. Native Windows works too (`install.ps1 -Cuda`,
+PowerShell) but gains nothing over WSL2.
+
+Back on the laptop, `--import <folder or .tar.gz>` copies the result into `tutorial/out/oslo/audio/no/` as
+`chNN-<beat>.wav`, which is what a hand recording is, so the toolkit needs no engine flag at all: a recorded
+take always wins. Each take gets a `.txt` sidecar with the text it was rendered from, and the next export
+lists only beats whose text changed or that have no take. This makes Step 4 (the `--engine` integration)
+unnecessary for the GPU path; it stays in the plan only for the CPU-on-laptop case.
+
 ## Laptop facts that shape the plan
 
 WSL2, Python 3.10.12, 16 cores, 15 GB RAM, GeForce MX550 (2 GB, not enough VRAM for Chatterbox; CPU rendering

@@ -35,6 +35,10 @@ def main():
     args = ap.parse_args()
 
     jobs = json.load(sys.stdin if args.jobs == '-' else open(args.jobs, encoding='utf-8'))
+    base = os.getcwd() if args.jobs == '-' else os.path.dirname(os.path.abspath(args.jobs))
+    for j in jobs:
+        if not os.path.isabs(j['out']):
+            j['out'] = os.path.join(base, j['out'])
     todo = [j for j in jobs if args.force or not os.path.exists(j['out'])]
     if not todo:
         log('nothing to render')

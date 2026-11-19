@@ -4,15 +4,17 @@
 # everything lands in tutorial/.venv/, which is gitignored.
 #
 #   tutorial/tts/install.sh            Chatterbox Multilingual (voice clone, CPU build of Torch)
+#   tutorial/tts/install.sh --cuda     CUDA build of Torch instead (NVIDIA driver present; also under WSL2)
 #   tutorial/tts/install.sh --piper    also Piper + the Norwegian Bokmål voice (backup engine)
 #   tutorial/tts/install.sh --check    only report what is installed
+# Inside the repo the venv is tutorial/.venv; in a packed folder (export-jobs.js) it is ./.venv.
 set -euo pipefail
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-VENV="$ROOT/tutorial/.venv"
+HERE=$(cd "$(dirname "$0")" && pwd)
+if [ -f "$HERE/../record.js" ]; then VENV="$HERE/../.venv"; else VENV="$HERE/.venv"; fi
 PY="$VENV/bin/python"
-WITH_PIPER=0; CHECK=0
-for a in "$@"; do case "$a" in --piper) WITH_PIPER=1 ;; --check) CHECK=1 ;; *) echo "unknown option $a" >&2; exit 2 ;; esac; done
+WITH_PIPER=0; CHECK=0; INDEX=https://download.pytorch.org/whl/cpu
+for a in "$@"; do case "$a" in --piper) WITH_PIPER=1 ;; --cuda) INDEX=https://download.pytorch.org/whl/cu126 ;; --check) CHECK=1 ;; *) echo "unknown option $a" >&2; exit 2 ;; esac; done
 
 say() { printf '==> %s\n' "$*"; }
 
@@ -51,10 +53,10 @@ fi
 say "Upgrading pip"
 "$PY" -m pip install --quiet --upgrade pip
 
-# The CPU build of Torch: the extra index offers torch==X.Y.Z+cpu, which PEP 440 ranks above
-# the plain (CUDA) X.Y.Z on PyPI, so Chatterbox's pinned Torch resolves to the small CPU wheel.
-say "Installing chatterbox-tts with the CPU build of Torch (several hundred MB)"
-"$PY" -m pip install --quiet chatterbox-tts --extra-index-url https://download.pytorch.org/whl/cpu
+# The extra index offers torch==X.Y.Z+cpu (or +cu126), which PEP 440 ranks above the plain X.Y.Z
+# on PyPI, so Chatterbox's pinned Torch resolves to the wheel from that index.
+say "Installing chatterbox-tts with Torch from $INDEX"
+"$PY" -m pip install --quiet chatterbox-tts --extra-index-url "$INDEX"
 
 if [ "$WITH_PIPER" = 1 ]; then
     say "Installing piper-tts and the Norwegian Bokmål voice"
@@ -75,9 +77,6 @@ say "Checking the imports"
 "$0" --check
 cat <<EOF
 
-Done. Next:
-  1. Save a 10–20 s Norwegian clip of your voice as tutorial/voices/no-owner.wav (mono WAV).
-  2. Preview the engine on chapter 6's text:
-       node tutorial/tts/preview.js --scenario oslo --chapter 6 --ref tutorial/voices/no-owner.wav
-     (the first run downloads the model, about 2 GB, into ~/.cache/huggingface)
+Done. In the repo: node tutorial/tts/preview.js --scenario oslo --chapter 6 --ref tutorial/voices/no-owner.wav
+In a packed folder: see RUN.md. The first run downloads the model (about 2 GB) into ~/.cache/huggingface.
 EOF
