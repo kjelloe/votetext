@@ -7,7 +7,9 @@ with no UI, and a tutorial script describing behaviour the app does not have. Ph
 2 and 3 are implemented and tested locally. **Nothing is committed or deployed**; the
 production server is live and still runs the old code.
 
-Test status on 2026-11-19: **385 node tests** (311 API + 40 unit + 17 frontend contract + 9 migration + 8 deploy contract) and **96 Playwright e2e tests** green (two projects: Firefox desktop, Chromium phone).
+Test status on 2026-12-15: **391 node tests** (317 API + 40 unit + 17 frontend contract + 9 migration + 8 deploy contract) and **101 Playwright e2e tests** green (two projects: Firefox desktop, Chromium phone).
+
+**2026-12-15 (owner's requests while reviewing the Norwegian video):** UC-29 **Edit text** on a draft without proposals (`PUT /documents/:id/text`, re-split like creation, paged markdown for auto-paged documents) so line numbers can be made to match the printed source; `skip_empty_pages` document setting (on by default: the reader opens on `first_text_page` instead of an empty cover page, checkbox in Settings). API group AH (6), two more lifecycle e2e tests. UC-30 basic markdown look in the reader (headings `#`–`####`, bold, italic; markers kept and dimmed so offsets, diffs and the resolved text are untouched; `resolveSelectionOffset` made robust to child nodes), `markdown.spec.js`. UC-31 **Export** menu in the document header: proposals as CSV in the Oslo Høyre submission-form columns (all / mine), text as markdown for admins; `_csvCell` moved to app.js as the shared `csvText`/`downloadFile`; `export.spec.js`.
 At the time of the 2026-10-03 review: 329 node (273 API + 30 unit + 12 frontend contract + 8 migration + 6 deploy contract) and 65 e2e.
 
 Effort labels are rough estimates: **S** under an hour, **M** about half a day,

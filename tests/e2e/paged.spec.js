@@ -24,14 +24,17 @@ test('superadmin: paged markdown preselects Auto, keeps source page numbers and 
     await expect(page.locator('#new-doc-keep-label')).toBeVisible();
     await page.locator('#create-doc-submit').click();
     await expect(page).toHaveURL(/#\/documents\/\d+$/);
+    await expect(page.locator('.pagination-info')).toHaveText('Page 3 of 4', 'opens on the first page with text, past the two empty title pages');
+    await expect(page.locator('.line-num').first()).toHaveText('1');
+    await expect(page.locator('.line-text').first()).toHaveText('# Kapittel 1: Mulighetenes by');
+    await page.locator('#doc-pagination button[data-page="2"]').click();
+    await expect(page.locator('.empty-page-note')).toBeVisible();
+    await page.locator('#doc-pagination button[data-page="1"]').click();
     await expect(page.locator('.pagination-info')).toHaveText('Page 1 of 4');
     await expect(page.locator('.empty-page-note')).toBeVisible();
     await page.locator('#doc-pagination button[data-page="2"]').click();
-    await expect(page.locator('.empty-page-note')).toBeVisible();
     await page.locator('#doc-pagination button[data-page="3"]').click();
     await expect(page.locator('.pagination-info')).toHaveText('Page 3 of 4');
-    await expect(page.locator('.line-num').first()).toHaveText('1');
-    await expect(page.locator('.line-text').first()).toHaveText('# Kapittel 1: Mulighetenes by');
     await page.locator('#doc-pagination button[data-page="4"]').click();
     await expect(page.locator('.line-num').first()).toHaveText('7');
     await expect(page.locator('.line-num').last()).toHaveText('11');
@@ -50,7 +53,7 @@ test('creator: Auto is offered and preselected for paged markdown as well', asyn
     await page.locator('#new-doc-title').fill('Creator paged import');
     await page.locator('#create-doc-submit').click();
     await expect(page).toHaveURL(/#\/documents\/\d+$/);
-    await expect(page.locator('.pagination-info')).toHaveText('Page 1 of 4');
+    await expect(page.locator('.pagination-info')).toHaveText('Page 3 of 4');
     await ctx.close();
 });
 
@@ -81,7 +84,7 @@ test('superadmin: the page link on a proposal names the printed page, and Copy r
     await page.locator('#copy-proposals').check();
     await page.locator('#create-doc-submit').click();
     await expect(page).toHaveURL(new RegExp(`#/documents/(?!${docId}$)\\d+$`));
-    await expect(page.locator('.pagination-info')).toHaveText('Page 1 of 4');
+    await expect(page.locator('.pagination-info')).toHaveText('Page 3 of 4');
     await expect(page.locator('.variant-card', { hasText: 'On page four' })).toContainText('line 9');
     await page.locator('#doc-pagination button[data-page="2"]').click();
     await page.locator('#doc-pagination button[data-page="3"]').click();

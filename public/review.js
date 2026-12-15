@@ -48,12 +48,6 @@ function _buildOrderedBlocks(variants, varMap) {
     return [...groupBlocks, ...standaloneBlocks].sort((a, b) => a.minCharStart - b.minCharStart);
 }
 
-function _csvCell(val) {
-    let s = val == null ? '' : String(val).replace(/\r?\n/g, ' ');
-    if (typeof val === 'string' && /^[=+\-@\t]/.test(s)) s = "'" + s;
-    return '"' + s.replace(/"/g, '""') + '"';
-}
-
 function _downloadCSV(doc, blocks, fullText) {
     const docSettings = (doc.settings && typeof doc.settings === 'object') ? doc.settings : {};
     const docDefaultThreshold = docSettings.majority_threshold || 'simple';
@@ -83,12 +77,7 @@ function _downloadCSV(doc, blocks, fullText) {
             ]);
         }
     }
-    const csv = '﻿' + rows.map(r => r.map(_csvCell).join(';')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    a.download = `${doc.title.replace(/[^a-z0-9]/gi, '_')}_final_voting.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadFile(`${doc.title.replace(/[^a-z0-9]/gi, '_')}_final_voting.csv`, csvText(rows), 'text/csv;charset=utf-8;');
 }
 
 function _openPrintHTML(doc, blocks, fullText) {
@@ -1359,6 +1348,9 @@ function openDocSettingsModal(doc) {
             <label><input type="checkbox" id="s-anon" ${settings.allow_anonymous_view ? 'checked' : ''}> Allow anonymous viewing</label>
         </div>
         <div class="form-group">
+            <label><input type="checkbox" id="s-skip-empty" ${settings.skip_empty_pages === false ? '' : 'checked'}> Open on the first page with text (skip empty cover or picture pages)</label>
+        </div>
+        <div class="form-group">
             <label>Majority required for proposals
                 <select id="s-threshold">
                     <option value="">Simple majority (default)</option>
@@ -1397,11 +1389,46 @@ function openDocSettingsModal(doc) {
             await api('PATCH', `/documents/${doc.id}`, {
                 title: document.getElementById('s-title').value.trim(),
                 description: document.getElementById('s-desc').value.trim(),
-                settings: { allow_anonymous_view: document.getElementById('s-anon').checked, majority_threshold: thresholdVal },
+                settings: { allow_anonymous_view: document.getElementById('s-anon').checked, majority_threshold: thresholdVal, skip_empty_pages: document.getElementById('s-skip-empty').checked },
             });
             closeModal();
             location.reload();
         } catch (err) { errEl.textContent = err.message; errEl.style.display = ''; }
+    });
+}
+
+async function openEditTextModal(doc, autoPaged) {
+    let text = '';
+    try { ({ text } = await api('GET', `/documents/${doc.id}/text${autoPaged ? '?format=paged' : ''}`)); }
+    catch (err) { openModal(`<p class="error-msg">${esc(err.message)}</p>`, 'Edit text'); return; }
+    const hint = autoPaged
+        ? 'Pages come from the <code>*Page N*</code> markers and line numbers from the numbered lines, which are renumbered 1, 2, 3… in order. Move text between lines until the numbers match the source.'
+        : `Every line of the text becomes one numbered line, ${esc(String(doc.total_pages))} page(s) today. Split or join lines until the numbers match the source.`;
+    openModal(`
+        <p class="text-muted" style="font-size:.85rem">${hint} Only a draft without proposals can be edited.</p>
+        <div class="form-group"><textarea id="edit-doc-text" style="min-height:320px;font-family:var(--font-mono)">${esc(text)}</textarea></div>
+        ${autoPaged ? '<div class="form-group"><label><input type="checkbox" id="edit-doc-keep"> Keep unnumbered lines</label></div>' : ''}
+        <p id="edit-text-err" class="error-msg" style="display:none"></p>
+        <div class="form-actions">
+            <button id="save-doc-text" class="btn btn-primary">Save text</button>
+            <button class="btn btn-ghost modal-cancel">Cancel</button>
+        </div>
+    `, 'Edit text');
+
+    document.getElementById('save-doc-text').addEventListener('click', async () => {
+        const errEl = document.getElementById('edit-text-err');
+        const btn = document.getElementById('save-doc-text');
+        errEl.style.display = 'none';
+        btn.disabled = true;
+        try {
+            const keep = document.getElementById('edit-doc-keep');
+            const data = await api('PUT', `/documents/${doc.id}/text`, { text: document.getElementById('edit-doc-text').value, keep_unnumbered: !!(keep && keep.checked) });
+            closeModal();
+            if (data.import && (data.import.skipped_unnumbered || data.import.renumbered)) {
+                alert(`Text saved: ${data.document.total_lines} lines on ${data.document.total_pages} page(s). Skipped ${data.import.skipped_unnumbered} unnumbered line(s), renumbered ${data.import.renumbered}.`);
+            }
+            runRoute();
+        } catch (err) { errEl.textContent = err.message; errEl.style.display = ''; btn.disabled = false; }
     });
 }
 

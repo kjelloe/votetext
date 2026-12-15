@@ -89,6 +89,10 @@ Post a comment as one user; use a second browser for the reply-grace checks.
 Two browsers: the document owner and an invited voter.
 
 - [ ] Draft doc with a proposal: a user invited as viewer gets an error opening the proposal link, and their Activity page shows nothing about the draft
+- [x] Draft doc: **Edit text** opens the text (paged markdown for an auto-paged document), a saved change re-numbers the lines; the button is gone once the doc is open, and a draft that already has a proposal answers "copy the document instead" *(covered by `lifecycle.spec.js`, AH1–AH5)*
+- [x] A PDF import whose first pages are pictures opens on the first page with text; unticking *Open on the first page with text* in Settings makes it open on page 1 *(covered by `lifecycle.spec.js`, AH6)*
+- [x] A document with `# Heading`, `**bold**` and `*italic*` lines shows the heading larger and bold, the bold and italic words formatted, the markers dimmed but present; proposing on a selection inside an italic word reports the same character range as without formatting *(covered by `markdown.spec.js`)*
+- [x] **Export → All proposals** opens in Norwegian Excel with one proposal per row in the committee's columns; **My proposals** lists only mine; **Text as markdown** is only offered to the owner *(covered by `export.spec.js`)*
 - [x] Open doc: your own pending proposal shows **Edit** and **Withdraw**; move the doc to voting → both buttons are gone *(covered by `proposal.spec.js`)*
 - [ ] Final voting: save a passing tally → **Resolved text** preview shows that change applied; a failing tally is not applied
 - [x] Leave one proposal without a tally → **Mark as Resolved** shows an error naming it and the doc stays in final voting; record the tally → resolve works *(covered by `resolved.spec.js`)*

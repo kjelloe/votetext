@@ -934,7 +934,7 @@ Text caps on every stored field, hourly quotas (documents, copies, invitations p
 
 1. The modal detects page breaks and preselects **Auto (page breaks in file)** in *Lines per page*. The notice reads "Page breaks detected — N pages, M numbered lines, K unnumbered lines skipped"; a checkbox *Keep unnumbered lines (shifts line numbers)* appears when K > 0.
 2. The user submits. The server stores every numbered line on its source page (`page_num` = printed page), removes the number, keeps heading markers and empty numbered lines, skips unnumbered lines unless the checkbox was ticked.
-3. The reader opens on page 1. Pages without numbered text (cover, contents) show *No numbered text on this page (a title or contents page in the source document)*; pagination counts to the last printed page with numbered text.
+3. The reader opens on the first page that has text (`first_text_page` in `GET /documents/:id`), so three cover or picture pages do not greet the reader with an empty page; the document setting `skip_empty_pages` (on unless set to `false`, checkbox *Open on the first page with text* in **Settings**) turns that off and the reader opens on page 1. Pages without numbered text (cover, contents) show *No numbered text on this page (a title or contents page in the source document)*; pagination counts to the last printed page with numbered text.
 4. Line numbers in the reader equal the printed ones when the source numbering is continuous from 1; otherwise an alert after creation says how many lines got a different number.
 
 ### Alternative flows
@@ -1067,6 +1067,54 @@ Decision 2026-11-18 (owner): the admin chooses, every time, between clearing the
 - Unhiding a proposal once the document is `resolved` or `archived` is refused (422): a hidden proposal was skipped by the resolve and must not reappear as a live pending proposal.
 
 **Tests:** AG2–AG4 (`tests/api.test.js`), `tests/e2e/lifecycle.spec.js`.
+
+---
+
+## UC-29: Edit the text of a draft
+
+**Actor:** Document editor or admin.
+**Entry point:** **Edit text** in the document header, shown only while the document is a `draft`.
+**Preconditions:** no proposal exists on the document (proposals anchor to character offsets, so the text is frozen once the first one is made).
+
+### Main flow
+
+1. The modal loads the full text — for an auto-paged document the paged markdown (`*Page N*` markers and numbered lines, the same form **Copy** uses), otherwise the plain text, one stored line per line.
+2. The editor fixes line breaks and page markers until the line numbers match the printed source, and saves.
+3. `PUT /documents/:id/text` re-splits the text with the document's fixed `lines_per_page` (or `auto`, with `keep_unnumbered` as on creation), replaces every stored line, updates `total_pages/lines/chars` and logs `document_updated` with `{ text: true, lines_before, lines_after }`. The reader re-renders; an auto-paged save reports skipped and renumbered lines like creation does.
+
+### Alternative flows
+
+- Not a draft → 422 "The text can only be edited while the document is a draft"; the button is not rendered.
+- Proposals exist (also after `open → draft`) → 422 `{ proposals: n }` pointing to **Copy**; nothing is written.
+- Below editor → 403; empty text → 400; the size and page caps of creation apply (400).
+
+**Tests:** AH1–AH5 (`tests/api.test.js`), `tests/e2e/lifecycle.spec.js`. The `skip_empty_pages` setting: AH6 and the same spec.
+
+---
+
+## UC-30: Markdown look in the reader
+
+**Actor:** Any reader.
+
+The stored text is plain; the reader only dresses it. A line starting with `#` to `####` and a space renders as a heading (larger, bold, four sizes), `**bold**`/`__bold__` as bold and `*italic*`/`_italic_` as italic (underscore italics only between non-word characters, so `snake_case_name` and `2*3*4` stay as they are). The markers remain in the line, dimmed, so what is on screen is exactly the stored text: selections, proposal anchors (`char_start`/`char_end`), diffs and the resolved text are unchanged, and a selection that starts inside a bold or italic run still maps to the stored characters (`resolveSelectionOffset` sums the text nodes before the selection within the line).
+
+**Tests:** `tests/e2e/markdown.spec.js`.
+
+---
+
+## UC-31: Export proposals and text
+
+**Actor:** Anyone who can open the document; the markdown export needs document admin (owner, superadmin).
+**Entry point:** **Export** in the document header, right of **Change status**, opens an inline menu.
+
+### Main flow
+
+- **All proposals (CSV)** / **My proposals (CSV)**: one row per visible proposal (hidden and withdrawn ones are not listed, the same set as the proposal list), semicolon-separated UTF-8 with BOM so a Norwegian Excel opens it directly. The first ten columns are the submission form of a programme committee: *Jeg sender inn forslag som* (always "Enkeltmedlem(mer)"), *Ditt navn / navn på forslagsstillere* (display name), *Din forening* (organisation), *Jeg sender inn forslag på vegne av* ("Meg selv"), *Kapittel i programmet* (the document title), *Type endring* (Endre / Legge til / Stryke from the operation), *Fra linje nummer*, *Til linje nummer* (blank for an addition), *Skriv inn ditt endringsforslag* (`Endre fra: "…" til: "…"`, the added text, or `Stryke: "…"`), *Eventuell begrunnelse til redaksjonskomiteen* (rationale). Then *Forslag nr.*, *Tittel*, *Status*. A point insert at the end of a line gets its line from the text (the list API reports none for it).
+- **Text as markdown**: the stored text as `<title>.md`, in the paged form for an auto-paged document (the same text **Copy** uses).
+
+Files are built in the browser from `GET /documents/:id/variants` and `GET /documents/:id/text`; the menu closes on Escape or a click elsewhere. Cells starting with `=`, `+`, `-`, `@` are prefixed with `'` (formula injection).
+
+**Tests:** `tests/e2e/export.spec.js`.
 
 ---
 

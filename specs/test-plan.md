@@ -558,6 +558,17 @@ ownership test grants bob `creator` first.
 
 Also changed: the duplicate-relation test now runs on a fresh open document (the shared document is archived by then and answers 422), and checks that a non-integer `to_variant_id` is a 400; "archived → any" became "archived → open 422, archived → resolved 200 and back".
 
+## Group AH — Draft text editing and empty cover pages (UC-29, UC-23 amendment, 2026-12-15)
+
+| ID | Scenario | Expected |
+|----|----------|----------|
+| AH1 | Draft with 2 lines, `PUT /documents/:id/text` with the same words on 3 lines | 200; `total_lines` 3, `total_chars` updated; `/lines` carries the new offsets; `/text` round-trips; `document_updated` metadata `{ text: true, lines_before: 2, lines_after: 3 }` |
+| AH2 | Invite an editor and a supervisor; PUT as supervisor / anonymous / editor | 403, 401, 200 |
+| AH3 | Blank text, missing text, 201 pages of text | 400, 400, 400 mentioning pages |
+| AH4 | `draft → open`, PUT; propose, `open → draft`, PUT | 422 mentioning draft; 422 `{ proposals: 1 }`, stored lines untouched |
+| AH5 | Auto-paged draft re-split from paged markdown with a loose line, then with `keep_unnumbered`, then plain text | 200 with 3 pages / 4 lines and `import: { skipped_unnumbered: 1, renumbered: 0 }`, page 2 holds lines 2–3; 200 with the loose line kept; 400 (no page markers) |
+| AH6 | Auto-paged document whose pages 1–2 are empty; `PATCH` settings `skip_empty_pages: 'yes'` / `false` | `GET /documents/:id` → `first_text_page: 3`, setting unset; 400; 200 and the setting reads `false`; a plain document reports `first_text_page: 1` |
+
 ## Unit tests (`tests/unit.test.js`)
 
 > 40 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts (including the `tutorial/tts/` dev tools: scripts parse, shared `jobs.json` contract, never in the deploy's shipped items) — no DB, no server. Run as
@@ -614,7 +625,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Playwright E2E Suite
 
-> Tests live in `tests/e2e/*.spec.js` (96 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
+> Tests live in `tests/e2e/*.spec.js` (101 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
 > Requires system libs (`sudo npx playwright install-deps`) the first time; uses Firefox.
 > The suite manages its own server lifecycle and isolated DB — does not touch `votetext.db`.
 > Specs create their own documents via the API (`tests/e2e/helpers.js`) so they stay order-independent.
@@ -648,7 +659,9 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | `regression.spec.js` | guard rail | Bugs that only show on the second action in one page: Reply after the thread re-rendered; Change status touching a previously opened document; a document without overlapping proposals reaching final voting; selecting text inside a highlighted line; "Use different email" on the login form |
 | `theme.spec.js` | dark mode (Phase D) | A dark system scheme shows the toggle pressed with no `data-theme`; a click sets `data-theme="light"`, flips `aria-pressed` and the label, changes the canvas colour and survives a reload (`localStorage.vt_theme`); a second click returns to dark; a light system stays light with nothing stored; the button sits at the right edge of the header |
 | `xss.spec.js` | guard rail | Hostile `<img onerror>` / `<script>` payloads in document title, variant title/rationale/text, and comments render as inert text (`esc()` regression net for template changes); a user whose display name and organisation carry the payloads is inert in the comment thread, the activity feed and user search; the resolved-text print popup escapes the title |
-| `lifecycle.spec.js` | UC-27, UC-28 | voting → open shows the tallies choice; *keep* leaves the proposal page with a *Locked* note and no Edit; the status modal explains closing; a voter on an archived document gets the resolved-text view with the closed notice, no proposal cards, and no proposal page |
+| `export.spec.js` | UC-31 | the Export menu lists three items for the owner and two for a proposer (no markdown); *All proposals* downloads `Export_doc_proposals.csv` with the committee's header, an `Endre` row (lines 1–1, `Endre fra: "Line one" til: "First line"`, the rationale) and a `Legge til` row (line 2, blank *Til*); *My proposals* holds only the owner's row; *Text as markdown* downloads `Export_doc.md` equal to the stored text |
+| `markdown.spec.js` | UC-30 | `# Heading` gets `md-h1`, `####` gets `md-h4`, `**bold**` renders a `strong` and `*italic*` an `em` while the line's text stays `Some **bold** and *italic* words.`; `snake_case_name` and `2*3*4` get no markup; a selection inside the `em` reports `chars 33–39` in the propose modal |
+| `lifecycle.spec.js` | UC-27, UC-28, UC-29 | voting → open shows the tallies choice; *keep* leaves the proposal page with a *Locked* note and no Edit; the status modal explains closing; a voter on an archived document gets the resolved-text view with the closed notice, no proposal cards, and no proposal page; **Edit text** on a draft re-splits 2 lines into 3 and the button is gone once the document is open; a document with two empty cover pages opens on page 3 and on page 1 once *Open on the first page with text* is unticked |
 
 ### Known limitations
 

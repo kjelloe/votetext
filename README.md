@@ -46,6 +46,10 @@ There is **no bundler, no transpiler, no framework**. The frontend is a single H
 - Document status lifecycle: `draft → open → voting → final_voting → resolved → archived` (archived = closed: resolved text readable, proposals and discussion supervisor-only; admin can reopen)
 - **Resolved text** — on transition to `resolved`, approved variants are applied to the original text and stored; readable by every participant once resolved (supervisor+ preview during final voting), with line numbers, PASSED/FAILED banner (with timestamp), Export Markdown and Print HTML buttons, and a "Fork as new document" option for the owner
 - **Draft visibility** — draft documents are only shown to the owner and users with `editor`/`admin` access; all other roles and anonymous users see 403 until the document is opened
+- **Edit text while in draft** — editors fix line breaks and page markers of a draft that has no proposals yet (paged markdown for auto-paged documents) until the line numbers match the printed source
+- **First page with text** — a document whose first pages are empty (covers, pictures) opens on the first page that has text; the Settings checkbox *Open on the first page with text* turns it off
+- **Export menu** — *All proposals* / *My proposals* as a semicolon CSV in the programme committee's submission-form columns (who, name, association, chapter, type of change, from/to line, the change, rationale), and *Text as markdown* for the document admin
+- **Markdown look** — `#`–`####` headings, `**bold**` and `*italic*` are styled in the reader with the markers kept and dimmed, so the stored text, offsets and diffs stay exactly as imported
 - **Copy document** — owner can duplicate a document (same title + " (copy)", same text) from the viewer toolbar, with optional checkboxes to also copy proposals, votes, and comments from the source
 
 #### Variant Proposals
@@ -167,7 +171,8 @@ All data lives in a single SQLite file (`data/votetext.db`). The schema is defin
 | `GET`    | `/api/documents` | List documents accessible to current user |
 | `POST`   | `/api/documents` | Create new document (upload text/md); `settings.lines_per_page` is a number or `"auto"` (pages and line numbers read from `*Page N*` markers and numbered lines; `keep_unnumbered` keeps title/contents lines) — the response carries `import: { skipped_unnumbered, renumbered }` |
 | `GET`    | `/api/documents/:id` | Get document with full text and metadata |
-| `PATCH`  | `/api/documents/:id` | Update document metadata/settings (`lines_per_page` is fixed at import → 422) |
+| `PATCH`  | `/api/documents/:id` | Update document metadata/settings (`lines_per_page` is fixed at import → 422; `skip_empty_pages: false` makes the reader open on page 1 instead of the first page with text) |
+| `PUT`    | `/api/documents/:id/text` | Replace the text of a draft that has no proposals (editor+): re-split with the document's paging so line breaks and page markers can be fixed until the numbers match the source |
 | `DELETE` | `/api/documents/:id` | Delete document (owner/admin only) |
 | `POST`   | `/api/documents/:id/status` | Change document status |
 | `GET`    | `/api/documents/:id/lines` | Get paginated document lines |

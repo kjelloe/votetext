@@ -3590,3 +3590,108 @@ test('AG7: Permissions-Policy header is set', async () => {
     const r = await fetch('http://localhost:3099/');
     assert.match(r.headers.get('permissions-policy') || '', /microphone=\(\)/);
 });
+
+// Group AH — editing a draft's text (UC-29)
+let ahDocId, ahEditorCookie, ahVoterCookie;
+
+test('AH1: draft text is re-split on PUT /documents/:id/text and the change is logged', async () => {
+    const d = await req('POST', '/documents', { body: { title: 'AH draft', text: 'One two three four five six.\nSeven eight.' }, cookie: sessionCookie });
+    assert.equal(d.status, 201);
+    ahDocId = d.data.document.id;
+    assert.equal(d.data.document.status, 'draft');
+    assert.equal(d.data.document.total_lines, 2);
+
+    const r = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: 'One two three\nfour five six.\nSeven eight.' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    assert.equal(r.data.document.total_lines, 3);
+    assert.equal(r.data.document.total_pages, 1);
+    assert.equal(r.data.document.total_chars, 'One two three\nfour five six.\nSeven eight.'.length);
+    const lines = await req('GET', `/documents/${ahDocId}/lines`, { cookie: sessionCookie });
+    assert.deepEqual(lines.data.lines.map(l => [l.line_num, l.original_text, l.char_offset_start]), [[1, 'One two three', 0], [2, 'four five six.', 14], [3, 'Seven eight.', 29]]);
+    const text = await req('GET', `/documents/${ahDocId}/text`, { cookie: sessionCookie });
+    assert.equal(text.data.text, 'One two three\nfour five six.\nSeven eight.');
+    const log = db.prepare("SELECT metadata FROM activity_log WHERE document_id = ? AND action = 'document_updated' ORDER BY id DESC LIMIT 1").get(ahDocId);
+    assert.deepEqual(JSON.parse(log.metadata), { text: true, lines_before: 2, lines_after: 3 });
+});
+
+test('AH2: editing the text needs editor level', async () => {
+    ahEditorCookie = await loginAs('ah-editor@test.com');
+    ahVoterCookie = await loginAs('ah-voter@test.com');
+    for (const [email, level] of [['ah-editor@test.com', 'editor'], ['ah-voter@test.com', 'supervisor']]) {
+        const inv = await req('POST', `/documents/${ahDocId}/access`, { body: { email, access_level: level }, cookie: sessionCookie });
+        assert.equal(inv.status, 201, `invite ${level}`);
+    }
+    const sup = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: 'Nope.' }, cookie: ahVoterCookie });
+    assert.equal(sup.status, 403, 'a supervisor cannot edit the text');
+    const anon = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: 'Nope.' } });
+    assert.equal(anon.status, 401);
+    const ed = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: 'Editor line one.\nEditor line two.' }, cookie: ahEditorCookie });
+    assert.equal(ed.status, 200, 'an editor can');
+    assert.equal(ed.data.document.total_lines, 2);
+});
+
+test('AH3: empty or oversized text is a 400', async () => {
+    const empty = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: '   ' }, cookie: sessionCookie });
+    assert.equal(empty.status, 400);
+    const missing = await req('PUT', `/documents/${ahDocId}/text`, { body: {}, cookie: sessionCookie });
+    assert.equal(missing.status, 400);
+    const big = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: 'x\n'.repeat(30 * 201) }, cookie: sessionCookie });
+    assert.equal(big.status, 400);
+    assert.match(big.data.error, /pages/);
+});
+
+test('AH4: not a draft → 422; a draft with proposals → 422 naming the count', async () => {
+    let r = await req('POST', `/documents/${ahDocId}/status`, { body: { status: 'open' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    r = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: 'Open now.' }, cookie: sessionCookie });
+    assert.equal(r.status, 422);
+    assert.match(r.data.error, /draft/);
+
+    const v = await req('POST', `/documents/${ahDocId}/variants`, { body: { operation: 'replace', char_start: 0, char_end: 6, new_text: 'Owner', title: 'AH proposal', rationale: 'r' }, cookie: sessionCookie });
+    assert.equal(v.status, 201);
+    r = await req('POST', `/documents/${ahDocId}/status`, { body: { status: 'draft' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    r = await req('PUT', `/documents/${ahDocId}/text`, { body: { text: 'Draft again.' }, cookie: sessionCookie });
+    assert.equal(r.status, 422);
+    assert.equal(r.data.proposals, 1);
+    const lines = await req('GET', `/documents/${ahDocId}/lines`, { cookie: sessionCookie });
+    assert.equal(lines.data.lines[0].original_text, 'Editor line one.', 'nothing was written');
+});
+
+test('AH5: an auto-paged draft is re-split from paged markdown', async () => {
+    const paged = '*Page 1*\n1  Alpha\n2  Beta\n\n*Page 2*\n3  Gamma\n';
+    const d = await req('POST', '/documents', { body: { title: 'AH paged', text: paged, settings: { lines_per_page: 'auto' } }, cookie: sessionCookie });
+    assert.equal(d.status, 201);
+    assert.equal(d.data.document.total_pages, 2);
+    const id = d.data.document.id;
+    const r = await req('PUT', `/documents/${id}/text`, { body: { text: '*Page 1*\n1  Alpha\n\n*Page 2*\n2  Beta\n3  Gamma\nloose line\n\n*Page 3*\n4  Delta\n' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    assert.equal(r.data.document.total_pages, 3);
+    assert.equal(r.data.document.total_lines, 4);
+    assert.deepEqual(r.data.import, { skipped_unnumbered: 1, renumbered: 0 });
+    const p2 = await req('GET', `/documents/${id}/lines?page=2`, { cookie: sessionCookie });
+    assert.deepEqual(p2.data.lines.map(l => [l.line_num, l.original_text]), [[2, 'Beta'], [3, 'Gamma']]);
+    const kept = await req('PUT', `/documents/${id}/text`, { body: { text: '*Page 1*\n1  Alpha\nloose line\n', keep_unnumbered: true }, cookie: sessionCookie });
+    assert.equal(kept.status, 200);
+    assert.equal(kept.data.document.total_lines, 2);
+    const plain = await req('PUT', `/documents/${id}/text`, { body: { text: 'no markers at all' }, cookie: sessionCookie });
+    assert.equal(plain.status, 400, 'an auto-paged document needs page markers');
+});
+
+test('AH6: skip_empty_pages — the document reports its first page with text; the setting must be boolean', async () => {
+    const d = await req('POST', '/documents', { body: { title: 'AH cover pages', text: '*Page 1*\n\n*Page 2*\n\n*Page 3*\n1  First real line\n', settings: { lines_per_page: 'auto' } }, cookie: sessionCookie });
+    assert.equal(d.status, 201);
+    const id = d.data.document.id;
+    let g = await req('GET', `/documents/${id}`, { cookie: sessionCookie });
+    assert.equal(g.data.document.first_text_page, 3);
+    assert.equal(g.data.document.settings.skip_empty_pages, undefined, 'unset means on');
+    let r = await req('PATCH', `/documents/${id}`, { body: { settings: { skip_empty_pages: 'yes' } }, cookie: sessionCookie });
+    assert.equal(r.status, 400);
+    r = await req('PATCH', `/documents/${id}`, { body: { settings: { skip_empty_pages: false } }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    g = await req('GET', `/documents/${id}`, { cookie: sessionCookie });
+    assert.equal(g.data.document.settings.skip_empty_pages, false);
+    assert.equal(g.data.document.first_text_page, 3);
+    const plain = await req('GET', `/documents/${ahDocId}`, { cookie: sessionCookie });
+    assert.equal(plain.data.document.first_text_page, 1);
+});

@@ -394,15 +394,15 @@ async function viewDocument(docId) {
     rebuildOverlaps();
     state.docCache[docId] = doc;
 
-    let currentPage = 1;
+    let parsedSettings = {};
+    try { parsedSettings = typeof doc.settings === 'object' ? doc.settings : JSON.parse(doc.settings || '{}'); } catch {}
+    let currentPage = parsedSettings.skip_empty_pages !== false && doc.first_text_page > 1 ? doc.first_text_page : 1;
 
     const linesData = await api('GET', `/documents/${docId}/lines?page=${currentPage}`);
     const lines = linesData.lines || [];
     state.docLines[docId] = state.docLines[docId] || {};
     state.docLines[docId][currentPage] = lines;
 
-    let parsedSettings = {};
-    try { parsedSettings = typeof doc.settings === 'object' ? doc.settings : JSON.parse(doc.settings || '{}'); } catch {}
     const autoPaged = parsedSettings.lines_per_page === 'auto';
 
     const wrap = el('div', { class: 'doc-layout' });
@@ -418,8 +418,17 @@ async function viewDocument(docId) {
             <div class="flex gap-1 items-center">
                 ${(doc.status === 'voting' || doc.status === 'final_voting') && hasLevel(doc, 'supervisor') ? `<a href="#/documents/${esc(String(docId))}/review" class="btn btn-primary btn-sm">Review</a>` : ''}${(['resolved', 'archived'].includes(doc.status) && state.user) || (doc.status === 'final_voting' && hasLevel(doc, 'supervisor')) ? `<a href="#/documents/${esc(String(docId))}/resolved-text" class="btn btn-ghost btn-sm">Resolved text</a>` : ''}
                 ${hasLevel(doc, 'editor') ? `<button class="btn btn-ghost btn-sm" id="doc-settings-btn">Settings</button>` : ''}
+                ${hasLevel(doc, 'editor') && doc.status === 'draft' ? `<button class="btn btn-ghost btn-sm" id="doc-edit-text-btn">Edit text</button>` : ''}
                 ${doc.owner_id === (state.user && state.user.id) && canCreateDocuments() ? `<button class="btn btn-ghost btn-sm" id="doc-copy-btn">Copy</button>` : ''}
                 ${hasLevel(doc, 'supervisor') ? `<button class="btn btn-ghost btn-sm" id="doc-status-btn">Change status</button>` : ''}
+                <span class="menu-anchor">
+                    <button class="btn btn-ghost btn-sm" id="doc-export-btn" aria-haspopup="menu" aria-expanded="false">Export</button>
+                    <div class="menu-overlay hidden" id="doc-export-menu" role="menu">
+                        <button class="menu-item" role="menuitem" data-export="all">All proposals (CSV)</button>
+                        ${state.user ? '<button class="menu-item" role="menuitem" data-export="mine">My proposals (CSV)</button>' : ''}
+                        ${hasLevel(doc, 'admin') ? '<button class="menu-item" role="menuitem" data-export="markdown">Text as markdown</button>' : ''}
+                    </div>
+                </span>
             </div>
         </div>
         <div class="doc-text-body" id="doc-lines-container"></div>
@@ -675,6 +684,9 @@ async function viewDocument(docId) {
     const settingsBtn = textPanel.querySelector('#doc-settings-btn');
     if (settingsBtn) settingsBtn.addEventListener('click', () => openDocSettingsModal(doc));
 
+    const editTextBtn = textPanel.querySelector('#doc-edit-text-btn');
+    if (editTextBtn) editTextBtn.addEventListener('click', () => openEditTextModal(doc, autoPaged));
+
     // Copy button — opens New Document modal pre-filled with this document's text and title
     const copyBtn = textPanel.querySelector('#doc-copy-btn');
     if (copyBtn) copyBtn.addEventListener('click', async () => {
@@ -685,6 +697,35 @@ async function viewDocument(docId) {
         } finally {
             copyBtn.disabled = false; copyBtn.textContent = 'Copy';
         }
+    });
+
+    // Export menu: proposals as CSV in the committee's column form, the text as markdown for admins
+    const exportBtn = textPanel.querySelector('#doc-export-btn');
+    const exportMenu = textPanel.querySelector('#doc-export-menu');
+    const closeExportMenu = () => { exportMenu.classList.add('hidden'); exportBtn.setAttribute('aria-expanded', 'false'); };
+    exportBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = exportMenu.classList.toggle('hidden');
+        exportBtn.setAttribute('aria-expanded', String(!open));
+    });
+    document.addEventListener('click', (e) => { if (!exportMenu.contains(e.target)) closeExportMenu(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeExportMenu(); });
+    exportMenu.addEventListener('click', async (e) => {
+        const item = e.target.closest('[data-export]');
+        if (!item) return;
+        closeExportMenu();
+        const safe = doc.title.replace(/[^a-z0-9]/gi, '_');
+        try {
+            if (item.dataset.export === 'markdown') {
+                const { text } = await api('GET', `/documents/${docId}/text${autoPaged ? '?format=paged' : ''}`);
+                downloadFile(`${safe}.md`, text, 'text/markdown;charset=utf-8;');
+                return;
+            }
+            const mine = item.dataset.export === 'mine';
+            const { text } = await api('GET', `/documents/${docId}/text`);
+            const rows = proposalsCsvRows(doc, variants.filter(v => !mine || v.proposed_by === state.user.id), text);
+            downloadFile(`${safe}_${mine ? 'my_' : ''}proposals.csv`, csvText(rows), 'text/csv;charset=utf-8;');
+        } catch (err) { alert(err.message); }
     });
 
     // Status button
@@ -763,6 +804,67 @@ async function viewDocument(docId) {
     }
 }
 
+// Basic markdown look for a stored line: # to #### headings, **bold**/__bold__,
+// *italic*/_italic_. The markers stay in the DOM (dimmed) so the span's text content
+// equals the stored line and selection offsets keep pointing at the stored characters.
+const MD_INLINE = /(\*\*|__)(?=\S)(.+?)(?<=\S)\1|(?<![\w*])(\*|_)(?=\S)(.+?)(?<=\S)\3(?![\w*])/g;
+function renderMarkdownLine(textEl, text) {
+    const heading = text.match(/^(#{1,4}) (?=\S)/);
+    let body = text;
+    if (heading) {
+        textEl.classList.add(`md-h${heading[1].length}`);
+        textEl.append(el('span', { class: 'md-mark' }, heading[0]));
+        body = text.slice(heading[0].length);
+    }
+    let last = 0;
+    for (const m of body.matchAll(MD_INLINE)) {
+        if (m.index > last) textEl.append(body.slice(last, m.index));
+        const mark = m[1] || m[3];
+        const inner = m[2] || m[4];
+        textEl.append(el('span', { class: 'md-mark' }, mark), el(m[1] ? 'strong' : 'em', {}, inner), el('span', { class: 'md-mark' }, mark));
+        last = m.index + m[0].length;
+    }
+    if (last < body.length || !textEl.childNodes.length) textEl.append(body.slice(last));
+}
+
+function _csvCell(val) {
+    let s = val == null ? '' : String(val).replace(/\r?\n/g, ' ');
+    if (typeof val === 'string' && /^[=+\-@\t]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function csvText(rows) {
+    return '\ufeff' + rows.map(r => r.map(_csvCell).join(';')).join('\r\n');
+}
+
+function downloadFile(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+// The submission form of a programme committee: one row per proposal, the
+// columns it asks for first, then the proposal number, title and status
+const PROPOSALS_CSV_HEADER = ['Jeg sender inn forslag som', 'Ditt navn / navn på forslagsstillere', 'Din forening', 'Jeg sender inn forslag på vegne av', 'Kapittel i programmet (oppgi kun hovedkapittel)', 'Type endring', 'Fra linje nummer', 'Til linje nummer', 'Skriv inn ditt endringsforslag', 'Eventuell begrunnelse til redaksjonskomiteen', 'Forslag nr.', 'Tittel', 'Status'];
+function proposalsCsvRows(doc, variants, text) {
+    const rows = [PROPOSALS_CSV_HEADER];
+    const lineAt = (offset) => text.slice(0, offset).split('\n').length;
+    for (const v of variants) {
+        const original = text.slice(v.char_start, v.char_end);
+        const from = v.line_start ?? lineAt(v.char_start);
+        const to = v.line_end ?? lineAt(Math.max(v.char_start, v.char_end - 1));
+        const kind = v.operation === 'insert' ? 'Legge til' : v.operation === 'delete' ? 'Stryke' : 'Endre';
+        const change = v.operation === 'insert' ? v.new_text
+            : v.operation === 'delete' ? `Stryke: "${original}"`
+            : `Endre fra: "${original}" til: "${v.new_text}"`;
+        rows.push(['Enkeltmedlem(mer)', v.proposer_name, v.proposer_org || '', 'Meg selv', doc.title, kind,
+            from, v.operation === 'insert' ? '' : to, change, v.rationale || '', v.proposal_num, v.title || '', v.status]);
+    }
+    return rows;
+}
+
 function renderLines(container, lines, variants) {
     container.innerHTML = '';
     if (!lines.length) {
@@ -784,7 +886,7 @@ function renderLines(container, lines, variants) {
             textClass += ` has-variant line-highlighted-${esc(firstVariant.status === 'approved' ? 'approved' : firstVariant.status === 'rejected' ? 'rejected' : 'pending')}`;
         }
         const textEl = el('span', { class: textClass });
-        textEl.textContent = line.original_text || ' ';
+        renderMarkdownLine(textEl, line.original_text || ' ');
         textEl.dataset.charStart = line.char_offset_start;
         textEl.dataset.charEnd = line.char_offset_end;
         if (firstVariant) {
@@ -863,7 +965,11 @@ function resolveSelectionOffset(node, nodeOffset) {
     const lineTextEl = node.parentElement.closest('.line-text');
     if (lineTextEl) {
         const cs = parseInt(lineTextEl.dataset.charStart);
-        return isNaN(cs) ? null : cs + nodeOffset;
+        if (isNaN(cs)) return null;
+        let before = 0;
+        const walker = document.createTreeWalker(lineTextEl, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t && t !== node; t = walker.nextNode()) before += t.length;
+        return cs + before + nodeOffset;
     }
     const lineEl = node.parentElement.closest('.doc-line');
     const lt = lineEl && lineEl.querySelector('.line-text');

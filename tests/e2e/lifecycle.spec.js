@@ -59,3 +59,35 @@ test('a closed (archived) document shows a participant the resolved text only', 
     await expect(bob.locator('.variant-layout')).toHaveCount(0);
     await bobCtx.close();
 });
+
+test('a draft\'s text can be edited until the line numbers match; the button goes away once it is open', async ({ page }) => {
+    const docId = await createDoc('Draft text edit', 'One two three four five six.\nSeven eight.', []);
+    await page.goto(`/#/documents/${docId}`);
+    await expect(page.getByText('2 lines')).toBeVisible();
+    await page.locator('#doc-edit-text-btn').click();
+    const area = page.locator('#edit-doc-text');
+    await expect(area).toHaveValue('One two three four five six.\nSeven eight.');
+    await area.fill('One two three\nfour five six.\nSeven eight.');
+    await page.locator('#save-doc-text').click();
+    await expect(page.getByText('3 lines')).toBeVisible();
+    await expect(page.locator('#doc-lines-container')).toContainText('four five six.');
+
+    await setStatus(docId, 'open');
+    await page.reload();
+    await expect(page.getByText('3 lines')).toBeVisible();
+    await expect(page.locator('#doc-edit-text-btn')).toHaveCount(0);
+});
+
+test('a document with empty cover pages opens on the first page with text unless the setting is off', async ({ page }) => {
+    const d = await apireq('POST', '/documents', { body: { title: 'Cover pages', text: '*Page 1*\n\n*Page 2*\n\n*Page 3*\n1  First real line\n2  Second real line\n', settings: { lines_per_page: 'auto' } }, cookie: aliceCookie() });
+    const docId = d.document.id;
+    await page.goto(`/#/documents/${docId}`);
+    await expect(page.locator('#doc-lines-container')).toContainText('First real line');
+    await expect(page.locator('.empty-page-note')).toHaveCount(0);
+
+    await page.locator('#doc-settings-btn').click();
+    await page.locator('#s-skip-empty').uncheck();
+    await page.locator('#save-settings').click();
+    await expect(page.locator('.empty-page-note')).toBeVisible();
+    await expect(page.locator('#doc-lines-container')).not.toContainText('First real line');
+});

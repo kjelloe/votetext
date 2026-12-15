@@ -56,6 +56,9 @@ function settingsError(settings) {
     if (lpp != null && lpp !== 'auto' && !(Number.isInteger(Number(lpp)) && Number(lpp) >= 1)) {
         return 'lines_per_page must be a positive whole number or "auto"';
     }
+    if (settings.skip_empty_pages != null && typeof settings.skip_empty_pages !== 'boolean') {
+        return 'skip_empty_pages must be true or false';
+    }
     return null;
 }
 
@@ -142,6 +145,31 @@ router.get('/', (req, res, next) => {
 });
 
 // POST /api/documents
+// Splits submitted text into stored lines the way the document's settings say:
+// a fixed number of lines per page, or 'auto' (pages and numbers from the text).
+function splitDocumentText(text, settings, keepUnnumbered) {
+    const maxChars = parseInt(process.env.MAX_DOCUMENT_CHARS || '1000000');
+    if (text.length > maxChars) return { error: `Document too large (max ${maxChars} chars)` };
+    let lineItems, totalPages, storedText = text, importInfo = null;
+    if (settings.lines_per_page === 'auto') {
+        const imported = importPagedText(text, { keepUnnumbered });
+        if (imported.error) return { error: imported.error };
+        lineItems = imported.lines;
+        totalPages = imported.total_pages;
+        storedText = imported.text;
+        importInfo = { skipped_unnumbered: imported.skipped_unnumbered, renumbered: imported.renumbered };
+    } else {
+        const linesPerPage = Number(settings.lines_per_page ?? (process.env.DEFAULT_LINES_PER_PAGE || '30'));
+        lineItems = importText(text, linesPerPage);
+        totalPages = Math.max(1, Math.ceil(lineItems.length / linesPerPage));
+    }
+    const maxPages = Math.min(parseInt(process.env.MAX_PAGES || '200'), 200);
+    if (totalPages > maxPages) return { error: `Document too long: ${totalPages} pages (max ${maxPages} pages)` };
+    return { lineItems, totalPages, storedText, importInfo };
+}
+
+const INSERT_LINE_SQL = 'INSERT INTO document_lines (document_id, page_num, line_num, original_text, char_offset_start, char_offset_end) VALUES (?, ?, ?, ?, ?, ?)';
+
 router.post('/', requireAuth, requireRole('creator', 'superadmin'), (req, res, next) => {
     try {
         const { title, text, description, settings } = req.body;
@@ -152,38 +180,19 @@ router.post('/', requireAuth, requireRole('creator', 'superadmin'), (req, res, n
             if (bad) return res.status(400).json({ error: bad });
         }
 
-        const maxChars = parseInt(process.env.MAX_DOCUMENT_CHARS || '1000000');
-        if (text.length > maxChars) return res.status(400).json({ error: `Document too large (max ${maxChars} chars)` });
-
         const parsedSettings = pickSettings(settings);
         const settingsBad = settingsError(parsedSettings);
         if (settingsBad) return res.status(400).json({ error: settingsBad });
-        let lineItems, totalPages, storedText = text, importInfo = null;
-        if (parsedSettings.lines_per_page === 'auto') {
-            const imported = importPagedText(text, { keepUnnumbered: req.body.keep_unnumbered === true });
-            if (imported.error) return res.status(400).json({ error: imported.error });
-            lineItems = imported.lines;
-            totalPages = imported.total_pages;
-            storedText = imported.text;
-            importInfo = { skipped_unnumbered: imported.skipped_unnumbered, renumbered: imported.renumbered };
-        } else {
-            const linesPerPage = Number(parsedSettings.lines_per_page ?? (process.env.DEFAULT_LINES_PER_PAGE || '30'));
-            lineItems = importText(text, linesPerPage);
-            totalPages = Math.max(1, Math.ceil(lineItems.length / linesPerPage));
-        }
+        const split = splitDocumentText(text, parsedSettings, req.body.keep_unnumbered === true);
+        if (split.error) return res.status(400).json({ error: split.error });
+        const { lineItems, totalPages, storedText, importInfo } = split;
         const totalLines = lineItems.length;
-        const maxPages = Math.min(parseInt(process.env.MAX_PAGES || '200'), 200);
-        if (totalPages > maxPages) {
-            return res.status(400).json({ error: `Document too long: ${totalPages} pages (max ${maxPages} pages)` });
-        }
 
         if (hourlyLimited(createLog, req.user.id, DOCUMENTS_PER_HOUR)) {
             return res.status(429).json({ error: `You can create at most ${DOCUMENTS_PER_HOUR} documents per hour.` });
         }
 
-        const insertLine = db.prepare(
-            'INSERT INTO document_lines (document_id, page_num, line_num, original_text, char_offset_start, char_offset_end) VALUES (?, ?, ?, ?, ?, ?)'
-        );
+        const insertLine = db.prepare(INSERT_LINE_SQL);
 
         const documentId = transaction(() => {
             const r = run(
@@ -224,11 +233,12 @@ router.get('/:id', (req, res, next) => {
         const myAccessLevel = resolveAccessLevel(doc, settings, req);
         if (myAccessLevel === null) return res.status(403).json({ error: 'Access denied' });
 
-        const document = { ...doc, settings, my_access_level: myAccessLevel };
+        const firstTextPage = getOne('SELECT MIN(page_num) as p FROM document_lines WHERE document_id = ?', [doc.id]).p || 1;
+        const document = { ...doc, settings, my_access_level: myAccessLevel, first_text_page: firstTextPage };
         if (!req.user) {
             delete document.resolved_text;
             delete document.owner_organization;
-            document.settings = { lines_per_page: settings.lines_per_page, majority_threshold: settings.majority_threshold, allow_anonymous_view: settings.allow_anonymous_view };
+            document.settings = { lines_per_page: settings.lines_per_page, majority_threshold: settings.majority_threshold, allow_anonymous_view: settings.allow_anonymous_view, skip_empty_pages: settings.skip_empty_pages };
         }
         res.json({ document });
     } catch (err) {
@@ -404,6 +414,42 @@ router.get('/:id/text', (req, res, next) => {
             return res.json({ text: exportPagedText(lines, doc.total_pages) });
         }
         res.json({ text: originalText(doc.id) });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// PUT /api/documents/:id/text — replace the text of a draft that has no proposals
+// yet (UC-29): the lines are re-split with the document's fixed paging, so the
+// author can fix line breaks and page markers until the line numbers match the source.
+router.put('/:id/text', requireAuth, requireDocumentAccess('editor'), (req, res, next) => {
+    try {
+        const doc = req.document;
+        const { text } = req.body;
+        if (!text || typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'Text content required' });
+        if (doc.status !== 'draft') return res.status(422).json({ error: 'The text can only be edited while the document is a draft' });
+        const proposals = getOne('SELECT COUNT(*) as n FROM variants WHERE document_id = ?', [doc.id]).n;
+        if (proposals > 0) return res.status(422).json({ error: `The text cannot be edited once proposals exist (${proposals}); copy the document instead`, proposals });
+
+        let settings = {};
+        try { settings = JSON.parse(doc.settings || '{}'); } catch {}
+        const split = splitDocumentText(text, settings, req.body.keep_unnumbered === true);
+        if (split.error) return res.status(400).json({ error: split.error });
+        const { lineItems, totalPages, storedText, importInfo } = split;
+
+        const insertLine = db.prepare(INSERT_LINE_SQL);
+        transaction(() => {
+            run('DELETE FROM document_lines WHERE document_id = ?', [doc.id]);
+            for (const line of lineItems) {
+                insertLine.run(doc.id, line.page_num, line.line_num, line.original_text, line.char_offset_start, line.char_offset_end);
+            }
+            run(
+                "UPDATE documents SET total_pages = ?, total_lines = ?, total_chars = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+                [totalPages, lineItems.length, storedText.length, doc.id]
+            );
+            logActivity(req.user.id, doc.id, null, 'document_updated', { text: true, lines_before: doc.total_lines, lines_after: lineItems.length });
+        });
+        res.json({ document: getOne('SELECT * FROM documents WHERE id = ?', [doc.id]), import: importInfo });
     } catch (err) {
         next(err);
     }

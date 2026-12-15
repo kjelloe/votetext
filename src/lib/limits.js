@@ -13,7 +13,7 @@ const LIMITS = {
     organization: 100,
 };
 
-const SETTINGS_KEYS = ['lines_per_page', 'majority_threshold', 'default_access', 'allow_anonymous_view'];
+const SETTINGS_KEYS = ['lines_per_page', 'majority_threshold', 'default_access', 'allow_anonymous_view', 'skip_empty_pages'];
 
 // Returns an error message, or null when the value is acceptable. undefined is
 // always acceptable (field not supplied); null only when allowNull is set.
