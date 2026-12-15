@@ -1192,11 +1192,14 @@ function openCreateDocModal(prefill = {}) {
     // Mirrors importPagedText() in src/lib/text.js closely enough to describe the import before it happens
     function pagedStats(text) {
         const stats = { pages: 0, numbered: 0, unnumbered: 0 };
+        let continuing = false;
         for (const raw of text.split('\n')) {
             const t = raw.trim();
-            if (/^\*Page \d+\b/.test(t)) { stats.pages = Math.max(stats.pages, parseInt(t.slice(6))); continue; }
-            if (t === '' || t === '---') continue;
-            if (/^(#{1,6} )?\s*\d+(\s{2,}.*)?$/.test(raw)) stats.numbered++; else stats.unnumbered++;
+            if (/^\*Page \d+\b/.test(t)) { stats.pages = Math.max(stats.pages, parseInt(t.slice(6))); continuing = false; continue; }
+            if (t === '' || t === '---') { continuing = false; continue; }
+            const numbered = /^(#{1,6} )?\s*\d+(\s{2,}.*)?$/.test(raw);
+            if (numbered) stats.numbered++; else if (!continuing) stats.unnumbered++;
+            continuing = /\\$/.test(t);
         }
         return stats;
     }

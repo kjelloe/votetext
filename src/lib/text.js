@@ -99,22 +99,33 @@ function importText(text, linesPerPage) {
 const PAGE_MARKER = /^\*Page (\d+)\b/;
 const NUMBERED_LINE = /^(#{1,6} )?\s*(\d+)(?:\s{2,}(.*))?$/;
 
+// A line ending with a backslash (the markdown hard break) continues on the next
+// unnumbered line; the parts are stored as one line joined by <br>, which the
+// reader shows as a break inside the numbered line.
+const CONTINUES = / ?\\$/;
 function importPagedText(text, { keepUnnumbered = false } = {}) {
-    let page = 1, sawMarker = false, skipped = 0;
+    let page = 1, sawMarker = false, skipped = 0, continuing = false;
     const kept = [];
     for (const raw of text.split('\n')) {
         const line = raw.replace(/\r$/, '');
         const trimmed = line.trim();
         const marker = trimmed.match(PAGE_MARKER);
-        if (marker) { page = Number(marker[1]); sawMarker = true; continue; }
-        if (trimmed === '' || trimmed === '---') continue;
+        if (marker) { page = Number(marker[1]); sawMarker = true; continuing = false; continue; }
+        if (trimmed === '' || trimmed === '---') { continuing = false; continue; }
         const m = line.match(NUMBERED_LINE);
+        if (!m && continuing) {
+            kept[kept.length - 1].original_text += '<br>' + trimmed.replace(CONTINUES, '');
+            continuing = CONTINUES.test(trimmed);
+            continue;
+        }
+        continuing = CONTINUES.test(trimmed);
         if (m) {
-            kept.push({ page_num: page, original_text: `${m[1] || ''}${(m[3] || '').trim()}`, source_num: Number(m[2]) });
+            kept.push({ page_num: page, original_text: `${m[1] || ''}${(m[3] || '').trim().replace(CONTINUES, '')}`, source_num: Number(m[2]) });
         } else if (keepUnnumbered) {
-            kept.push({ page_num: page, original_text: trimmed, source_num: null });
+            kept.push({ page_num: page, original_text: trimmed.replace(CONTINUES, ''), source_num: null });
         } else {
             skipped++;
+            continuing = false;
         }
     }
     if (!sawMarker) return { error: 'No page markers (*Page N*) found — choose a fixed number of lines per page' };
@@ -154,7 +165,7 @@ function exportPagedText(lines, totalPages) {
     const parts = [];
     for (let p = 1; p <= totalPages; p++) {
         parts.push(`*Page ${p}*`);
-        for (const l of byPage.get(p) || []) parts.push(`${l.line_num}  ${l.original_text}`);
+        for (const l of byPage.get(p) || []) parts.push(`${l.line_num}  ${l.original_text.replace(/<br\s*\/?>/gi, ' \\\n    ')}`);
         parts.push('---');
     }
     return parts.join('\n');

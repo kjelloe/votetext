@@ -809,7 +809,7 @@ async function viewDocument(docId) {
 // Basic markdown look for a stored line: # to #### headings, **bold**/__bold__,
 // *italic*/_italic_. The markers stay in the DOM (dimmed) so the span's text content
 // equals the stored line and selection offsets keep pointing at the stored characters.
-const MD_INLINE = /(\*\*|__)(?=\S)(.+?)(?<=\S)\1|(?<![\w*])(\*|_)(?=\S)(.+?)(?<=\S)\3(?![\w*])/g;
+const MD_INLINE = /(\*\*|__)(?=\S)(.+?)(?<=\S)\1|(?<![\w*])(\*|_)(?=\S)(.+?)(?<=\S)\3(?![\w*])|(<br\s*\/?>)/gi;
 function renderMarkdownLine(textEl, text) {
     const heading = text.match(/^(#{1,4}) (?=\S)/);
     let body = text;
@@ -821,6 +821,11 @@ function renderMarkdownLine(textEl, text) {
     let last = 0;
     for (const m of body.matchAll(MD_INLINE)) {
         if (m.index > last) textEl.append(body.slice(last, m.index));
+        if (m[5]) {
+            textEl.append(el('span', { class: 'md-mark' }, m[5]), el('br'));
+            last = m.index + m[0].length;
+            continue;
+        }
         const mark = m[1] || m[3];
         const inner = m[2] || m[4];
         textEl.append(el('span', { class: 'md-mark' }, mark), el(m[1] ? 'strong' : 'em', {}, inner), el('span', { class: 'md-mark' }, mark));

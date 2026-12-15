@@ -572,13 +572,14 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Unit tests (`tests/unit.test.js`)
 
-> 40 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts (including the `tutorial/tts/` dev tools: scripts parse, shared `jobs.json` contract, never in the deploy's shipped items) — no DB, no server. Run as
+> 41 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts (including the `tutorial/tts/` dev tools: scripts parse, shared `jobs.json` contract, never in the deploy's shipped items) — no DB, no server. Run as
 > part of `npm test` (which executes `tests/api.test.js`, `tests/unit.test.js`,
 > and `tests/frontend.test.js`).
 
 - `applyVariantsToText` — replace/insert/delete, offset-order application, overlap-skip (first by `char_start` wins), adjacent ranges, end-of-text spans, empty list, multi-line
 - `passesThreshold` — boundary cases: exact ⅔ **passes**, exactly half on `absolute` **fails**, abstain in the denominator for non-simple thresholds only, zero/null/undefined votes fail, unknown threshold falls back to simple
 - `importText` — contiguous char offsets across newlines, page rollover, join round-trip, import→apply offset round-trip
+- `importPagedText` continuation — a line ending with `\` joins the next unnumbered line(s) as `<br>` (not counted as unnumbered), a typed `<br>` stays, `exportPagedText` writes the two-line form back and re-import reproduces lines and offsets, a backslash before an empty line is dropped
 - `decideOutcomes` — pass/fail by document threshold, per-proposal override, child `not_applicable` when the parent passes, untallied reporting (children of a passed parent excluded), overlap pairs among passing proposals only, insert-inside vs insert-at-edge
 - `applyVariantsToText` tie-break — an insert at the start of a replaced range is applied regardless of input order
 - Inserts are points — an insert proposed over a selected range keeps the selected text, and only a change spanning the insertion point overlaps it
@@ -662,7 +663,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | `xss.spec.js` | guard rail | Hostile `<img onerror>` / `<script>` payloads in document title, variant title/rationale/text, and comments render as inert text (`esc()` regression net for template changes); a user whose display name and organisation carry the payloads is inert in the comment thread, the activity feed and user search; the resolved-text print popup escapes the title |
 | `access.spec.js` (member list) | UC-13 | a never-invited member sees no draft and no invite-only document in the list; once the owner sets default access to proposer and opens it, the card is listed, opens, and shows **Propose** |
 | `export.spec.js` | UC-31 | the Export menu lists three items for the owner and two for a proposer (no markdown); *All proposals* downloads `Export_doc_proposals.csv` with the committee's header, an `Endre` row (lines 1–1, `Endre fra: "Line one" til: "First line"`, the rationale) and a `Legge til` row (line 2, blank *Til*); *My proposals* holds only the owner's row; *Text as markdown* downloads `Export_doc.md` equal to the stored text |
-| `markdown.spec.js` | UC-30 | `# Heading` gets `md-h1`, `####` gets `md-h4`, `**bold**` renders a `strong` and `*italic*` an `em` while the line's text stays `Some **bold** and *italic* words.`; `snake_case_name` and `2*3*4` get no markup; a selection inside the `em` reports `chars 33–39` in the propose modal |
+| `markdown.spec.js` | UC-30 | `# Heading` gets `md-h1`, `####` gets `md-h4`, `**bold**` renders a `strong` and `*italic*` an `em` while the line's text stays `Some **bold** and *italic* words.`; `snake_case_name` and `2*3*4` get no markup; `Break here<br>second half` renders one `br` with the text intact; a selection inside the `em` reports `chars 33–39` and one after the `br` reports `chars 117–123` in the propose modal |
 | `lifecycle.spec.js` | UC-27, UC-28, UC-29 | voting → open shows the tallies choice; *keep* leaves the proposal page with a *Locked* note and no Edit; the status modal explains closing; a voter on an archived document gets the resolved-text view with the closed notice, no proposal cards, and no proposal page; **Edit text** on a draft re-splits 2 lines into 3 and the button is gone once the document is open; a document with two empty cover pages opens on page 3 and on page 1 once *Open on the first page with text* is unticked |
 
 ### Known limitations

@@ -49,7 +49,7 @@ There is **no bundler, no transpiler, no framework**. The frontend is a single H
 - **Edit text while in draft** — editors fix line breaks and page markers of a draft that has no proposals yet (paged markdown for auto-paged documents) until the line numbers match the printed source
 - **First page with text** — a document whose first pages are empty (covers, pictures) opens on the first page that has text; the Settings checkbox *Open on the first page with text* turns it off
 - **Export menu** — *All proposals* / *My proposals* as a semicolon CSV in the programme committee's submission-form columns (who, name, association, chapter, type of change, from/to line, the change, rationale), and *Text as markdown* for the document admin
-- **Markdown look** — `#`–`####` headings, `**bold**` and `*italic*` are styled in the reader with the markers kept and dimmed, so the stored text, offsets and diffs stay exactly as imported
+- **Markdown look** — `#`–`####` headings, `**bold**` and `*italic*` are styled in the reader with the markers kept and dimmed, so the stored text, offsets and diffs stay exactly as imported; `<br>` breaks one numbered line over two screen lines, written in the paged markdown as a line ending with `\` continued on the next line
 - **Copy document** — owner can duplicate a document (same title + " (copy)", same text) from the viewer toolbar, with optional checkboxes to also copy proposals, votes, and comments from the source
 
 #### Variant Proposals

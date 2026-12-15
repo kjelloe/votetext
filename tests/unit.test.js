@@ -448,3 +448,19 @@ test('tutorial tts dev tools: the scripts parse, share the jobs.json contract an
     assert.match(exp, /recordedFile\(/, 'the pack names outputs like recorded takes, so the toolkit needs no engine flag');
     assert.match(fs.readFileSync(path.join(dir, 'install.sh'), 'utf8'), /--cuda\) INDEX=https:\/\/download\.pytorch\.org\/whl\/cu126/);
 });
+
+test('importPagedText: a trailing backslash continues the numbered line on the next line as <br>, and the export writes it back the same way', () => {
+    const src = ['*Page 1*', '  1  Vi vil arbeide for \\', '    å gjøre hverdagen enklere', '  2  Second \\', '    part two \\', '    part three', '  3  Typed<br>directly', 'loose line', '  4  Last'].join('\n');
+    const r = importPagedText(src);
+    assert.deepStrictEqual(r.lines.map(l => l.original_text), ['Vi vil arbeide for<br>å gjøre hverdagen enklere', 'Second<br>part two<br>part three', 'Typed<br>directly', 'Last']);
+    assert.strictEqual(r.skipped_unnumbered, 1, 'continuation lines are not unnumbered lines');
+    assert.strictEqual(r.lines[1].char_offset_start, r.lines[0].original_text.length + 1);
+    const out = exportPagedText(r.lines, r.total_pages);
+    assert.ok(out.includes('1  Vi vil arbeide for \\\n    å gjøre hverdagen enklere\n2  Second \\\n    part two \\\n    part three\n3  Typed \\\n    directly'), out);
+    const again = importPagedText(out);
+    assert.deepStrictEqual(again.lines, r.lines, 'export → import reproduces lines and offsets');
+    const kept = importPagedText(src, { keepUnnumbered: true });
+    assert.deepStrictEqual(kept.lines.map(l => l.original_text).slice(3), ['loose line', 'Last']);
+    const dangling = importPagedText('*Page 1*\n  1  Ends with \\\n\n  2  Next');
+    assert.deepStrictEqual(dangling.lines.map(l => l.original_text), ['Ends with', 'Next'], 'a backslash before an empty line is dropped');
+});
