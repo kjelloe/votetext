@@ -135,8 +135,8 @@ natural, how do the English interface words come out ("Propose", "Change status"
 references read correctly. Adjust `exaggeration`/`cfg_weight`, re-render chapter 6, decide:
 
 - good enough → Step 6;
-- voice fine but a few words wrong → keep the engine and fix the script wording (write "Propose-knappen" as
-  the Norwegian would say it, spell out numbers), re-render only the changed beats;
+- voice fine but a few words wrong → keep the engine and fix the script wording (the Norwegian scripts say "Forslagsknappen", never "Propose-knapp";
+  spell out numbers), re-render only the changed beats;
 - not good enough → Piper (below), same test run with `--engine piper`.
 
 ## Step 6 — the whole video (owner, mostly waiting)

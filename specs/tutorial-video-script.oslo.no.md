@@ -129,7 +129,7 @@ Clara fra Nordstrand legger til sitt syn – det er synlig for alle i det øyebl
 
 [screen: document view — select the sentence about getting around the city with the mouse; the floating "Propose" bar appears above the selection]
 
-Nå selve hjertet i VoteText. Bjørn mener en setning i innledningen bør endres, så han markerer den, og en liten Propose-knapp dukker opp rett på markeringen. På mobil ligger den rett under de markerte ordene.
+Nå selve hjertet i VoteText. Bjørn mener en setning i innledningen bør endres, så han markerer den, og Forslagsknappen dukker opp rett på markeringen. På mobil ligger den rett under de markerte ordene.
 
 [screen: click "Propose" on the floating bar — modal showing the selected text, the operation selector and three fields]
 
