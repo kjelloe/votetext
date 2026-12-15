@@ -341,7 +341,7 @@ async function viewDocumentList() {
     if (docs.length === 0) {
         list.innerHTML = canCreate
             ? `<div class="empty-state"><h3>No documents yet</h3><p>Create a document to get started.</p></div>`
-            : `<div class="empty-state"><h3>No documents yet</h3><p>Documents appear here once you are invited to one.</p></div>`;
+            : `<div class="empty-state"><h3>No documents yet</h3><p>Documents appear here once you are invited to one, or when an owner opens one to all members.</p></div>`;
     } else {
         list.innerHTML = `<div class="doc-grid">${docs.map(d => `
             <a href="#/documents/${esc(d.id)}" class="doc-card">

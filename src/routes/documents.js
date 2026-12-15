@@ -130,7 +130,7 @@ router.get('/', (req, res, next) => {
         const docs = getAll(
             `SELECT d.id, d.title, d.description, d.status, d.total_lines, d.total_pages,
                     d.created_at, d.updated_at, d.owner_id, u.display_name as owner_name,
-                    CASE WHEN d.owner_id = ? THEN 'admin' ELSE uda.access_level END as access_level
+                    CASE WHEN d.owner_id = ? THEN 'admin' ELSE COALESCE(uda.access_level, json_extract(d.settings, '$.default_access')) END as access_level
              FROM documents d
              JOIN users u ON u.id = d.owner_id
              LEFT JOIN user_document_access uda ON uda.document_id = d.id AND uda.user_id = ?

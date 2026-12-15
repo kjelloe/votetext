@@ -4,7 +4,7 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { apireq, aliceCookie, createDoc, AUTH_DIR } = require('./helpers');
+const { apireq, aliceCookie, createDoc, setStatus, AUTH_DIR } = require('./helpers');
 
 test.use({ storageState: path.join(AUTH_DIR, 'alice.json') });
 
@@ -33,4 +33,25 @@ test('manage access: invite → change level → block → remove', async ({ pag
     await rowAgain.locator('button[data-confirm-remove]').click();
     await expect(page.locator('.access-row', { hasText: 'bob@e2e.test' })).toHaveCount(0);
     expect(await access()).toBeUndefined();
+});
+
+test('a document opened to all members is listed for a member who was never invited', async ({ browser }) => {
+    const docId = await createDoc('Members only by default', 'Open to every member.', []);
+    const bob = await browser.newContext({ storageState: path.join(AUTH_DIR, 'bob.json') });
+    const page = await bob.newPage();
+    await page.goto('/#/documents');
+    await expect(page.locator('.doc-card', { hasText: 'Members only by default' })).toHaveCount(0);
+
+    await apireq('PATCH', `/documents/${docId}`, { body: { settings: { default_access: 'proposer' } }, cookie: aliceCookie() });
+    await page.reload();
+    await expect(page.locator('.doc-card', { hasText: 'Members only by default' })).toHaveCount(0, { timeout: 3000 });
+
+    await setStatus(docId, 'open');
+    await page.reload();
+    const card = page.locator('.doc-card', { hasText: 'Members only by default' });
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect(page.locator('#doc-lines-container')).toContainText('Open to every member.');
+    await expect(page.locator('#propose-btn')).toBeVisible();
+    await bob.close();
 });

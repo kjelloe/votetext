@@ -218,7 +218,7 @@ When a user with no explicit access record requests any document endpoint:
 - If not set (invite-only), the request is denied with 403.
 - Explicitly blocked users are always denied regardless of the default.
 - `default_access` never applies to `draft` documents (see UC-14).
-- A document reached only through `default_access` does not appear in that user's document list or activity feed — the owner shares its link. *(Decided 2026-10-02; auto-join is a possible later addition.)*
+- A non-draft document with a `default_access` level appears in every signed-in member's document list (with that level shown) and global activity feed, without an invitation; a member blocked on it does not see it. *(Changed 2026-12-15 — until then such documents were reachable only through their link, decided 2026-10-02 for small invited groups; with self-sign-up members had no way to find them. The list's empty state says documents also appear when an owner opens one to all members.)*
 
 *(Hardened 2026-07-11)* All access decisions — document reads, variant sub-routes, comment moderation, middleware — now run through a single `resolveAccessLevel()` in `middleware/access.js`. This closed a hole where `GET /:id/lines`, `/:id/text`, and `/:id/variants` accepted any authenticated user, and made `default_access` apply consistently to variant sub-routes (previously a default-access commenter could open a document but got 403 posting a comment). Site-level `superadmin` now acts as document admin everywhere. Guard-rail coverage: test-plan Group Y.
 

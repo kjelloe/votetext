@@ -93,6 +93,7 @@ Two browsers: the document owner and an invited voter.
 - [x] A PDF import whose first pages are pictures opens on the first page with text; unticking *Open on the first page with text* in Settings makes it open on page 1 *(covered by `lifecycle.spec.js`, AH6)*
 - [x] A document with `# Heading`, `**bold**` and `*italic*` lines shows the heading larger and bold, the bold and italic words formatted, the markers dimmed but present; proposing on a selection inside an italic word reports the same character range as without formatting *(covered by `markdown.spec.js`)*
 - [x] **Export → All proposals** opens in Norwegian Excel with one proposal per row in the committee's columns; **My proposals** lists only mine; **Text as markdown** is only offered to the owner *(covered by `export.spec.js`)*
+- [x] A member who was never invited signs in and sees every open document whose default access is set, with Propose available at the proposer level *(covered by `access.spec.js`, AH7)*
 - [x] Open doc: your own pending proposal shows **Edit** and **Withdraw**; move the doc to voting → both buttons are gone *(covered by `proposal.spec.js`)*
 - [ ] Final voting: save a passing tally → **Resolved text** preview shows that change applied; a failing tally is not applied
 - [x] Leave one proposal without a tally → **Mark as Resolved** shows an error naming it and the doc stays in final voting; record the tally → resolve works *(covered by `resolved.spec.js`)*

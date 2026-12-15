@@ -3695,3 +3695,36 @@ test('AH6: skip_empty_pages — the document reports its first page with text; t
     const plain = await req('GET', `/documents/${ahDocId}`, { cookie: sessionCookie });
     assert.equal(plain.data.document.first_text_page, 1);
 });
+
+test('AH7: a document open to all members through default_access is listed and in the feed without an invitation', async () => {
+    const member = await loginAs('ah-member@test.com');
+    const d = await req('POST', '/documents', { body: { title: 'AH members doc', text: 'Members read this.' }, cookie: sessionCookie });
+    const id = d.data.document.id;
+    let r = await req('PATCH', `/documents/${id}`, { body: { settings: { default_access: 'proposer' } }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+
+    let list = await req('GET', '/documents', { cookie: member });
+    assert.ok(!list.data.documents.some(x => x.id === id), 'a draft never lists through default_access');
+    r = await req('POST', `/documents/${id}/status`, { body: { status: 'open' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    list = await req('GET', '/documents', { cookie: member });
+    const row = list.data.documents.find(x => x.id === id);
+    assert.ok(row, 'open + default_access lists the document');
+    assert.equal(row.access_level, 'proposer');
+    const feed = await req('GET', '/activity', { cookie: member });
+    assert.ok(feed.data.activity.some(a => a.document_id === id), 'its events reach the member feed');
+
+    r = await req('PATCH', `/documents/${id}`, { body: { settings: { default_access: null } }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    list = await req('GET', '/documents', { cookie: member });
+    assert.ok(!list.data.documents.some(x => x.id === id), 'invite-only again → gone from the list');
+
+    r = await req('PATCH', `/documents/${id}`, { body: { settings: { default_access: 'viewer' } }, cookie: sessionCookie });
+    r = await req('POST', `/documents/${id}/access`, { body: { email: 'ah-member@test.com', access_level: 'commenter' }, cookie: sessionCookie });
+    assert.equal(r.status, 201);
+    const memberId = db.prepare("SELECT id FROM users WHERE email = 'ah-member@test.com'").get().id;
+    r = await req('PATCH', `/documents/${id}/access/${memberId}`, { body: { blocked: true }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    list = await req('GET', '/documents', { cookie: member });
+    assert.ok(!list.data.documents.some(x => x.id === id), 'a blocked member does not see it through default_access');
+});

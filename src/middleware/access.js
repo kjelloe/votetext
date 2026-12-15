@@ -73,12 +73,16 @@ function requireDocumentAccess(minLevel) {
 
 // Documents a signed-in user sees in listings and feeds: owned, or an unblocked
 // access record (drafts only with editor+). Bind the user id twice.
+// Documents a signed-in user sees in the list and the global feed: own, invited
+// (drafts only as editor+), and every non-draft document open to all members
+// through settings.default_access — unless the user is blocked on it.
 const VISIBLE_DOCUMENT_IDS_SQL = `
     SELECT d.id FROM documents d
     LEFT JOIN user_document_access uda ON uda.document_id = d.id AND uda.user_id = ?
     WHERE d.deleted_at IS NULL AND (
         d.owner_id = ?
         OR (uda.user_id IS NOT NULL AND uda.blocked = 0 AND (d.status != 'draft' OR uda.access_level IN ('editor', 'admin')))
+        OR (uda.user_id IS NULL AND d.status != 'draft' AND json_extract(d.settings, '$.default_access') IN ('viewer', 'commenter', 'proposer', 'voter'))
     )`;
 
 // Access management is supervisor business: feeds below that level skip these
