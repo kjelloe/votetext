@@ -260,6 +260,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | Tutorial video links | | | |
 | Security review 2026-11-18 | | | |
 | Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |
+| Draft text editing, first page with text, markdown look, Export menu (UC-29–UC-31, 2026-12-15) | | | |
 | Security hardening 2026-10-21 (site roles) | | | |
 | UC-23 (paged import) | | | |
 | Deploy | | | |

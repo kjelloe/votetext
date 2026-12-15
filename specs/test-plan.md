@@ -743,4 +743,8 @@ Run `npm run dev` then open `http://localhost:3000`.
 - [ ] **Selection toolbar on a real phone (UC-24):** long-press a word, drag the handles → after lifting the finger the Propose bar sits below the selection, under the OS callout; tapping Propose opens the modal with the right range; scrolling keeps the bar on the selection
 - [ ] **Bottom sheet with the keyboard (UC-24):** on a real phone tap into the proposal form → the sheet rises above the keyboard and the Submit button stays reachable; rotate the phone → the sheet refits
 - [ ] **Bottom bar (UC-25):** scrolled deep into a long document, the bar stays visible; "N proposals" opens the sheet; the footer is not hidden behind the bar when scrolled to the end; in landscape on a notched phone neither the bar nor the sheet sits under the notch
+- [ ] **Draft text (UC-29):** on a draft, **Edit text** shows the text (paged markdown for an auto-paged import); save with a line split → the reader renumbers; open the document → the button is gone
+- [ ] **First page with text:** a PDF import with picture pages first opens on the first page with text; Settings → untick *Open on the first page with text* → it opens on page 1
+- [ ] **Markdown look (UC-30):** `# Heading`, `**bold**`, `*italic*` lines are styled with the markers dimmed; a proposal made on a selection inside a bold word targets the right characters
+- [ ] **Export (UC-31):** *All proposals* opens in Norwegian Excel as columns; *My proposals* holds only yours; *Text as markdown* appears for the owner only
 - [ ] **Dialogs with a screen reader (Phase K):** VoiceOver (iOS/macOS) and TalkBack announce the modal title when it opens; Escape (hardware keyboard) closes it; the next focus is on the button that opened it

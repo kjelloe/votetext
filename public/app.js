@@ -708,8 +708,10 @@ async function viewDocument(docId) {
         const open = exportMenu.classList.toggle('hidden');
         exportBtn.setAttribute('aria-expanded', String(!open));
     });
-    document.addEventListener('click', (e) => { if (!exportMenu.contains(e.target)) closeExportMenu(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeExportMenu(); });
+    if (state.menuListener) { document.removeEventListener('click', state.menuListener); document.removeEventListener('keydown', state.menuListener); }
+    state.menuListener = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !exportMenu.contains(e.target)) closeExportMenu(); };
+    document.addEventListener('click', state.menuListener);
+    document.addEventListener('keydown', state.menuListener);
     exportMenu.addEventListener('click', async (e) => {
         const item = e.target.closest('[data-export]');
         if (!item) return;

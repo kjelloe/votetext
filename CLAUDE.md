@@ -63,7 +63,7 @@ src/routes/
     activity.js     — GET /api/activity (user feed)
     users.js        — superadmin only: user list + is_protected toggle
 public/
-    app.js          — hash router (#/documents, #/variants/:id, …); all-role views; esc() for XSS
+    app.js          — hash router (#/documents, #/variants/:id, …); all-role views; esc() for XSS; renderMarkdownLine() (markers kept, offsets exact), Export menu + csvText()/downloadFile()
     auth.js         — viewLogin, showProfileModal, viewProfile (depends on app.js globals)
     review.js       — creator/supervisor/editor/admin views and modals: review, conflicts, final voting, resolved text, moderation, user admin, manage-access, new document, document settings, status change
     selection.js    — floating Propose / Variant toolbar on a text selection (wired from viewDocument), fork modal, variant chooser, selected-line marks while a sheet is open, visualViewport tracking for the phone bottom sheet (budget 600 lines)

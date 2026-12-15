@@ -694,7 +694,7 @@ All six mutations log to `activity_log` (`variant_hidden`/`variant_unhidden`, `c
 
 ### `app.js` split strategy
 
-`app.js` is capped at 2000 lines (enforced by `tests/frontend.test.js`). The current split (1,631 lines after the 2026-10-23 move of the creator/editor modals to `review.js`, the 2026-10-29 move of the fork modal to `selection.js` and the 2026-10-30 proposal filter/order + bottom bar in `app.js`):
+`app.js` is capped at 2000 lines (enforced by `tests/frontend.test.js`). The current split (1,784 lines after the 2026-10-23 move of the creator/editor modals to `review.js`, the 2026-10-29 move of the fork modal to `selection.js`, the 2026-10-30 proposal filter/order + bottom bar, and the 2026-12-15 markdown look, Export menu and shared CSV/download helpers in `app.js`):
 
 | File | Contents | Audience |
 |---|---|---|
@@ -705,7 +705,7 @@ All six mutations log to `activity_log` (`variant_hidden`/`variant_unhidden`, `c
 
 ⚠ Route handlers defined in `auth.js`/`review.js`/`selection.js` and referenced from the `routes` array in `app.js` **must be wrapped in arrow functions** (`() => viewLogin()`), never referenced bare — `app.js` executes before the other files load, so a bare reference throws a `ReferenceError` that kills the entire script. This broke the app in real browsers after the initial split; the e2e smoke suite now guards it.
 
-If `app.js` approaches the limit again, the next candidates are the owner/admin modals (`openAccessModal`, `openStatusModal`, `openDocSettingsModal`, ~250 lines) which could move to a `public/admin.js`, followed by `openCreateDocModal` (~197 lines). Core document/variant rendering stays in `app.js` since all roles use it on every page.
+If `app.js` approaches the limit again (about 215 lines of headroom after 2026-12-15), the next candidates are `openAccessModal` and the propose modal (~250 lines together) which could move to a `public/admin.js`, followed by `proposalsCsvRows`/the Export menu wiring (~70 lines) into `review.js`. Core document/variant rendering stays in `app.js` since all roles use it on every page.
 
 All files share globals: `app.js` loads first and defines the helpers (`esc`, `el`, `api`, `state`, etc.); `auth.js`, `review.js` and `selection.js` depend on those globals, and `app.js` calls into them only from event handlers, never at load time. Cross-file dependency contracts are verified by `tests/frontend.test.js`.
 
