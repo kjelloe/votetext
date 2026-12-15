@@ -425,6 +425,10 @@ select {
 .line-highlighted-approved { background: var(--color-highlight-approved); box-shadow: inset 3px 0 0 rgba(22,163,74,0.55); }
 .line-highlighted-rejected { background: var(--color-highlight-rejected); box-shadow: inset 3px 0 0 var(--tint-danger-border); }
 
+.fab {
+    position: fixed; right: calc(1rem + env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 15;
+    border-radius: 999px; box-shadow: var(--shadow-lg); padding: 0.6rem 1rem;
+}
 .menu-anchor { position: relative; display: inline-block; }
 .menu-overlay {
     position: absolute; right: 0; top: calc(100% + 0.25rem); z-index: 20;
@@ -1259,6 +1263,7 @@ mark.preview-ins {
     #modal-box::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--color-border); margin: 0 auto 0.9rem; }
     #toast-container { left: 1rem; right: 1rem; max-width: none; }
     body.has-bottom-bar #toast-container { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+    body.has-bottom-bar .fab { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
     .doc-sidebar { position: static; top: auto; }
     .doc-text-header { flex-wrap: wrap; }
     .doc-text-header > div:first-child { flex: 1 1 100%; }
@@ -1302,5 +1307,5 @@ mark.preview-ins {
 /* Fixed overlays repeat on every printed page; paper is always light */
 @media print {
     :root, :root[data-theme] { color-scheme: light; }
-    .doc-bottom-bar, .selection-toolbar, #toast-container, #modal-overlay, #theme-toggle { display: none !important; }
+    .doc-bottom-bar, .selection-toolbar, #toast-container, #modal-overlay, #theme-toggle, .fab { display: none !important; }
 }

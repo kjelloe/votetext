@@ -91,3 +91,24 @@ test('a document with empty cover pages opens on the first page with text unless
     await expect(page.locator('.empty-page-note')).toBeVisible();
     await expect(page.locator('#doc-lines-container')).not.toContainText('First real line');
 });
+
+test('an auto-paged draft is edited as paged markdown with the keep-unnumbered choice', async ({ page }) => {
+    const d = await apireq('POST', '/documents', { body: { title: 'Paged draft edit', text: '*Page 1*\n1  Alpha\n2  Beta\n', settings: { lines_per_page: 'auto' } }, cookie: aliceCookie() });
+    const docId = d.document.id;
+    await page.goto(`/#/documents/${docId}`);
+    await page.locator('#doc-edit-text-btn').click();
+    const area = page.locator('#edit-doc-text');
+    await expect(area).toHaveValue(/^\*Page 1\*\n1  Alpha\n2  Beta\n---/);
+    await expect(page.locator('#edit-doc-keep')).toBeVisible();
+    await area.fill('*Page 1*\n1  Alpha\nloose line\n\n*Page 2*\n2  Beta \\\n    continued\n');
+    await page.locator('#edit-doc-keep').check();
+    page.once('dialog', dlg => dlg.dismiss());
+    await page.locator('#save-doc-text').click();
+    await expect(page.getByText('3 lines')).toBeVisible();
+    await expect(page.locator('.pagination-info')).toHaveText('Page 1 of 2');
+    await expect(page.locator('#doc-lines-container')).toContainText('loose line');
+    await page.locator('#doc-pagination button[data-page="2"]').click();
+    const beta = page.locator('#doc-lines-container .line-text').first();
+    await expect(beta).toHaveText('Beta<br>continued');
+    await expect(beta.locator('br')).toHaveCount(1);
+});

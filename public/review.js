@@ -904,6 +904,38 @@ async function viewModeration(docId) {
 }
 
 /* ===== View: User administration (superadmin) ===== */
+// Feedback page (UC-32): every suggestion, newest first, and a markdown download
+async function viewFeedback() {
+    if (!state.user) { location.hash = '#/login'; return; }
+    if (state.user.role !== 'superadmin') {
+        setMain(`<div class="page-container"><div class="alert alert-error">Superadmin access required.</div></div>`);
+        return;
+    }
+    const { suggestions } = await api('GET', '/suggestions');
+    const wrap = el('div', { class: 'page-container' });
+    wrap.innerHTML = `
+        <div class="flex items-center gap-1 mb-2" style="justify-content:space-between;flex-wrap:wrap">
+            <h1 style="margin:0">Feedback</h1>
+            <button id="feedback-download" class="btn btn-ghost btn-sm" ${suggestions.length ? '' : 'disabled'}>Download markdown</button>
+        </div>
+        ${suggestions.length ? suggestions.map(s => `
+            <div class="card suggestion-card mb-1">
+                <strong>${esc(s.title)}</strong>
+                <div class="text-muted" style="font-size:.8rem">${esc(s.user_name || s.user_email)}${s.user_org ? ` · ${esc(s.user_org)}` : ''} · ${esc(new Date(s.created_at).toLocaleString())}${s.page ? ` · <code>${esc(s.page)}</code>` : ''}</div>
+                <p style="white-space:pre-wrap;margin:.5rem 0 0">${esc(s.text)}</p>
+            </div>`).join('')
+        : '<div class="empty-state"><h3>No suggestions yet</h3><p>Signed-in users send them from the floating button in the lower right corner.</p></div>'}
+    `;
+    setMain(wrap);
+    const dl = document.getElementById('feedback-download');
+    if (dl) dl.addEventListener('click', () => {
+        const md = [`# VoteText feedback`, ``, `${suggestions.length} suggestion(s), exported ${new Date().toISOString().slice(0, 10)}`, ``]
+            .concat(suggestions.map(s => [`## ${s.title}`, ``, `*${s.user_name || s.user_email}${s.user_org ? ` (${s.user_org})` : ''} · ${s.created_at}${s.page ? ` · ${s.page}` : ''}*`, ``, s.text, ``].join('\n')))
+            .join('\n');
+        downloadFile(`votetext-feedback-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown;charset=utf-8;');
+    });
+}
+
 async function viewUserAdmin() {
     if (!state.user) { location.hash = '#/login'; return; }
     if (state.user.role !== 'superadmin') {

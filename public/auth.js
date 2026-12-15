@@ -140,3 +140,31 @@ function showProfileModal(onDone) {
         closeModal(); onDone();
     };
 }
+
+// Floating "Suggest improvements?" form (UC-32): any signed-in user, any page
+function openSuggestModal() {
+    openModal(`
+        <p class="text-muted" style="font-size:.85rem">Tell us what would make VoteText better. The site administrators read every suggestion.</p>
+        <div class="form-group"><label for="suggest-title">Title</label><input type="text" id="suggest-title" maxlength="200" placeholder="One line"></div>
+        <div class="form-group"><label for="suggest-text">Suggestion</label><textarea id="suggest-text" maxlength="5000" style="min-height:140px" placeholder="What should change, and why"></textarea></div>
+        <p id="suggest-err" class="error-msg" style="display:none"></p>
+        <div class="form-actions">
+            <button id="suggest-send" class="btn btn-primary">Send</button>
+            <button class="btn btn-ghost modal-cancel">Cancel</button>
+        </div>
+    `, 'Suggest improvements');
+    document.getElementById('suggest-send').addEventListener('click', async () => {
+        const errEl = document.getElementById('suggest-err');
+        const title = document.getElementById('suggest-title').value.trim();
+        const text = document.getElementById('suggest-text').value.trim();
+        errEl.style.display = 'none';
+        if (!title || !text) { errEl.textContent = 'Both a title and a suggestion are needed.'; errEl.style.display = ''; return; }
+        const btn = document.getElementById('suggest-send');
+        btn.disabled = true;
+        try {
+            await api('POST', '/suggestions', { title, text, page: location.hash });
+            closeModal();
+            showToast('Thank you — your suggestion was sent.', null, 8);
+        } catch (err) { errEl.textContent = err.message; errEl.style.display = ''; btn.disabled = false; }
+    });
+}

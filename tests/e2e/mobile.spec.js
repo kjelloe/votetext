@@ -127,3 +127,21 @@ test('phone: sticky bottom bar opens the proposal list as a sheet; a card opens 
     await page.locator('#bottom-propose-btn').tap();
     await expect(page.getByText(/No text selected/)).toBeVisible();
 });
+
+test('phone: the floating Suggest button sits above the bottom bar, inside the viewport, and opens the form', async ({ page }) => {
+    const docId = await createDoc('Phone fab doc', TEXT);
+    await page.goto(`/#/documents/${docId}`);
+    await expect(page.locator('#doc-bottom-bar')).toBeVisible();
+    const fab = page.locator('#suggest-btn');
+    await expect(fab).toBeVisible();
+    const placed = await page.evaluate(() => {
+        const f = document.getElementById('suggest-btn').getBoundingClientRect();
+        const bar = document.getElementById('doc-bottom-bar').getBoundingClientRect();
+        return { aboveBar: f.bottom <= bar.top, inside: f.right <= window.innerWidth && f.left >= 0 };
+    });
+    expect(placed).toEqual({ aboveBar: true, inside: true });
+    await fab.tap();
+    await expect(page.locator('#modal-title')).toHaveText('Suggest improvements');
+    await page.locator('.modal-cancel').tap();
+    await expect(page.locator('#suggest-title')).toHaveCount(0);
+});

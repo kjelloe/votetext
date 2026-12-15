@@ -49,6 +49,7 @@ There is **no bundler, no transpiler, no framework**. The frontend is a single H
 - **Edit text while in draft** — editors fix line breaks and page markers of a draft that has no proposals yet (paged markdown for auto-paged documents) until the line numbers match the printed source
 - **First page with text** — a document whose first pages are empty (covers, pictures) opens on the first page that has text; the Settings checkbox *Open on the first page with text* turns it off
 - **Export menu** — *All proposals* / *My proposals* as a semicolon CSV in the programme committee's submission-form columns (who, name, association, chapter, type of change, from/to line, the change, rationale), and *Text as markdown* for the document admin
+- **Improvement suggestions** (UC-32) — a floating *Suggest improvements?* button on every page lets any signed-in user send a title and a suggestion; superadmins read them on the *Feedback* page and download them as markdown
 - **Markdown look** — `#`–`####` headings, `**bold**` and `*italic*` are styled in the reader with the markers kept and dimmed, so the stored text, offsets and diffs stay exactly as imported; `<br>` breaks one numbered line over two screen lines, written in the paged markdown as a line ending with `\` continued on the next line
 - **Copy document** — owner can duplicate a document (same title + " (copy)", same text) from the viewer toolbar, with optional checkboxes to also copy proposals, votes, and comments from the source
 
@@ -143,6 +144,7 @@ All data lives in a single SQLite file (`data/votetext.db`). The schema is defin
 | `user_document_access` | Per-user, per-document access level + block flag |
 | `activity_log` | Event log for activity feeds and audit trails |
 | `final_vote_log` | Append-only tally audit trail (one row per final-vote save, Unix ms timestamp) |
+| `suggestions` | Improvement suggestions from signed-in users (title, text, sending page) — read by superadmins on the Feedback page |
 
 #### Key Design Decisions
 
@@ -172,6 +174,8 @@ All data lives in a single SQLite file (`data/votetext.db`). The schema is defin
 | `POST`   | `/api/documents` | Create new document (upload text/md); `settings.lines_per_page` is a number or `"auto"` (pages and line numbers read from `*Page N*` markers and numbered lines; `keep_unnumbered` keeps title/contents lines) — the response carries `import: { skipped_unnumbered, renumbered }` |
 | `GET`    | `/api/documents/:id` | Get document with full text and metadata |
 | `PATCH`  | `/api/documents/:id` | Update document metadata/settings (`lines_per_page` is fixed at import → 422; `skip_empty_pages: false` makes the reader open on page 1 instead of the first page with text) |
+| `POST`   | `/api/suggestions` | Send an improvement suggestion (`title`, `text`, optional `page`); any signed-in user, 10 per hour |
+| `GET`    | `/api/suggestions` | All suggestions newest first with the sender (superadmin) |
 | `PUT`    | `/api/documents/:id/text` | Replace the text of a draft that has no proposals (editor+): re-split with the document's paging so line breaks and page markers can be fixed until the numbers match the source |
 | `DELETE` | `/api/documents/:id` | Delete document (owner/admin only) |
 | `POST`   | `/api/documents/:id/status` | Change document status |
@@ -520,7 +524,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Configurable majority thresholds (UC-17) — simple / absolute / ⅔ / ¾; per-document default in settings with per-proposal override during the vote
 - [x] Fork a variant (UC-16) — propose a new variant based on an existing one via the `based_on` relation
 - [x] Supervisor access role (UC-19) — between voter and editor; runs the voting process (review, conflicts, tallies, voting-cycle transitions, invites up to own level) without document-editing rights
-- [x] Playwright e2e suite (`npm run test:e2e`) — 102 tests covering all 10 user stories plus XSS, regression, lifecycle, markdown and export specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Playwright e2e suite (`npm run test:e2e`) — 106 tests covering all 13 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
 - [x] Access hardening + guard rails (2026-07-11) — single `resolveAccessLevel()` decision for every access check (closed a read hole in `/lines`/`/text`/`/variants`), superadmin acts as document admin everywhere, drafts never readable via `default_access`; read-access matrix tests (Group Y), pure-helper unit tests (`src/lib/text.js`), OTP/session expiry tests, backend↔frontend threshold sync contract
 - [x] Resolved text readable by all participants (US-10 alignment, 2026-07-11) — viewer+ on `resolved`/`archived` docs; final-voting preview stays supervisor+
 - [x] Comment editing UI (UC-20, 2026-07-11) — inline author edit within the window, "edited" marker, reply-grace window and "parent comment was edited" hint, previous text kept in the activity log
@@ -530,6 +534,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Review fixes, phase 1 (2026-10-02) — draft rule on variant sub-routes and the global feed, resolve gate (overlapping winners and untallied proposals block resolution), working final-voting preview, withdraw only before voting, OTP attempt limit with `crypto.randomInt`, invite-only sign-in switch, activity metadata redaction, escaped invite email, `/healthz`, JSON 404 for unknown API routes — see `plan-update.md` for the remaining phases
 - [x] Review fixes, phase 2 (2026-10-02) — `scripts/migrate.js` rewritten to be driven by `schema.sql` (the old script crashed on databases created from early schemas), with a migration test over three historical schema snapshots; seven previously unlogged mutations now write activity entries; second review round fixed a stored XSS via non-numeric proposal offsets, modal handlers acting on a previously opened document, the dead end for documents without overlapping proposals, insert proposals deleting the selected text at resolve, and sign-in limits per client address
 - [x] Phase 3 (2026-10-03) — every browser control gated on the user's access level (supervisors run the voting cycle without owning the document; viewers no longer see buttons the server refuses); profile completion modal for new accounts; access modal with level change and block; "based on" links on forks; delete document; stable proposal numbers; neutral RESOLVED label without an overall vote; resolve-blocker banner in the walkthrough; keyboard conflict ordering and focusable proposal cards; phone navigation and stacked review layout; text selection via `selectionchange` (works on touch); session expiry returns to login; security headers (CSP, nosniff, frame-ancestors) — 13 new browser tests
+- [x] Improvement suggestions (UC-32, 2026-12-15) — floating button + Feedback page with markdown download
 - [x] Export proposals (UC-31, 2026-12-15) — *Export* menu in the document header: all / my proposals as a CSV in the programme committee's submission-form columns, the text as markdown for the admin
 - [x] Draft text editing, first page with text, markdown look (UC-29, UC-30, 2026-12-15); documents open to all members through default access now appear in every member's list and feed
 - [ ] Export resolved document (further polish)

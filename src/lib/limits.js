@@ -9,6 +9,7 @@ const LIMITS = {
     new_text: 50000,
     rationale: 5000,
     comment: 5000,
+    suggestion: 5000,
     display_name: 100,
     organization: 100,
 };

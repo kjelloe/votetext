@@ -570,6 +570,14 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | AH7 | Member without a record: draft with `default_access: proposer`; then open; then `default_access: null`; then `viewer` + invited and blocked | not listed; listed with `access_level: 'proposer'` and its events in `GET /activity`; not listed; not listed |
 | AH6 | Auto-paged document whose pages 1–2 are empty; `PATCH` settings `skip_empty_pages: 'yes'` / `false` | `GET /documents/:id` → `first_text_page: 3`, setting unset; 400; 200 and the setting reads `false`; a plain document reports `first_text_page: 1` |
 
+## Group AI — Improvement suggestions (UC-32, 2026-12-15)
+
+| ID | Scenario | Expected |
+|----|----------|----------|
+| AI1 | Anonymous POST; empty title; missing text; 5 001-character text; a valid suggestion with `page` | 401; 400; 400; 400 "suggestion is too long"; 201 with the row stored |
+| AI2 | GET as a plain user; a superadmin sends one and lists | 403; 200, newest first, each row with `user_name`/`user_email`/`user_org` |
+| AI3 | Eleven suggestions from one user within an hour | ten 201s, then 429 |
+
 ## Unit tests (`tests/unit.test.js`)
 
 > 41 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts (including the `tutorial/tts/` dev tools: scripts parse, shared `jobs.json` contract, never in the deploy's shipped items) — no DB, no server. Run as
@@ -627,7 +635,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Playwright E2E Suite
 
-> Tests live in `tests/e2e/*.spec.js` (102 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
+> Tests live in `tests/e2e/*.spec.js` (106 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
 > Requires system libs (`sudo npx playwright install-deps`) the first time; uses Firefox.
 > The suite manages its own server lifecycle and isolated DB — does not touch `votetext.db`.
 > Specs create their own documents via the API (`tests/e2e/helpers.js`) so they stay order-independent.
@@ -662,9 +670,11 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | `theme.spec.js` | dark mode (Phase D) | A dark system scheme shows the toggle pressed with no `data-theme`; a click sets `data-theme="light"`, flips `aria-pressed` and the label, changes the canvas colour and survives a reload (`localStorage.vt_theme`); a second click returns to dark; a light system stays light with nothing stored; the button sits at the right edge of the header |
 | `xss.spec.js` | guard rail | Hostile `<img onerror>` / `<script>` payloads in document title, variant title/rationale/text, and comments render as inert text (`esc()` regression net for template changes); a user whose display name and organisation carry the payloads is inert in the comment thread, the activity feed and user search; the resolved-text print popup escapes the title |
 | `access.spec.js` (member list) | UC-13 | a never-invited member sees no draft and no invite-only document in the list; once the owner sets default access to proposer and opens it, the card is listed, opens, and shows **Propose** |
+| `mobile.spec.js` (fab) | UC-32 | on the phone the floating Suggest button sits above the bottom bar and inside the viewport, a tap opens the form, Cancel closes it |
+| `feedback.spec.js` | UC-32 | a visitor sees no floating button; a signed-in user opens the form, cancels, is refused with empty fields, sends and gets the thank-you toast; the superadmin sees **Feedback** in the nav, the card with the text and the sending page, and downloads `votetext-feedback-<date>.md` containing the title and text |
 | `export.spec.js` | UC-31 | the Export menu lists three items for the owner and two for a proposer (no markdown); *All proposals* downloads `Export_doc_proposals.csv` with the committee's header, an `Endre` row (lines 1–1, `Endre fra: "Line one" til: "First line"`, the rationale) and a `Legge til` row (line 2, blank *Til*); *My proposals* holds only the owner's row; *Text as markdown* downloads `Export_doc.md` equal to the stored text |
 | `markdown.spec.js` | UC-30 | `# Heading` gets `md-h1`, `####` gets `md-h4`, `**bold**` renders a `strong` and `*italic*` an `em` while the line's text stays `Some **bold** and *italic* words.`; `snake_case_name` and `2*3*4` get no markup; `Break here<br>second half` renders one `br` with the text intact; a selection inside the `em` reports `chars 33–39` and one after the `br` reports `chars 117–123` in the propose modal |
-| `lifecycle.spec.js` | UC-27, UC-28, UC-29 | voting → open shows the tallies choice; *keep* leaves the proposal page with a *Locked* note and no Edit; the status modal explains closing; a voter on an archived document gets the resolved-text view with the closed notice, no proposal cards, and no proposal page; **Edit text** on a draft re-splits 2 lines into 3 and the button is gone once the document is open; a document with two empty cover pages opens on page 3 and on page 1 once *Open on the first page with text* is unticked |
+| `lifecycle.spec.js` | UC-27, UC-28, UC-29, UC-30 | voting → open shows the tallies choice; *keep* leaves the proposal page with a *Locked* note and no Edit; the status modal explains closing; a voter on an archived document gets the resolved-text view with the closed notice, no proposal cards, and no proposal page; **Edit text** on a draft re-splits 2 lines into 3 and the button is gone once the document is open; a document with two empty cover pages opens on page 3 and on page 1 once *Open on the first page with text* is unticked; an auto-paged draft is edited as paged markdown with *Keep unnumbered lines*, a trailing `\` continuation lands as one line with a `br` on page 2 |
 
 ### Known limitations
 

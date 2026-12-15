@@ -3728,3 +3728,46 @@ test('AH7: a document open to all members through default_access is listed and i
     list = await req('GET', '/documents', { cookie: member });
     assert.ok(!list.data.documents.some(x => x.id === id), 'a blocked member does not see it through default_access');
 });
+
+// Group AI — improvement suggestions (UC-32)
+test('AI1: a signed-in user sends a suggestion; anonymous, empty and oversized ones are refused', async () => {
+    const anon = await req('POST', '/suggestions', { body: { title: 'x', text: 'y' } });
+    assert.equal(anon.status, 401);
+    let r = await req('POST', '/suggestions', { body: { title: '', text: 'Something' }, cookie: sessionCookie });
+    assert.equal(r.status, 400);
+    r = await req('POST', '/suggestions', { body: { title: 'No text' }, cookie: sessionCookie });
+    assert.equal(r.status, 400);
+    r = await req('POST', '/suggestions', { body: { title: 'Too long', text: 'x'.repeat(5001) }, cookie: sessionCookie });
+    assert.equal(r.status, 400);
+    assert.match(r.data.error, /suggestion is too long/);
+    r = await req('POST', '/suggestions', { body: { title: 'Bigger buttons', text: 'On the phone the vote buttons are small.', page: '#/documents/1' }, cookie: sessionCookie });
+    assert.equal(r.status, 201);
+    assert.equal(r.data.suggestion.title, 'Bigger buttons');
+    assert.equal(r.data.suggestion.page, '#/documents/1');
+    const row = db.prepare('SELECT user_id, text FROM suggestions WHERE id = ?').get(r.data.suggestion.id);
+    assert.equal(row.text, 'On the phone the vote buttons are small.');
+});
+
+test('AI2: only a superadmin lists suggestions, newest first with the sender', async () => {
+    const forbidden = await req('GET', '/suggestions', { cookie: sessionCookie });
+    assert.equal(forbidden.status, 403);
+    const root = await loginAs('ai-root@test.com');
+    db.prepare("UPDATE users SET role = 'superadmin' WHERE email = 'ai-root@test.com'").run();
+    const second = await req('POST', '/suggestions', { body: { title: 'Second', text: 'Later one' }, cookie: root });
+    assert.equal(second.status, 201);
+    const list = await req('GET', '/suggestions', { cookie: root });
+    assert.equal(list.status, 200);
+    assert.equal(list.data.suggestions[0].title, 'Second');
+    const first = list.data.suggestions.find(s => s.title === 'Bigger buttons');
+    assert.ok(first && first.user_email === 'alice@test.com' && first.user_name, 'sender name and email are included');
+});
+
+test('AI3: at most 10 suggestions per hour per user', async () => {
+    const user = await loginAs('ai-chatty@test.com');
+    for (let i = 0; i < 10; i++) {
+        const r = await req('POST', '/suggestions', { body: { title: `Idea ${i}`, text: 'Repeat' }, cookie: user });
+        assert.equal(r.status, 201, `suggestion ${i + 1}`);
+    }
+    const r = await req('POST', '/suggestions', { body: { title: 'Idea 11', text: 'One too many' }, cookie: user });
+    assert.equal(r.status, 429);
+});

@@ -276,6 +276,10 @@ function updateHeader() {
     if (badge) { badge.textContent = state.activityUnread || ''; badge.classList.toggle('hidden', !state.activityUnread); }
     const usersLink = document.getElementById('nav-users-link');
     if (usersLink) usersLink.classList.toggle('hidden', !(state.user && state.user.role === 'superadmin'));
+    const feedbackLink = document.getElementById('nav-feedback-link');
+    if (feedbackLink) feedbackLink.classList.toggle('hidden', !(state.user && state.user.role === 'superadmin'));
+    const suggestBtn = document.getElementById('suggest-btn');
+    if (suggestBtn) suggestBtn.classList.toggle('hidden', !state.user);
 }
 
 /* ===== Router ===== */
@@ -288,6 +292,7 @@ const routes = [
     [/^#\/documents\/(\d+)\/review$/, params => viewDocumentReview(params[1])],
     [/^#\/documents\/(\d+)\/moderation$/, params => viewModeration(params[1])],
     [/^#\/admin\/users$/, () => viewUserAdmin()],
+    [/^#\/feedback$/, () => viewFeedback()],
     [/^#\/documents\/(\d+)$/, params => viewDocument(params[1])],
     [/^#\/variants\/(\d+)$/, params => viewVariant(params[1])],
     [/^#\/activity$/, viewActivity],
@@ -1727,6 +1732,7 @@ async function renderActivity(mineOnly) {
 /* ===== Init ===== */
 document.getElementById('login-btn').addEventListener('click', () => { location.hash = '#/login'; });
 document.getElementById('logout-btn').addEventListener('click', async () => { await api('POST', '/auth/logout'); state.user = null; updateHeader(); location.hash = '#/login'; });
+document.getElementById('suggest-btn').addEventListener('click', () => openSuggestModal());
 
 // Called at boot and again after an in-tab login: loads config, the unread badge and starts polling
 async function startSession() {

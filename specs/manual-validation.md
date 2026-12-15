@@ -94,6 +94,7 @@ Two browsers: the document owner and an invited voter.
 - [x] A document with `# Heading`, `**bold**` and `*italic*` lines shows the heading larger and bold, the bold and italic words formatted, the markers dimmed but present; a paged import with a line ending in `\` shows that line broken in two under one number; proposing on a selection inside an italic word reports the same character range as without formatting *(covered by `markdown.spec.js`)*
 - [x] **Export → All proposals** opens in Norwegian Excel with one proposal per row in the committee's columns; **My proposals** lists only mine; **Text as markdown** is only offered to the owner *(covered by `export.spec.js`)*
 - [x] A member who was never invited signs in and sees every open document whose default access is set, with Propose available at the proposer level *(covered by `access.spec.js`, AH7)*
+- [x] The floating **Suggest improvements?** button sits above the phone bottom bar on a document page and is absent for visitors; a sent suggestion shows on the superadmin's **Feedback** page and in the markdown download *(covered by `feedback.spec.js`, AI1–AI3; the phone placement is a look to confirm by eye)*
 - [x] Open doc: your own pending proposal shows **Edit** and **Withdraw**; move the doc to voting → both buttons are gone *(covered by `proposal.spec.js`)*
 - [ ] Final voting: save a passing tally → **Resolved text** preview shows that change applied; a failing tally is not applied
 - [x] Leave one proposal without a tally → **Mark as Resolved** shows an error naming it and the doc stays in final voting; record the tally → resolve works *(covered by `resolved.spec.js`)*
@@ -262,6 +263,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | Security review 2026-11-18 | | | |
 | Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |
 | Draft text editing, first page with text, markdown look, Export menu (UC-29–UC-31, 2026-12-15) | | | |
+| Improvement suggestions (UC-32, 2026-12-15) — the deploy migrates the live database to add the `suggestions` table | | | |
 | Security hardening 2026-10-21 (site roles) | | | |
 | UC-23 (paged import) | | | |
 | Deploy | | | |

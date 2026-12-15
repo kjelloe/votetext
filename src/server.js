@@ -16,6 +16,7 @@ const variantsRoutes = require('./routes/variants');
 const commentsRoutes = require('./routes/comments');
 const activityRoutes = require('./routes/activity');
 const usersRoutes = require('./routes/users');
+const suggestionsRoutes = require('./routes/suggestions');
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3000');
@@ -51,6 +52,7 @@ app.use('/api/variants', variantsRoutes);
 app.use('/api/comments', commentsRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/suggestions', suggestionsRoutes);
 
 app.get('/healthz', (req, res, next) => {
     try {

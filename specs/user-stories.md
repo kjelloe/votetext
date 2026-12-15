@@ -178,9 +178,43 @@ The stories assume a document has already been created and is in **Open** status
 
 ---
 
+## US-11 — Prepare a draft until the line numbers match the printed source
+
+**Actor:** Document owner or editor
+**Goal:** Members who hold the printed programme find the same line numbers on screen
+
+1. The owner imports the paged markdown of the programme; the document is a **Draft** and opens on the first page with text (cover pages are skipped).
+2. **Edit text** in the header opens the text as paged markdown. The owner moves words between numbered lines, breaks a long line in two with a trailing `\` and a continuation line, and saves.
+3. The reader renumbers; headings, bold and italic render as such with their markers dimmed. The owner repeats until every number matches the print.
+4. The owner opens the document. **Edit text** disappears; the first proposal freezes the text for good.
+
+---
+
+## US-12 — Export the proposals for the programme committee
+
+**Actor:** Any participant; the owner for the markdown
+**Goal:** Hand the proposals to the committee in the form its submission sheet expects
+
+1. In the document header the user opens **Export** and picks **All proposals (CSV)** or **My proposals (CSV)**.
+2. The browser downloads a semicolon CSV that Norwegian Excel opens as columns: who submits, name, association, on behalf of, chapter, type of change, from and to line, the change, the rationale, then proposal number, title and status.
+3. The owner can also take **Text as markdown**, the stored text in the paged form.
+
+---
+
+## US-13 — Suggest an improvement to VoteText
+
+**Actor:** Any signed-in user; the site superadmin reads
+**Goal:** Tell the people running the site what would make it better, without leaving the page
+
+1. The user clicks the floating **Suggest improvements?** button in the lower right corner (above the bottom bar on a phone).
+2. A short form asks for a title and the suggestion; **Send** stores it with the page it was sent from, **Cancel** closes it.
+3. A toast thanks the user. The superadmin opens **Feedback** in the header, reads every suggestion newest first and downloads them as one markdown file.
+
+---
+
 ## Coverage map
 
-> All 10 stories have Playwright coverage as of 2026-12-15 (102 tests in `tests/e2e/`, incl. the lifecycle, markdown-look and export specs of UC-27–UC-31, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
+> All 13 stories have Playwright coverage as of 2026-12-15 (106 tests in `tests/e2e/`: US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
 
 | Story | Playwright priority | Video segment |
 |-------|--------------------|-|
@@ -194,3 +228,6 @@ The stories assume a document has already been created and is in **Open** status
 | US-8  Resolve conflicts | High — supervisor, every vote | "Preparing the final vote" |
 | US-9  Final vote | High — supervisor, every vote | "Running the vote" |
 | US-10 Read result | Medium — post-vote audience | "Reading the result" |
+| US-11 Prepare a draft | Medium — owner, once per document | — |
+| US-12 Export proposals | Medium — committee hand-over | — |
+| US-13 Suggest an improvement | Low — occasional | — |

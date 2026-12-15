@@ -108,6 +108,7 @@ users ──────────────┬── sessions
        │               ├── votes
        │               ├── comments ── comments (self-ref, max 1 level)
        │               └── final_vote_log   (audit trail, unix ms timestamps)
+       └── suggestions   (site-level improvement suggestions, UC-32; not document activity)
        │
        └── user_document_access (per-user, per-document ACL)
 
@@ -251,6 +252,7 @@ Routes are grouped by resource and mounted in `server.js`:
                        (includes GET /:id/resolved-text — resolved text with approved variants applied; stored for resolved/archived (viewer+), on-the-fly preview for final_voting (supervisor+))
                        (includes PATCH /:id/doc-vote — overall document vote tallies, supervisor+, final_voting only)
                        (includes GET /:id/moderation — hidden variants + moderator-hidden comments, supervisor+)
+/api/suggestions/* → src/routes/suggestions.js   (POST — any signed-in user, 10/hour; GET — superadmin list; UC-32)
                        (includes /variants, /access, /activity sub-routes)
 /api/variants/*    → src/routes/variants.js
                        (includes /vote, /votes, /comments, /relations)
@@ -370,6 +372,7 @@ Single HTML page (`public/index.html`) with hash-based routing:
 #/documents/:id/resolved-text → viewResolvedText(id)        — resolved text preview/export, Mark as Resolved, Fork (public/review.js)
 #/documents/:id/moderation → viewModeration(id)             — hidden variants/comments + unhide, supervisor+ (public/review.js)
 #/admin/users            → viewUserAdmin()                  — user list + is_protected toggles, superadmin (public/review.js)
+#/feedback               → viewFeedback()                   — suggestions newest first + markdown download, superadmin (public/review.js)
 #/variants/:id           → viewVariant(id)
 #/activity               → viewActivity()
 #/profile                → viewProfile()
@@ -701,8 +704,8 @@ All six mutations log to `activity_log` (`variant_hidden`/`variant_unhidden`, `c
 | File | Contents | Audience |
 |---|---|---|
 | `app.js` | Router, helpers, document/variant/comment/activity/access views | all roles, every session |
-| `auth.js` | `viewLogin`, `showProfileModal`, `viewProfile` | once per session / infrequent |
-| `review.js` | `viewDocumentReview`, `viewConflictResolution`, `viewFinalVoting`, `viewResolvedText`, `viewModeration`, `viewUserAdmin`, `openCreateDocModal`, `openDocSettingsModal`, `openStatusModal`, manage-access modal | creators, supervisors, editors, admins |
+| `auth.js` | `viewLogin`, `showProfileModal`, `viewProfile`, `openSuggestModal` | once per session / infrequent |
+| `review.js` | `viewDocumentReview`, `viewConflictResolution`, `viewFinalVoting`, `viewResolvedText`, `viewModeration`, `viewUserAdmin`, `viewFeedback`, `openCreateDocModal`, `openDocSettingsModal`, `openStatusModal`, manage-access modal | creators, supervisors, editors, admins |
 | `selection.js` | `wireSelectionToolbar`, `openForkModal`, variant chooser, `markSelectedLines`, `wireSheetSupport` (keyboard-aware bottom sheet) | proposers, on the document page |
 
 ⚠ Route handlers defined in `auth.js`/`review.js`/`selection.js` and referenced from the `routes` array in `app.js` **must be wrapped in arrow functions** (`() => viewLogin()`), never referenced bare — `app.js` executes before the other files load, so a bare reference throws a `ReferenceError` that kills the entire script. This broke the app in real browsers after the initial split; the e2e smoke suite now guards it.

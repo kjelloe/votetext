@@ -1118,6 +1118,26 @@ Files are built in the browser from `GET /documents/:id/variants` and `GET /docu
 
 ---
 
+## UC-32: Improvement suggestions
+
+**Actor:** Any signed-in user (sending); site superadmin (reading).
+**Entry point:** the floating **Suggest improvements?** button in the lower right corner of every page (above the phone bottom bar on a document page); **Feedback** in the header navigation, right of **Activity**, superadmin only.
+
+### Main flow
+
+1. The user clicks the button; a modal asks for a title and the suggestion, with **Send** and **Cancel**. Both fields are required (title ≤ 200, text ≤ 5 000 characters).
+2. `POST /api/suggestions` stores the suggestion with the sender and the app location it was sent from (`page`, the `#/…` hash); a toast thanks the user. At most 10 suggestions per user per hour (429).
+3. A superadmin opens **Feedback** (`#/feedback`): every suggestion, newest first, with title, sender name, organisation, time, location and text. **Download markdown** saves `votetext-feedback-<date>.md` with one `##` section per suggestion.
+
+### Notes
+
+- Suggestions are site-level, not document activity, so nothing is written to `activity_log`; the `suggestions` table is the record (schema section 13).
+- Anonymous visitors see no button (401 on the route); users below superadmin get 403 on the list.
+
+**Tests:** AI1–AI3 (`tests/api.test.js`), `tests/e2e/feedback.spec.js`.
+
+---
+
 ## Planned / future use cases
 
 All specced use cases are implemented in the API. The open UI gaps against them (supervisor buttons, profile modal trigger, access-level editing, "based on" display, line tooltip) and their order are tracked in `plan-update.md`, phase 3.
