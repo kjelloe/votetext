@@ -587,6 +587,7 @@ select {
     border-top: 1px solid var(--color-border);
     padding-top: 1rem;
 }
+.preview-line.preview-context { opacity: 0.6; }
 .line-preview-header {
     display: flex;
     justify-content: space-between;

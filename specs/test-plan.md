@@ -635,7 +635,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Playwright E2E Suite
 
-> Tests live in `tests/e2e/*.spec.js` (106 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
+> Tests live in `tests/e2e/*.spec.js` (108 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
 > Requires system libs (`sudo npx playwright install-deps`) the first time; uses Firefox.
 > The suite manages its own server lifecycle and isolated DB — does not touch `votetext.db`.
 > Specs create their own documents via the API (`tests/e2e/helpers.js`) so they stay order-independent.
@@ -648,7 +648,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | `crossfile.spec.js` | US-1 + smoke | Login page, full OTP login flow, profile page, unauth redirect, review/conflicts/final-vote/resolved-text render |
 | `modal.spec.js` | all modals (Phase K) | `#propose-btn` by keyboard → `#modal-box` has `role="dialog"`, `aria-modal`, `aria-labelledby="modal-title"` and the first field is focused → Escape closes and focus is back on the opener; fork modal: Tab from Cancel wraps to the × button and Shift+Tab back, × returns focus to the Fork button; Manage access (content loaded after the dialog opened) keeps `#modal-title` so the label still resolves, Escape from a select returns focus to the opener; typed text → Escape and an overlay click ask `Discard what you typed?` (dismiss keeps the dialog and the text, accept closes), Cancel and an untouched form close without asking |
 | `profile.spec.js` | US-1 | Profile completion modal: Save and continue stores the name; Skip proceeds (display name blanked in the DB first — see plan Q1) |
-| `navigation.spec.js` | US-2 | Doc list → open doc → line highlights → filter select All (1) / This page → card click → detail → back button |
+| `navigation.spec.js` | US-2 | Doc list → open doc → line highlights → filter select All (1) / This page → card click → detail → back button → Show 3 lines around (7 dimmed-context lines, Proposed view keeps them) → Go to document; on a 3-lines-per-page document the surrounding lines come from the neighbouring pages |
 | `comment.spec.js` | US-3 | Post comment (author + "just now") → indented reply → edit own comment (edited marker asserted, UC-20) → delete own reply |
 | `proposal.spec.js` | US-4, US-5 | Programmatic text selection → propose modal → submit → stays on the document with card + amber line + toast "Proposal #1 added" → toast **Open** → proposal page; submit disabled without selection; edit title/rationale; withdraw with confirm; Edit and Withdraw gone once voting starts |
 | `vote.spec.js` | US-6 | Cast For → change to Against → click again retracts → Abstain; sidebar tally reflects votes |

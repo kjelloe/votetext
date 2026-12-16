@@ -1,10 +1,10 @@
 'use strict';
 
 // Records one tutorial chapter, or all of them into one video with chapter markers:
-//   node tutorial/record.js <chapter|all> [--scenario garden|oslo] [--lang en|no] [--voice bm_george] [--silent] [--scale 1.5] [--burn] [--phone] [--dark] [--list-beats]
+//   node tutorial/record.js <chapter|all|howto> [--scenario garden|oslo] [--lang en|no] [--voice bm_george] [--silent] [--scale 1.5] [--burn] [--phone] [--dark] [--list-beats]
 // scale = Chromium device scale factor on the 1280×800 layout (1.5 → 1920×1200 frames); --phone records the iPhone 13
 // viewport with touch (390×844, default scale 2). Output under tutorial/out/: chNN-<lang>[.phone].webm (raw), .mp4, .srt,
-// .timeline.json (a scenario other than garden writes under out/<scenario>/); `all` adds votetext-tutorial[-<scenario>]-<lang>.mp4. --list-beats prints the narration per beat with the WAV name a
+// .timeline.json (a scenario other than garden writes under out/<scenario>/); `all` adds votetext-tutorial[-<scenario>]-<lang>.mp4; `howto` records the proposing chapter alone as votetext-howto-propose[-<scenario>]-<lang>.mp4 (the short guide). --list-beats prints the narration per beat with the WAV name a
 // recorded take must have (the Norwegian track; with `all`, every chapter) and exits
 
 const fs = require('fs');
@@ -38,8 +38,9 @@ function parseArgs(argv) {
         else rest.push(v);
     }
     a.all = rest[0] === 'all';
+    a.howto = rest[0] === 'howto';
     a.chapter = parseInt(rest[0]);
-    if (!a.all && !a.chapter && a.chapter !== 0) throw new Error('Usage: node tutorial/record.js <chapter|all> [--lang en|no] [--voice name] [--silent] [--scale 1.5] [--burn] [--phone] [--list-beats]');
+    if (!a.all && !a.howto && !a.chapter && a.chapter !== 0) throw new Error('Usage: node tutorial/record.js <chapter|all|howto> [--lang en|no] [--voice name] [--silent] [--scale 1.5] [--burn] [--phone] [--list-beats]');
     if (a.scale == null) a.scale = a.phone ? 2 : 1.5;
     return a;
 }
@@ -51,6 +52,9 @@ function loadChapter(n) {
     if (!file) throw new Error(`No action script for chapter ${n} in tutorial/chapters/`);
     return require(path.join(__dirname, 'chapters', file));
 }
+
+// The short guide a member needs to make a proposal: chapter 6 alone (UC-26)
+const HOWTO_CHAPTERS = [6];
 
 function allChapters() {
     return fs.readdirSync(path.join(__dirname, 'chapters')).map(f => f.match(CHAPTER_FILE)).filter(Boolean).map(m => parseInt(m[1])).sort((a, b) => a - b);
@@ -70,13 +74,13 @@ async function main() {
         return;
     }
     fs.mkdirSync(OUT, { recursive: true });
-    if (!args.all) { await recordChapter(args.chapter, args, scenario, OUT, log); return; }
+    if (!args.all && !args.howto) { await recordChapter(args.chapter, args, scenario, OUT, log); return; }
     const items = [];
-    for (const n of allChapters()) {
+    for (const n of args.howto ? HOWTO_CHAPTERS : allChapters()) {
         const r = await recordChapter(n, args, scenario, OUT, log);
         items.push({ file: r.mp4, burned: r.burned, title: `${n}. ${r.title}`, durationMs: probeDurationMs(r.mp4) });
     }
-    const out = concat(items, path.join(OUT, `votetext-tutorial-${scenario.name === 'garden' ? '' : scenario.name + '-'}${args.lang}${args.phone ? '.phone' : ''}.mp4`));
+    const out = concat(items, path.join(OUT, `votetext-${args.howto ? 'howto-propose' : 'tutorial'}-${scenario.name === 'garden' ? '' : scenario.name + '-'}${args.lang}${args.phone ? '.phone' : ''}.mp4`));
     if (args.burn) concat(items.map(i => ({ ...i, file: i.burned })), out.replace(/\.mp4$/, '.subtitled.mp4'));
     log(`all ${items.length} chapters: ${path.relative(process.cwd(), out)} (${(items.reduce((s, i) => s + i.durationMs, 0) / 60000).toFixed(1)} min)`);
 }

@@ -199,6 +199,8 @@ Below the diff block, an **"In context"** section shows the affected document li
 
 - **Original** (default) — shows the complete affected lines. For **replace** and **delete** proposals the targeted range is highlighted in red. For **insert** proposals no highlight is shown (nothing is being removed from the original).
 - **Proposed** — reconstructs the same lines with the change applied: replaced/inserted text highlighted in green, deleted text removed. For multiline replacements the resulting line count may differ from the original; line numbers start from the first affected line.
+- **Show N lines around** *(2026-12-16)* — widens either view to the N lines before the first and after the last affected line (N = `PROPOSAL_CONTEXT_LINES`, default 3; the server sends it as `config.proposal_context_lines`), so a one-word deletion can be read in its paragraph. The surrounding lines are dimmed; lines on a neighbouring page are fetched on demand. The button then reads *Only the changed lines* and toggles back. Asked for by a member: a proposal that only deletes a word is hard to place without its context.
+- **Go to document ↗** — next to it, the same jump as *← Back to document*: opens the document on the proposal's page and scrolls to its first line.
 
 The preview is shown to all users (not just the author).
 
@@ -1011,13 +1013,13 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 
 ### Main flow
 
-1. The server lists the release videos present in `public/video/` when it starts (`votetext-tutorial[-<scenario>]-<lang>.subtitled.mp4`) and sends them as `config.tutorial_videos` with `/auth/me`, and on the public `GET /api/auth/config` for the signed-out login page.
+1. The server lists the release videos present in `public/video/` when it starts (`votetext-tutorial[-<scenario>]-<lang>.subtitled.mp4`, the full tutorial, and `votetext-howto-propose[-<scenario>]-<lang>.subtitled.mp4`, the short guide: chapter 6 alone, `npm run tutorial -- howto`; names in `TUTORIAL_HIDE` are left off the list) and sends them as `config.tutorial_videos` with `/auth/me`, and on the public `GET /api/auth/config` for the signed-out login page.
 2. The login card shows one link per video under the subtitle; the footer shows the same links on every page. Each opens the MP4 in a new tab; the browser's player handles seeking (Express static answers Range requests).
 3. Without any video on the server, neither the login line nor the footer links are rendered.
 
 ### Rules
 
-- Labels are built from the file name: `Tutorial (English)`, `Tutorial · Oslo (norsk)`; the plain video sorts first.
+- Labels are built from the file name: `Slik foreslår du en endring · Oslo (norsk)` / `How to propose a change (English)` for the short guide, `Tutorial (English)`, `Tutorial · Oslo (norsk)`; the short guides sort first, then the plain video, then the scenarios. *(2026-12-16: a member who had to watch the whole tutorial to learn how to select text asked for a short one that only covers proposing — the first suggestion through UC-32.)*
 - The videos are not in git: `npm run tutorial:publish` copies them from `tutorial/out/`, `scripts/deploy.sh` ships the folder from the working tree with the release. A new video needs a restart (the deploy does one).
 - Production: `specs/tutorial-video-script*.md`, `specs/tutorial-norwegian-recording.md`, ARCHITECTURE § Tutorial toolkit.
 

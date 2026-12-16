@@ -1006,7 +1006,7 @@ test('GET /api/auth/config — the same settings without a session, for the logi
     assert.equal(r.status, 200);
     assert.equal(r.data.config.toast_dismiss_seconds, 30);
     assert.ok(Array.isArray(r.data.config.tutorial_videos));
-    for (const v of r.data.config.tutorial_videos) assert.match(v.url, /^\/video\/votetext-tutorial-(?:[a-z]+-)?[a-z]{2}\.subtitled\.mp4$/);
+    for (const v of r.data.config.tutorial_videos) assert.match(v.url, /^\/video\/votetext-(?:tutorial|howto-propose)-(?:[a-z]+-)?[a-z]{2}\.subtitled\.mp4$/);
     assert.equal(r.data.user, undefined, 'no user data for a visitor');
 });
 

@@ -1126,6 +1126,7 @@ async function viewVariant(variantId) {
     const affectedLines = Object.values(state.docLines[v.document_id] || {}).flat()
         .filter(l => l.char_offset_start < v.char_end && l.char_offset_end > v.char_start)
         .sort((a, b) => a.line_num - b.line_num);
+    const contextLines = Math.max(0, parseInt((state.config && state.config.proposal_context_lines) ?? 3) || 0);
 
     const myVoteRecord = state.user ? voteData.votes.find(vt => vt.user_id === state.user.id) : null;
     const myVote = myVoteRecord != null ? myVoteRecord.vote_value : undefined;
@@ -1181,6 +1182,10 @@ async function viewVariant(variantId) {
                         <button id="preview-orig-btn" class="btn btn-primary btn-sm">Original</button>
                         <button id="preview-prop-btn" class="btn btn-ghost btn-sm">Proposed</button>
                         <span class="text-muted" style="font-size:0.8125rem">In context</span>
+                    </div>
+                    <div class="flex gap-1 items-center">
+                        ${contextLines ? `<button id="preview-context-btn" class="btn btn-ghost btn-sm" title="Show the lines around the change">Show ${esc(String(contextLines))} lines around</button>` : ''}
+                        ${doc ? '<button id="preview-goto-btn" class="btn btn-ghost btn-sm">Go to document ↗</button>' : ''}
                     </div>
                 </div>
                 <div id="line-preview-content" class="line-preview-block"></div>
@@ -1275,21 +1280,46 @@ async function viewVariant(variantId) {
         sortBar._refreshCommentThread = refreshThread;
     }
 
-    // Line context preview toggle
+    // Line context preview: Original / Proposed, with or without the surrounding lines (UC-33)
     const previewEl = document.getElementById('line-preview-content');
     if (previewEl) {
         const origBtn = document.getElementById('preview-orig-btn');
         const propBtn = document.getElementById('preview-prop-btn');
-        previewEl.innerHTML = renderOriginalPreview(affectedLines, v);
-        origBtn.addEventListener('click', () => {
-            previewEl.innerHTML = renderOriginalPreview(affectedLines, v);
-            origBtn.className = 'btn btn-primary btn-sm';
-            propBtn.className = 'btn btn-ghost btn-sm';
+        const ctxBtn = document.getElementById('preview-context-btn');
+        let mode = 'orig', withContext = false;
+        function renderPreview() {
+            const lines = withContext ? surroundingLines(v.document_id, affectedLines, contextLines) : affectedLines;
+            const affected = new Set(affectedLines.map(l => l.line_num));
+            previewEl.innerHTML = mode === 'orig' ? renderOriginalPreview(lines, v, withContext && affected) : renderProposedPreview(lines, v, withContext);
+            origBtn.className = `btn btn-sm ${mode === 'orig' ? 'btn-primary' : 'btn-ghost'}`;
+            propBtn.className = `btn btn-sm ${mode === 'orig' ? 'btn-ghost' : 'btn-primary'}`;
+            if (ctxBtn) ctxBtn.textContent = withContext ? 'Only the changed lines' : `Show ${contextLines} lines around`;
+        }
+        renderPreview();
+        origBtn.addEventListener('click', () => { mode = 'orig'; renderPreview(); });
+        propBtn.addEventListener('click', () => { mode = 'prop'; renderPreview(); });
+        if (ctxBtn) ctxBtn.addEventListener('click', async () => {
+            withContext = !withContext;
+            if (withContext && doc) {
+                // The surrounding lines may sit on neighbouring pages (some of them empty): walk outwards until the window is cached
+                const first = Math.max(1, affectedLines[0].line_num - contextLines);
+                const last = Math.min(doc.total_lines || Infinity, affectedLines[affectedLines.length - 1].line_num + contextLines);
+                const have = n => Object.values(state.docLines[v.document_id]).flat().some(l => l.line_num === n);
+                const fetchPage = async p => {
+                    if (state.docLines[v.document_id][p]) return;
+                    try { state.docLines[v.document_id][p] = (await api('GET', `/documents/${v.document_id}/lines?page=${p}`)).lines; } catch { state.docLines[v.document_id][p] = []; }
+                };
+                ctxBtn.disabled = true;
+                for (let p = affectedLines[0].page_num - 1; p >= 1 && !have(first); p--) await fetchPage(p);
+                for (let p = affectedLines[affectedLines.length - 1].page_num + 1; p <= doc.total_pages && !have(last); p++) await fetchPage(p);
+                ctxBtn.disabled = false;
+            }
+            renderPreview();
         });
-        propBtn.addEventListener('click', () => {
-            previewEl.innerHTML = renderProposedPreview(affectedLines, v);
-            origBtn.className = 'btn btn-ghost btn-sm';
-            propBtn.className = 'btn btn-primary btn-sm';
+        const gotoBtn = document.getElementById('preview-goto-btn');
+        if (gotoBtn) gotoBtn.addEventListener('click', () => {
+            state.pendingVariantJump = { docId: String(v.document_id), page: jumpPage, lineStart };
+            location.hash = `#/documents/${v.document_id}`;
         });
     }
 
@@ -1382,10 +1412,22 @@ async function viewVariant(variantId) {
     });
 }
 
-function renderOriginalPreview(lines, v) {
+// The cached lines from n before the first affected line to n after the last: only the unbroken run around
+// the block, so a page that is not cached yet never leaves a gap in the text the previews rebuild
+function surroundingLines(docId, affectedLines, n) {
+    if (!affectedLines.length) return affectedLines;
+    const byNum = new Map(Object.values(state.docLines[docId] || {}).flat().map(l => [l.line_num, l]));
+    const out = [...affectedLines];
+    for (let k = affectedLines[0].line_num - 1, i = 0; i < n && byNum.has(k); k--, i++) out.unshift(byNum.get(k));
+    for (let k = affectedLines[affectedLines.length - 1].line_num + 1, i = 0; i < n && byNum.has(k); k++, i++) out.push(byNum.get(k));
+    return out;
+}
+
+function renderOriginalPreview(lines, v, affectedNums) {
     return lines.map(line => {
         const ls = line.char_offset_start, le = line.char_offset_end;
         const t = line.original_text;
+        const ctx = affectedNums && !affectedNums.has(line.line_num) ? ' preview-context' : '';
         let content;
         if (v.operation !== 'insert' && v.char_start < le && v.char_end > ls) {
             const s = Math.max(v.char_start, ls) - ls;
@@ -1396,11 +1438,11 @@ function renderOriginalPreview(lines, v) {
         } else {
             content = esc(t) || '&nbsp;';
         }
-        return `<div class="preview-line"><span class="preview-lnum">${line.line_num}</span><span class="preview-ltext">${content}</span></div>`;
+        return `<div class="preview-line${ctx}"><span class="preview-lnum">${line.line_num}</span><span class="preview-ltext">${content}</span></div>`;
     }).join('');
 }
 
-function renderProposedPreview(lines, v) {
+function renderProposedPreview(lines, v, markContext) {
     const blockStart = lines[0].char_offset_start;
     const originalBlock = lines.map(l => l.original_text).join('\n');
     const relStart = Math.max(0, v.char_start - blockStart);
@@ -1431,7 +1473,9 @@ function renderProposedPreview(lines, v) {
         } else {
             content = esc(lineText) || '&nbsp;';
         }
-        return `<div class="preview-line"><span class="preview-lnum">${startLineNum + i}</span><span class="preview-ltext">${content}</span></div>`;
+        const touches = hlEnd > hlStart ? (hlStart < le && hlEnd > ls) : (hlStart >= ls && hlStart <= le);
+        const ctx = markContext && !touches ? ' preview-context' : '';
+        return `<div class="preview-line${ctx}"><span class="preview-lnum">${startLineNum + i}</span><span class="preview-ltext">${content}</span></div>`;
     }).join('');
 }
 

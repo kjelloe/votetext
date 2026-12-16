@@ -66,7 +66,7 @@ There is **no bundler, no transpiler, no framework**. The frontend is a single H
 - **Comment heatmap** — each proposal card shows a 💬 N comment count, coloured orange/red when the proposal holds a configurable share of all document comments (`COMMENT_HEAT_ORANGE` / `COMMENT_HEAT_RED`)
 - Variant relationships: `based_on`, `overlaps`, `conflicts`, `supersedes`
 - Withdraw your own proposals
-- **Proposal detail page** — heading shows "Proposal #N"; ← Prev / Next → arrows navigate between proposals in document order with tooltips; Back to document scrolls to the proposal's location; line context preview (Original/Proposed toggle) shows affected lines with inline highlights
+- **Proposal detail page** — heading shows "Proposal #N"; ← Prev / Next → arrows navigate between proposals in document order with tooltips; Back to document scrolls to the proposal's location; line context preview (Original/Proposed toggle) shows affected lines with inline highlights, *Show N lines around* widens it to the surrounding lines (`PROPOSAL_CONTEXT_LINES`, default 3) with a *Go to document* jump
 - **Share proposal** — Share button on every proposal opens a modal with a direct link and Copy button; proposer can toggle "Allow anyone to view" to enable anonymous access via the link; anonymous visitors see a simplified view (title, rationale, diff + login prompt)
 
 #### Voting
@@ -328,6 +328,8 @@ All variables are optional in development. Production requires `SESSION_SECRET` 
 | `COMMENT_HEAT_ORANGE` | `10` | Heatmap: % of document comments for orange |
 | `COMMENT_HEAT_RED` | `25` | Heatmap: % of document comments for red |
 | `TOAST_DISMISS_SECONDS` | `30` | Toast notification auto-dismiss |
+| `PROPOSAL_CONTEXT_LINES` | `3` | Lines shown before and after the changed lines by *Show N lines around* on a proposal page |
+| `TUTORIAL_HIDE` | *(empty)* | Comma-separated video file names in `public/video/` to leave off the login page and footer without deleting them |
 | `VOTING_COUNTDOWN_DEFAULT_MINUTES` | `5` | Default countdown in the schedule-voting form |
 
 #### Directory Structure
@@ -524,7 +526,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Configurable majority thresholds (UC-17) — simple / absolute / ⅔ / ¾; per-document default in settings with per-proposal override during the vote
 - [x] Fork a variant (UC-16) — propose a new variant based on an existing one via the `based_on` relation
 - [x] Supervisor access role (UC-19) — between voter and editor; runs the voting process (review, conflicts, tallies, voting-cycle transitions, invites up to own level) without document-editing rights
-- [x] Playwright e2e suite (`npm run test:e2e`) — 106 tests covering all 13 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Playwright e2e suite (`npm run test:e2e`) — 108 tests covering all 13 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
 - [x] Access hardening + guard rails (2026-07-11) — single `resolveAccessLevel()` decision for every access check (closed a read hole in `/lines`/`/text`/`/variants`), superadmin acts as document admin everywhere, drafts never readable via `default_access`; read-access matrix tests (Group Y), pure-helper unit tests (`src/lib/text.js`), OTP/session expiry tests, backend↔frontend threshold sync contract
 - [x] Resolved text readable by all participants (US-10 alignment, 2026-07-11) — viewer+ on `resolved`/`archived` docs; final-voting preview stays supervisor+
 - [x] Comment editing UI (UC-20, 2026-07-11) — inline author edit within the window, "edited" marker, reply-grace window and "parent comment was edited" hint, previous text kept in the activity log
@@ -547,6 +549,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Tutorial video production, all chapters (Phase V.3, 2026-11-16): `npm run tutorial -- all --burn` records the fourteen chapters against a fresh seed and joins them into one English video with chapter markers; `--phone` records chapter 6 on an iPhone viewport; Norwegian narration comes from the owner's own recordings (Kokoro has no Norwegian voice — `npm run tutorial -- 6 --lang no --list-beats` prints the text and file name per beat)
 - [x] Tutorial video shipped with the app (2026-11-17): `npm run tutorial:publish` puts the finished videos in `public/video/` (not committed), `scripts/deploy.sh` uploads them from the working tree next to the release, and the login page and footer link to every video present
 - [x] Second tutorial scenario (2026-11-17): the Oslo Høyre programme draft as the document (`tutorial/scenarios/oslo.js`, proposals on its first pages only), English and Norwegian scripts with the same cues, `npm run tutorial -- all --scenario oslo`
+- [x] Short guide (2026-12-16): `npm run tutorial -- howto --scenario oslo --lang no --burn` releases chapter 6 alone as `votetext-howto-propose-oslo-no.subtitled.mp4`, listed first on the login page and in the footer as *Slik foreslår du en endring · Oslo (norsk)*; `TUTORIAL_HIDE` keeps the generic English tutorial off the list for now (a member's suggestion from the Feedback page)
 - [ ] Tutorial video release (Phase V.4): Oslo video approved 2026-11-18; the Norwegian Oslo video rendered 2026-12-15 from the owner's cloned voice (`specs/tutorial-norwegian-tts.md`) and awaiting his review; then `tutorial:publish` and deploy; the published videos predate the Export button and the markdown look, a re-record is optional
 - [x] Modal keyboard and focus (Phase K, 2026-11-10): every modal is a `role="dialog"`, focus moves in and back, Escape closes, Tab wraps; on phones the sheet takes focus so the keyboard waits; toast placement without `:has()`
 - [x] Visual design pass (Phase 4, 2026-11-16) — one token block in `style.css` (blue primary, five semantic tints, system font stack, 8/12/16/20 px radius scale, light only; a contract test keeps hex colours out of the components), the review, conflict and final-voting screens brought to the same language, phone header tabs with a current-page marker, document header and access rows that wrap instead of overflowing, list controls built once (K.3), `FINAL VOTING` badge

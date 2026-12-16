@@ -403,21 +403,24 @@ test('tutorial toolkit: a recorded take per chapter and beat replaces the synthe
 test('tutorial videos: the server, the publish script and the recorder agree on the video file names', () => {
     const fs = require('fs'), path = require('path');
     const literal = f => {
-        const m = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').match(/\/\^votetext-tutorial-[^\n]*?\$\//);
+        const m = fs.readFileSync(path.join(__dirname, "..", f), "utf8").match(/\/\^votetext-[^\n]*?\$\//);
         assert.ok(m, `${f}: no video-name pattern found`);
         return new RegExp(m[0].slice(1, -1));
     };
     const server = literal('src/routes/auth.js'), publish = literal('tutorial/publish.js');
     const record = fs.readFileSync(path.join(__dirname, '..', 'tutorial', 'record.js'), 'utf8');
-    assert.match(record, /votetext-tutorial-\$\{scenario\.name === 'garden' \? '' : scenario\.name \+ '-'\}\$\{args\.lang\}/, 'record.js names the video votetext-tutorial[-<scenario>]-<lang>');
-    for (const name of ['votetext-tutorial-en.subtitled.mp4', 'votetext-tutorial-no.subtitled.mp4', 'votetext-tutorial-oslo-en.subtitled.mp4', 'votetext-tutorial-oslo-no.subtitled.mp4']) {
+    assert.match(record, /votetext-\$\{args\.howto \? 'howto-propose' : 'tutorial'\}-\$\{scenario\.name === 'garden' \? '' : scenario\.name \+ '-'\}\$\{args\.lang\}/, 'record.js names the video votetext-(tutorial|howto-propose)[-<scenario>]-<lang>');
+    assert.match(record, /const HOWTO_CHAPTERS = \[6\];/, 'the short guide is chapter 6');
+    for (const name of ['votetext-tutorial-en.subtitled.mp4', 'votetext-tutorial-no.subtitled.mp4', 'votetext-tutorial-oslo-en.subtitled.mp4', 'votetext-tutorial-oslo-no.subtitled.mp4', 'votetext-howto-propose-oslo-no.subtitled.mp4', 'votetext-howto-propose-en.subtitled.mp4']) {
         assert.ok(server.test(name) && publish.test(name), `${name} must be published and listed`);
     }
-    for (const name of ['votetext-tutorial-en.mp4', 'votetext-tutorial-en.phone.subtitled.mp4', 'votetext-tutorial-en.phone.mp4', 'ch06-en.subtitled.mp4']) {
+    for (const name of ['votetext-tutorial-en.mp4', 'votetext-tutorial-en.phone.subtitled.mp4', 'votetext-tutorial-en.phone.mp4', 'ch06-en.subtitled.mp4', 'votetext-howto-oslo-no.subtitled.mp4']) {
         assert.ok(!server.test(name) && !publish.test(name), `${name} is a working file, not a release`);
     }
     const m = 'votetext-tutorial-oslo-no.subtitled.mp4'.match(server);
-    assert.deepStrictEqual([m[1], m[2]], ['oslo', 'no'], 'the server pattern captures scenario and language for the label');
+    assert.deepStrictEqual([m[1], m[2], m[3]], ['tutorial', 'oslo', 'no'], 'the server pattern captures kind, scenario and language for the label');
+    const h = 'votetext-howto-propose-no.subtitled.mp4'.match(server);
+    assert.deepStrictEqual([h[1], h[2], h[3]], ['howto-propose', undefined, 'no']);
 });
 
 test('tutorial tts dev tools: the scripts parse, share the jobs.json contract and are never shipped', () => {

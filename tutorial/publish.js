@@ -8,7 +8,7 @@ const path = require('path');
 const OUT = path.join(__dirname, 'out');
 const DEST = path.join(__dirname, '..', 'public', 'video');
 fs.mkdirSync(DEST, { recursive: true });
-const VIDEO = /^votetext-tutorial-(?:[a-z]+-)?[a-z]{2}\.subtitled\.mp4$/;
+const VIDEO = /^votetext-(?:tutorial|howto-propose)-(?:[a-z]+-)?[a-z]{2}\.subtitled\.mp4$/;
 const files = [];
 if (fs.existsSync(OUT)) {
     for (const entry of fs.readdirSync(OUT, { withFileTypes: true })) {

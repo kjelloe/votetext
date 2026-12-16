@@ -210,19 +210,30 @@ router.post('/logout', (req, res) => {
 
 // Tutorial videos are shipped under public/video/ by scripts/deploy.sh from the working tree (npm run tutorial:publish);
 // the login page and the footer link to the ones present at start-up: votetext-tutorial[-<scenario>]-<lang>.subtitled.mp4
+// (the full tutorial) and votetext-howto-propose[-<scenario>]-<lang>.subtitled.mp4 (the short guide, listed first).
+// TUTORIAL_HIDE names files to keep off the list without deleting them (comma-separated).
 const VIDEO_DIR = path.join(__dirname, '..', '..', 'public', 'video');
-const VIDEO_NAME = /^votetext-tutorial-(?:([a-z]+)-)?([a-z]{2})\.subtitled\.mp4$/;
+const VIDEO_NAME = /^votetext-(tutorial|howto-propose)-(?:([a-z]+)-)?([a-z]{2})\.subtitled\.mp4$/;
 const LANG_NAMES = { en: 'English', no: 'norsk' };
+const HOWTO_LABELS = { en: 'How to propose a change', no: 'Slik foreslår du en endring' };
+const hiddenVideos = new Set((process.env.TUTORIAL_HIDE || '').split(',').map(s => s.trim()).filter(Boolean));
 const tutorialVideos = (fs.existsSync(VIDEO_DIR) ? fs.readdirSync(VIDEO_DIR) : [])
+    .filter(f => !hiddenVideos.has(f))
     .map(f => f.match(VIDEO_NAME)).filter(Boolean)
-    .sort((a, b) => (a[1] ? 1 : 0) - (b[1] ? 1 : 0) || a[0].localeCompare(b[0]))
-    .map(m => ({ url: `/video/${m[0]}`, label: `Tutorial${m[1] ? ` · ${m[1][0].toUpperCase()}${m[1].slice(1)}` : ''} (${LANG_NAMES[m[2]] || m[2]})` }));
+    .sort((a, b) => (a[1] === 'howto-propose' ? 0 : 1) - (b[1] === 'howto-propose' ? 0 : 1) || (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[0].localeCompare(b[0]))
+    .map(m => ({
+        url: `/video/${m[0]}`,
+        label: m[1] === 'howto-propose'
+            ? `${HOWTO_LABELS[m[3]] || 'How to propose a change'}${m[2] ? ` · ${m[2][0].toUpperCase()}${m[2].slice(1)}` : ''} (${LANG_NAMES[m[3]] || m[3]})`
+            : `Tutorial${m[2] ? ` · ${m[2][0].toUpperCase()}${m[2].slice(1)}` : ''} (${LANG_NAMES[m[3]] || m[3]})`,
+    }));
 
 function clientConfig() {
     return {
         toast_dismiss_seconds: parseInt(process.env.TOAST_DISMISS_SECONDS || '30'),
         voting_countdown_default_minutes: parseInt(process.env.VOTING_COUNTDOWN_DEFAULT_MINUTES || '5'),
         comment_edit_window_minutes: parseInt(process.env.COMMENT_EDIT_WINDOW_MINUTES || '30'),
+        proposal_context_lines: parseInt(process.env.PROPOSAL_CONTEXT_LINES || '3'),
         tutorial_videos: tutorialVideos,
     };
 }
