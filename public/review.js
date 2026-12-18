@@ -52,9 +52,9 @@ function _downloadCSV(doc, blocks, fullText) {
     const docSettings = (doc.settings && typeof doc.settings === 'object') ? doc.settings : {};
     const docDefaultThreshold = docSettings.majority_threshold || 'simple';
     const rows = [
-        ['Order', 'Proposal #', 'Title', 'Type', 'Line Start', 'Line End',
-         'Proposer', 'Organization', 'Original Text', 'Proposed Text',
-         'Conflict Group', 'Vote Order', 'Parent Proposal #', 'Yes', 'No', 'Abstain', 'Threshold']
+        [t('Order'), t('Proposal #'), t('Title'), t('Type'), t('Line Start'), t('Line End'),
+         t('Proposer'), t('Organization'), t('Original Text'), t('Proposed Text'),
+         t('Conflict Group'), t('Vote Order'), t('Parent Proposal #'), t('Yes'), t('No'), t('Abstain'), t('Threshold')]
     ];
     let order = 0;
     for (const block of blocks) {
@@ -62,14 +62,14 @@ function _downloadCSV(doc, blocks, fullText) {
             order++;
             const orig = fullText && v.operation !== 'insert' ? fullText.slice(v.char_start, v.char_end) : '';
             const thresholdLabel = v.majority_threshold
-                ? THRESHOLD_LABELS[v.majority_threshold] || v.majority_threshold
-                : `doc default (${THRESHOLD_LABELS[docDefaultThreshold] || docDefaultThreshold})`;
+                ? t(THRESHOLD_LABELS[v.majority_threshold] || v.majority_threshold)
+                : t('doc default ({label})', { label: t(THRESHOLD_LABELS[docDefaultThreshold] || docDefaultThreshold) });
             rows.push([
-                order, v.num, v.title || v.operation, v.operation,
+                order, v.num, v.title || t(v.operation), v.operation,
                 v.line_start || '', v.line_end || '',
                 v.proposer_name || '', v.proposer_org || '',
                 orig, v.new_text,
-                block.type === 'group' ? `Group ${block.groupNum}` : '',
+                block.type === 'group' ? t('Group {n}', { n: block.groupNum }) : '',
                 block.type === 'group' ? orderIdx : '',
                 parentNum || '',
                 v.final_yes ?? '', v.final_no ?? '', v.final_abstain ?? '',
@@ -89,25 +89,25 @@ function _openPrintHTML(doc, blocks, fullText) {
     for (const block of blocks) {
         if (block.type === 'group') {
             const lines = block.items.flatMap(i => [i.v.line_start, i.v.line_end]).filter(Boolean);
-            body += `<div class="conflict-group"><div class="group-header">Conflict group ${block.groupNum} — Lines ${Math.min(...lines)}–${Math.max(...lines)}</div>`;
+            body += `<div class="conflict-group"><div class="group-header">${t('Conflict group {n} — Lines {a}–{b}', { n: block.groupNum, a: Math.min(...lines), b: Math.max(...lines) })}</div>`;
         }
         for (const { v, isChild, parentNum, orderIdx } of block.items) {
             order++;
             const orig = fullText && v.operation !== 'insert' ? fullText.slice(v.char_start, v.char_end) : '';
-            const childNote = isChild ? `<span class="child-note">Child of #${parentNum} — voted only if parent fails</span>` : '';
+            const childNote = isChild ? `<span class="child-note">${t('Child of #{n} — voted only if parent fails', { n: parentNum })}</span>` : '';
             const orderBadge = !isChild && block.type === 'group' ? `<span class="order-badge">${orderIdx}</span>` : '';
             const thresholdLbl = v.majority_threshold
-                ? THRESHOLD_LABELS[v.majority_threshold] || v.majority_threshold
-                : `doc default — ${THRESHOLD_LABELS[docDefaultThreshold] || docDefaultThreshold}`;
+                ? t(THRESHOLD_LABELS[v.majority_threshold] || v.majority_threshold)
+                : t('doc default — {label}', { label: t(THRESHOLD_LABELS[docDefaultThreshold] || docDefaultThreshold) });
             body += `<div class="proposal${isChild ? ' child' : ''}">
-<div class="proposal-header">${orderBadge}<strong>#${esc2(v.num)} ${esc2(v.title || v.operation)}</strong> <span class="op">${esc2(v.operation)}</span> · Lines ${esc2(v.line_start)}–${esc2(v.line_end)} · ${esc2(v.proposer_name || '')}${v.proposer_org ? ` (${esc2(v.proposer_org)})` : ''}${childNote}</div>
-<div class="texts"><div class="label">${v.operation === 'insert' ? 'Inserted at:' : 'Original:'}</div><div class="text">${v.operation === 'insert' ? `character ${esc2(v.char_start)} (nothing removed)` : (esc2(orig) || '<em>—</em>')}</div><div class="label">Proposed:</div><div class="text">${esc2(v.new_text) || '<em>—</em>'}</div></div>
-<div class="tally">Threshold: ${esc2(thresholdLbl)} &nbsp;·&nbsp; Yes: ______ &nbsp;&nbsp; No: ______ &nbsp;&nbsp; Abstain: ______</div>
+<div class="proposal-header">${orderBadge}<strong>#${esc2(v.num)} ${esc2(v.title || t(v.operation))}</strong> <span class="op">${esc2(t(v.operation))}</span> · ${t('Lines {a}–{b}', { a: esc2(v.line_start), b: esc2(v.line_end) })} · ${esc2(v.proposer_name || '')}${v.proposer_org ? ` (${esc2(v.proposer_org)})` : ''}${childNote}</div>
+<div class="texts"><div class="label">${v.operation === 'insert' ? t('Inserted at:') : t('Original:')}</div><div class="text">${v.operation === 'insert' ? t('character {n} (nothing removed)', { n: esc2(v.char_start) }) : (esc2(orig) || '<em>—</em>')}</div><div class="label">${t('Proposed:')}</div><div class="text">${esc2(v.new_text) || '<em>—</em>'}</div></div>
+<div class="tally">${t('Threshold:')} ${esc2(thresholdLbl)} &nbsp;·&nbsp; ${t('Yes:')} ______ &nbsp;&nbsp; ${t('No:')} ______ &nbsp;&nbsp; ${t('Abstain:')} ______</div>
 </div>`;
         }
         if (block.type === 'group') body += '</div>';
     }
-    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Final voting — ${esc2(doc.title)}</title><style>
+    const html = `<!DOCTYPE html><html lang="${state.lang === 'no' ? 'nb' : 'en'}"><head><meta charset="UTF-8"><title>${t('Final voting')} — ${esc2(doc.title)}</title><style>
 body{font-family:Georgia,serif;max-width:820px;margin:2rem auto;color:#111}
 h1{font-size:1.4rem;margin-bottom:.25rem}h2{font-size:1rem;font-weight:normal;color:#555;margin-top:0}
 .meta{color:#777;font-size:.85rem;margin-bottom:2rem}
@@ -125,12 +125,12 @@ h1{font-size:1.4rem;margin-bottom:.25rem}h2{font-size:1rem;font-weight:normal;co
 .tally{margin-top:.6rem;font-size:.9rem;border-top:1px dashed #ccc;padding-top:.4rem}
 @media print{.proposal{page-break-inside:avoid}.conflict-group{page-break-inside:avoid}}
 </style></head><body>
-<h1>Final voting</h1><h2>${esc2(doc.title)}</h2>
-<div class="meta">Generated: ${new Date().toLocaleString()}</div>
+<h1>${t('Final voting')}</h1><h2>${esc2(doc.title)}</h2>
+<div class="meta">${t('Generated:')} ${new Date().toLocaleString(state.lang === 'no' ? 'nb-NO' : 'en-GB')}</div>
 ${body}
 <div style="margin-top:2rem;border-top:2px solid #333;padding-top:1rem">
-<strong>Overall document vote</strong><br>
-<div class="tally" style="margin-top:.5rem">Yes: ______ &nbsp;&nbsp; No: ______ &nbsp;&nbsp; Abstain: ______</div>
+<strong>${t('Overall document vote')}</strong><br>
+<div class="tally" style="margin-top:.5rem">${t('Yes:')} ______ &nbsp;&nbsp; ${t('No:')} ______ &nbsp;&nbsp; ${t('Abstain:')} ______</div>
 </div>
 </body></html>`;
 
@@ -148,7 +148,7 @@ function _downloadMarkdown(doc, text, docVotePassed, resolvedAt) {
     let md = `# ${doc.title}\n\n`;
     if (resolvedAt) {
         const label = _outcomeLabel(docVotePassed);
-        md += `_${label} at ${new Date(resolvedAt).toLocaleString()}_\n\n`;
+        md += `_${t('{label} at {date}', { label: t(label), date: new Date(resolvedAt).toLocaleString(state.lang === 'no' ? 'nb-NO' : 'en-GB') })}_\n\n`;
     }
     md += text;
     const a = document.createElement('a');
@@ -162,12 +162,12 @@ function _printResolvedHTML(doc, text, docVotePassed, resolvedAt) {
     const esc2 = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     let statusLine = '';
     if (resolvedAt) {
-        statusLine = `<div class="status-banner ${_outcomeLabel(docVotePassed).toLowerCase()}">${_outcomeLabel(docVotePassed)} at ${new Date(resolvedAt).toLocaleString()}</div>`;
+        statusLine = `<div class="status-banner ${_outcomeLabel(docVotePassed).toLowerCase()}">${t('{label} at {date}', { label: t(_outcomeLabel(docVotePassed)), date: new Date(resolvedAt).toLocaleString(state.lang === 'no' ? 'nb-NO' : 'en-GB') })}</div>`;
     }
     const lines = text.split('\n').map((l, i) =>
         `<div class="line"><span class="num">${i + 1}</span><span class="text">${esc2(l) || '&nbsp;'}</span></div>`
     ).join('');
-    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${esc2(doc.title)} — resolved</title><style>
+    const html = `<!DOCTYPE html><html lang="${state.lang === 'no' ? 'nb' : 'en'}"><head><meta charset="UTF-8"><title>${esc2(doc.title)} — ${t('resolved')}</title><style>
 body{font-family:Georgia,serif;max-width:820px;margin:2rem auto;color:#111}
 h1{font-size:1.4rem;margin-bottom:.25rem}
 .status-banner{padding:.5rem 1rem;border-radius:4px;font-weight:bold;margin-bottom:1rem}
@@ -176,7 +176,7 @@ h1{font-size:1.4rem;margin-bottom:.25rem}
 .line{display:flex;align-items:baseline;font-size:.875rem;line-height:1.6}
 .num{min-width:3rem;color:#9ca3af;font-size:.75rem;text-align:right;padding-right:.75rem;flex-shrink:0;font-family:monospace}
 .text{white-space:pre-wrap;word-break:break-word}@media print{body{margin:1rem}}
-</style></head><body><h1>${esc2(doc.title)}</h1>${statusLine}<div class="meta">Generated: ${new Date().toLocaleString()}</div>${lines}</body></html>`;
+</style></head><body><h1>${esc2(doc.title)}</h1>${statusLine}<div class="meta">${t('Generated:')} ${new Date().toLocaleString(state.lang === 'no' ? 'nb-NO' : 'en-GB')}</div>${lines}</body></html>`;
     const win = window.open('', '_blank');
     if (win) { win.document.write(html); win.document.close(); }
 }
@@ -195,24 +195,24 @@ async function viewResolvedText(docId, opts = {}) {
 
     const wrap = el('div', { class: 'page-container' });
     const hdr = el('div', { class: 'page-header' });
-    hdr.innerHTML = `<h1 class="page-title">Resolved text — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
+    hdr.innerHTML = `<h1 class="page-title">${t('Resolved text')} — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
 
     const toolbar = el('div', { class: 'flex gap-1' });
-    const mdBtn   = el('button', { class: 'btn btn-ghost btn-sm' }, 'Export Markdown');
-    const printBtn = el('button', { class: 'btn btn-ghost btn-sm' }, 'Print HTML');
+    const mdBtn   = el('button', { class: 'btn btn-ghost btn-sm' }, t('Export Markdown'));
+    const printBtn = el('button', { class: 'btn btn-ghost btn-sm' }, t('Print HTML'));
     const backHref = opts.closed ? '#/documents' : doc.status === 'final_voting' ? `#/documents/${esc(String(docId))}/final-vote` : `#/documents/${esc(String(docId))}`;
-    const backBtn = el('a', { href: backHref, class: 'btn btn-ghost btn-sm' }, opts.closed ? '← Documents' : '← Back');
+    const backBtn = el('a', { href: backHref, class: 'btn btn-ghost btn-sm' }, opts.closed ? t('← Documents') : t('← Back'));
     if (opts.closed) {
-        hdr.append(el('p', { class: 'text-muted', id: 'closed-notice' }, 'This document is closed. The resolved text below is final; proposals, discussion and votes are no longer shown.'));
+        hdr.append(el('p', { class: 'text-muted', id: 'closed-notice' }, t('This document is closed. The resolved text below is final; proposals, discussion and votes are no longer shown.')));
     }
     mdBtn.addEventListener('click', () => _downloadMarkdown(doc, text, docVotePassed, resolvedAt));
     printBtn.addEventListener('click', () => _printResolvedHTML(doc, text, docVotePassed, resolvedAt));
     toolbar.append(mdBtn, printBtn, backBtn);
 
     if (doc.status === 'final_voting' && hasLevel(doc, 'supervisor')) {
-        const resolveBtn = el('button', { class: 'btn btn-primary btn-sm' }, 'Mark as Resolved');
+        const resolveBtn = el('button', { class: 'btn btn-primary btn-sm' }, t('Mark as Resolved'));
         resolveBtn.addEventListener('click', async () => {
-            if (!confirm('Mark as resolved? This will finalize variant statuses and store the resolved text.')) return;
+            if (!confirm(t('Mark as resolved? This will finalize variant statuses and store the resolved text.'))) return;
             try {
                 await api('POST', `/documents/${docId}/status`, { status: 'resolved' });
                 // Setting an identical hash fires no hashchange — re-render through the router queue
@@ -224,7 +224,7 @@ async function viewResolvedText(docId, opts = {}) {
     }
 
     if ((doc.status === 'resolved' || doc.status === 'archived') && isOwner && canCreateDocuments()) {
-        const forkBtn = el('button', { class: 'btn btn-ghost btn-sm' }, 'Fork as new document');
+        const forkBtn = el('button', { class: 'btn btn-ghost btn-sm' }, t('Fork as new document'));
         forkBtn.addEventListener('click', async () => {
             let forkText = text;
             if (docVotePassed === false) {
@@ -244,7 +244,7 @@ async function viewResolvedText(docId, opts = {}) {
         const passLabel = _outcomeLabel(docVotePassed);
         const cls = docVotePassed == null ? 'alert-neutral' : docVotePassed ? 'alert-success' : 'alert-error';
         const banner = el('div', { class: `alert ${cls}`, style: 'margin-top:.75rem' });
-        banner.textContent = resolvedAt ? `${passLabel} at ${new Date(resolvedAt).toLocaleString()}` : passLabel;
+        banner.textContent = resolvedAt ? t('{label} at {date}', { label: t(passLabel), date: new Date(resolvedAt).toLocaleString(state.lang === 'no' ? 'nb-NO' : 'en-GB') }) : t(passLabel);
         hdr.append(banner);
     }
 
@@ -261,7 +261,7 @@ async function viewResolvedText(docId, opts = {}) {
 
 function _requireSupervisor(doc) {
     if (hasLevel(doc, 'supervisor')) return true;
-    setMain(`<div class="page-container"><div class="alert alert-error">Supervisor access or higher is required for this page.</div><p class="mt-2"><a href="#/documents/${esc(String(doc.id))}">← Back to the document</a></p></div>`);
+    setMain(`<div class="page-container"><div class="alert alert-error">${t('Supervisor access or higher is required for this page.')}</div><p class="mt-2"><a href="#/documents/${esc(String(doc.id))}">${t('← Back to the document')}</a></p></div>`);
     return false;
 }
 
@@ -309,21 +309,21 @@ async function viewConflictResolution(docId) {
 
     const wrap = el('div', { class: 'page-container' });
     const hdr = el('div', { class: 'page-header' });
-    hdr.innerHTML = `<h1 class="page-title">Resolve Conflicts — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
-    hdr.append(el('a', { href: `#/documents/${esc(String(docId))}/review`, class: 'btn btn-ghost btn-sm' }, '← Back to review'));
+    hdr.innerHTML = `<h1 class="page-title">${t('Resolve Conflicts')} — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
+    hdr.append(el('a', { href: `#/documents/${esc(String(docId))}/review`, class: 'btn btn-ghost btn-sm' }, t('← Back to review')));
     wrap.append(hdr);
 
     const goFinal = async () => { try { await api('POST', `/documents/${docId}/status`, { status: 'final_voting' }); location.hash = `#/documents/${docId}`; } catch (e) { alert(e.message); } };
-    const readyBtn = el('button', { class: 'btn btn-lg conflict-ready-btn btn-warning' }, 'Ready for final voting');
+    const readyBtn = el('button', { class: 'btn btn-lg conflict-ready-btn btn-warning' }, t('Ready for final voting'));
 
     if (!_buildConflictGroups(Object.values(varMap)).length) {
         wrap.append(el('div', { class: 'empty-state' },
-            el('h3', {}, 'No conflicts to resolve'),
-            el('p', {}, 'All active proposals target non-overlapping character ranges.')
+            el('h3', {}, t('No conflicts to resolve')),
+            el('p', {}, t('All active proposals target non-overlapping character ranges.'))
         ));
         if (doc.status === 'voting') {
             readyBtn.className = 'btn btn-lg conflict-ready-btn btn-success';
-            readyBtn.textContent = '✓ Ready for final voting';
+            readyBtn.textContent = t('✓ Ready for final voting');
             readyBtn.onclick = goFinal;
             wrap.append(readyBtn);
         }
@@ -351,10 +351,10 @@ async function viewConflictResolution(docId) {
         groups.forEach((g, i) => groupsEl.append(_renderConflictGroup(g.map(v => varMap[v.id]), i, save)));
         const allDone = groups.length > 0 && groups.every(g => _isGroupResolved(g.map(v => varMap[v.id])));
         readyBtn.className = `btn btn-lg conflict-ready-btn ${allDone ? 'btn-success' : 'btn-warning'}`;
-        readyBtn.textContent = allDone ? '✓ Ready for final voting' : 'Ready for final voting';
+        readyBtn.textContent = allDone ? t('✓ Ready for final voting') : t('Ready for final voting');
         readyBtn.onclick = allDone
             ? goFinal
-            : () => alert('All conflict groups must be fully ordered first.\n\nFor each group, drag every proposal into the numbered list above, or drop it onto another proposal to make it a dependent child (voted only if its parent fails).');
+            : () => alert(t('All conflict groups must be fully ordered first.') + '\n\n' + t('For each group, drag every proposal into the numbered list above, or drop it onto another proposal to make it a dependent child (voted only if its parent fails).'));
     }
 
     redraw();
@@ -366,7 +366,7 @@ function _renderConflictGroup(group, gIdx, save) {
     const resolved = _isGroupResolved(group);
 
     const card = el('div', { class: `conflict-group${resolved ? ' conflict-group-resolved' : ''}` });
-    card.innerHTML = `<div class="conflict-group-header"><strong>Conflict group ${gIdx + 1}</strong><span class="text-muted">Lines ${lineMin}–${lineMax}</span><span class="conflict-badge ${resolved ? 'conflict-badge-ok' : 'conflict-badge-warn'}">${resolved ? '✓ Resolved' : 'Unresolved'}</span></div>`;
+    card.innerHTML = `<div class="conflict-group-header"><strong>${t('Conflict group {n}', { n: gIdx + 1 })}</strong><span class="text-muted">${t('Lines {a}–{b}', { a: lineMin, b: lineMax })}</span><span class="conflict-badge ${resolved ? 'conflict-badge-ok' : 'conflict-badge-warn'}">${resolved ? t('✓ Resolved') : t('Unresolved')}</span></div>`;
 
     const listEl = el('div', { class: 'conflict-list' });
     card.append(listEl);
@@ -382,17 +382,17 @@ function _renderConflictGroup(group, gIdx, save) {
         if (isRoot) {
             const i = roots.findIndex(r => r.id === v.id);
             const reorder = (from, to) => { const r = [...roots]; const [m] = r.splice(from, 1); r.splice(to, 0, m); return save(r.map((x, k) => ({ id: x.id, patch: { vote_order: k + 1, parent_variant_id: null } }))); };
-            const up = el('button', { class: 'btn btn-ghost btn-sm', title: 'Move up', onclick: () => reorder(i, i - 1) }, '↑');
-            const down = el('button', { class: 'btn btn-ghost btn-sm', title: 'Move down', onclick: () => reorder(i, i + 1) }, '↓');
+            const up = el('button', { class: 'btn btn-ghost btn-sm', title: t('Move up'), onclick: () => reorder(i, i - 1) }, '↑');
+            const down = el('button', { class: 'btn btn-ghost btn-sm', title: t('Move down'), onclick: () => reorder(i, i + 1) }, '↓');
             up.disabled = i === 0; down.disabled = i === roots.length - 1;
             box.append(up, down);
         } else {
-            box.append(el('button', { class: 'btn btn-ghost btn-sm', title: 'Add as the last root in the voting order', onclick: () => save([{ id: v.id, patch: { vote_order: Math.max(0, ...roots.map(r => r.vote_order)) + 1, parent_variant_id: null } }]) }, '+ root'));
+            box.append(el('button', { class: 'btn btn-ghost btn-sm', title: t('Add as the last root in the voting order'), onclick: () => save([{ id: v.id, patch: { vote_order: Math.max(0, ...roots.map(r => r.vote_order)) + 1, parent_variant_id: null } }]) }, t('+ root')));
         }
         const others = roots.filter(r => r.id !== v.id);
         if (others.length) {
-            const sel = el('select', { class: 'invite-role-select', title: 'Make this a child (voted only if the parent fails)' });
-            sel.innerHTML = `<option value="">child of…</option>${others.map(r => `<option value="${r.id}">#${esc(String(r.num))}</option>`).join('')}`;
+            const sel = el('select', { class: 'invite-role-select', title: t('Make this a child (voted only if the parent fails)') });
+            sel.innerHTML = `<option value="">${t('child of…')}</option>${others.map(r => `<option value="${r.id}">#${esc(String(r.num))}</option>`).join('')}`;
             sel.addEventListener('change', () => { if (sel.value) save([{ id: v.id, patch: { parent_variant_id: parseInt(sel.value) } }]); });
             box.append(sel);
         }
@@ -444,7 +444,7 @@ function _renderConflictGroup(group, gIdx, save) {
             listEl.append(mkDZ(ri));
 
             const rc = el('div', { class: 'conflict-card', draggable: 'true' });
-            rc.innerHTML = `<span class="conflict-drag-handle" title="Drag to reorder or drop onto a proposal to make this a child">⠿</span><span class="conflict-order-badge">${ri + 1}</span><span class="conflict-card-body"><span class="conflict-card-title" title="${esc(root.rationale || '')}">${esc(root.title || root.operation)}</span> <span class="variant-num">#${esc(String(root.num))}</span><span class="text-muted conflict-card-meta"> · ${esc(root.operation)} · lines ${esc(String(root.line_start || '?'))}–${esc(String(root.line_end || '?'))}</span></span>`;
+            rc.innerHTML = `<span class="conflict-drag-handle" title="${t('Drag to reorder or drop onto a proposal to make this a child')}">⠿</span><span class="conflict-order-badge">${ri + 1}</span><span class="conflict-card-body"><span class="conflict-card-title" title="${esc(root.rationale || '')}">${esc(root.title || t(root.operation))}</span> <span class="variant-num">#${esc(String(root.num))}</span><span class="text-muted conflict-card-meta"> · ${esc(t(root.operation))} · ${t('lines {a}–{b}', { a: esc(String(root.line_start || '?')), b: esc(String(root.line_end || '?')) })}</span></span>`;
             rc.append(kbd(root, roots));
             rc.addEventListener('dragstart', e => { dragId = root.id; rc.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
             rc.addEventListener('dragend', () => { dragId = null; rc.classList.remove('dragging'); listEl.querySelectorAll('.conflict-card.drop-target').forEach(x => x.classList.remove('drop-target')); });
@@ -460,7 +460,7 @@ function _renderConflictGroup(group, gIdx, save) {
             sortedChildren.forEach((child, ci) => {
                 listEl.append(mkChildDZ(root, ci, sortedChildren));
                 const cc = el('div', { class: 'conflict-card conflict-card-child', draggable: 'true' });
-                cc.innerHTML = `<span class="conflict-drag-handle" title="Drag to reorder among siblings">⠿</span><span class="conflict-child-order-badge">${ci + 1}</span><span class="conflict-child-badge">child of #${esc(String(root.num))}</span><span class="conflict-card-body"><span class="conflict-card-title" title="${esc(child.rationale || '')}">${esc(child.title || child.operation)}</span> <span class="variant-num">#${esc(String(child.num))}</span></span><button class="conflict-remove-child" title="Remove child relationship">×</button>`;
+                cc.innerHTML = `<span class="conflict-drag-handle" title="${t('Drag to reorder among siblings')}">⠿</span><span class="conflict-child-order-badge">${ci + 1}</span><span class="conflict-child-badge">${t('child of #{n}', { n: esc(String(root.num)) })}</span><span class="conflict-card-body"><span class="conflict-card-title" title="${esc(child.rationale || '')}">${esc(child.title || t(child.operation))}</span> <span class="variant-num">#${esc(String(child.num))}</span></span><button class="conflict-remove-child" title="${t('Remove child relationship')}">×</button>`;
                 cc.addEventListener('dragstart', e => { dragId = child.id; cc.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
                 cc.addEventListener('dragend', () => { dragId = null; cc.classList.remove('dragging'); });
                 cc.querySelector('.conflict-remove-child').addEventListener('click', async () => {
@@ -476,11 +476,13 @@ function _renderConflictGroup(group, gIdx, save) {
         const unordered = group.filter(v => !v.parent_variant_id && v.vote_order == null);
         if (unordered.length) {
             listEl.append(el('div', { class: 'conflict-unordered-label' },
-                `↑ Drag ${unordered.length} unassigned proposal${unordered.length !== 1 ? 's' : ''} into the numbered list above, or drop onto another proposal to make it a child:`
+                unordered.length === 1
+                    ? t('↑ Drag {n} unassigned proposal into the numbered list above, or drop onto another proposal to make it a child:', { n: unordered.length })
+                    : t('↑ Drag {n} unassigned proposals into the numbered list above, or drop onto another proposal to make it a child:', { n: unordered.length })
             ));
             for (const v of unordered) {
                 const uc = el('div', { class: 'conflict-card conflict-card-unordered', draggable: 'true' });
-                uc.innerHTML = `<span class="conflict-drag-handle">⠿</span><span class="conflict-card-body"><span class="conflict-card-title" title="${esc(v.rationale || '')}">${esc(v.title || v.operation)}</span> <span class="variant-num">#${esc(String(v.num))}</span><span class="text-muted conflict-card-meta"> · ${esc(v.operation)} · lines ${esc(String(v.line_start || '?'))}–${esc(String(v.line_end || '?'))}</span></span>`;
+                uc.innerHTML = `<span class="conflict-drag-handle">⠿</span><span class="conflict-card-body"><span class="conflict-card-title" title="${esc(v.rationale || '')}">${esc(v.title || t(v.operation))}</span> <span class="variant-num">#${esc(String(v.num))}</span><span class="text-muted conflict-card-meta"> · ${esc(t(v.operation))} · ${t('lines {a}–{b}', { a: esc(String(v.line_start || '?')), b: esc(String(v.line_end || '?')) })}</span></span>`;
                 uc.append(kbd(v, roots));
                 uc.addEventListener('dragstart', e => { dragId = v.id; uc.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
                 uc.addEventListener('dragend', () => { dragId = null; uc.classList.remove('dragging'); listEl.querySelectorAll('.conflict-card.drop-target').forEach(x => x.classList.remove('drop-target')); });
@@ -515,12 +517,12 @@ async function viewFinalVoting(docId) {
 
     const wrap = el('div', { class: 'page-container' });
     const hdr = el('div', { class: 'page-header' });
-    hdr.innerHTML = `<h1 class="page-title">Final voting — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
+    hdr.innerHTML = `<h1 class="page-title">${t('Final voting')} — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
     const toolbar = el('div', { class: 'flex gap-1' });
-    const csvBtn  = el('button', { class: 'btn btn-ghost btn-sm' }, 'Export CSV');
-    const prntBtn = el('button', { class: 'btn btn-ghost btn-sm' }, 'Print HTML');
-    const rtBtn   = el('a', { href: `#/documents/${esc(String(docId))}/resolved-text`, class: 'btn btn-ghost btn-sm' }, 'Resolved text');
-    const backBtn = el('a', { href: `#/documents/${esc(String(docId))}/review`, class: 'btn btn-ghost btn-sm' }, '← Back to review');
+    const csvBtn  = el('button', { class: 'btn btn-ghost btn-sm' }, t('Export CSV'));
+    const prntBtn = el('button', { class: 'btn btn-ghost btn-sm' }, t('Print HTML'));
+    const rtBtn   = el('a', { href: `#/documents/${esc(String(docId))}/resolved-text`, class: 'btn btn-ghost btn-sm' }, t('Resolved text'));
+    const backBtn = el('a', { href: `#/documents/${esc(String(docId))}/review`, class: 'btn btn-ghost btn-sm' }, t('← Back to review'));
     csvBtn.addEventListener('click', () => _downloadCSV(doc, _buildOrderedBlocks(Object.values(varMap), varMap), fullText));
     prntBtn.addEventListener('click', () => _openPrintHTML(doc, _buildOrderedBlocks(Object.values(varMap), varMap), fullText));
     toolbar.append(csvBtn, prntBtn, rtBtn, backBtn);
@@ -539,7 +541,7 @@ async function viewFinalVoting(docId) {
     function updateProgress() {
         const allItems = blocks.flatMap(b => b.items);
         const done = allItems.filter(i => tallied(varMap[i.v.id]) || skipped(i)).length;
-        progressEl.textContent = `${done} of ${allItems.length} proposals recorded`;
+        progressEl.textContent = t('{done} of {total} proposals recorded', { done, total: allItems.length });
         progressEl.className = `fv-progress${done === allItems.length ? ' fv-progress-done' : ''}`;
         updateBlockers();
     }
@@ -552,12 +554,12 @@ async function viewFinalVoting(docId) {
         const problems = [];
         for (let i = 0; i < winners.length; i++) for (let j = i + 1; j < winners.length; j++) {
             const a = winners[i], b = winners[j];
-            if (a.char_start < consumedEnd(b) && b.char_start < consumedEnd(a)) problems.push(`#${a.num} and #${b.num} overlap and both pass — mark one NOT VOTING in the review view`);
+            if (a.char_start < consumedEnd(b) && b.char_start < consumedEnd(a)) problems.push(t('#{a} and #{b} overlap and both pass — mark one NOT VOTING in the review view', { a: a.num, b: b.num }));
         }
         const missing = items.filter(i => !skipped(i) && !tallied(varMap[i.v.id])).map(i => `#${varMap[i.v.id].num}`);
-        if (missing.length) problems.push(`no tally yet for ${missing.join(', ')}`);
+        if (missing.length) problems.push(t('no tally yet for {list}', { list: missing.join(', ') }));
         blockersEl.style.display = problems.length ? '' : 'none';
-        blockersEl.innerHTML = problems.length ? `<strong>Cannot be resolved yet:</strong> ${problems.map(esc).join(' · ')}` : '';
+        blockersEl.innerHTML = problems.length ? `<strong>${t('Cannot be resolved yet:')}</strong> ${problems.map(esc).join(' · ')}` : '';
     }
 
     function updateChildrenState(parentId) {
@@ -578,7 +580,7 @@ async function viewFinalVoting(docId) {
             badge = document.createElement('span');
             parentCard.querySelector('.fv-card-header').append(badge);
         }
-        badge.textContent = passed ? '✓ Passed' : '✗ Failed';
+        badge.textContent = passed ? t('✓ Passed') : t('✗ Failed');
         badge.className = `fv-result-badge ${passed ? 'fv-result-passed' : 'fv-result-failed'}`;
     }
 
@@ -587,45 +589,45 @@ async function viewFinalVoting(docId) {
         const cardAttrs = { class: `fv-card${isChild ? ' fv-card-child' : ''}`, 'data-id': String(v.id) };
         if (isChild) cardAttrs['data-parent-id'] = String(v.parent_variant_id || '');
         const card = el('div', cardAttrs);
-        const statusHtml = `<span class="fv-status-badge fv-status-${v.status}">${esc(v.status)}</span>`;
+        const statusHtml = `<span class="fv-status-badge fv-status-${v.status}">${esc(t(v.status.replace('_', ' ')))}</span>`;
         const orderBadge = !isChild && blockType === 'group' ? `<span class="fv-order-badge">${esc(String(orderIdx || ''))}</span>` : '';
-        const childNote  = isChild ? `<span class="fv-child-note">↳ child of #${esc(String(parentNum))} — voted only if parent fails</span>` : '';
-        const skipNote   = isChild ? `<span class="fv-skip-note" style="display:none">Not voting on — parent passed</span>` : '';
+        const childNote  = isChild ? `<span class="fv-child-note">${t('↳ child of #{n} — voted only if parent fails', { n: esc(String(parentNum)) })}</span>` : '';
+        const skipNote   = isChild ? `<span class="fv-skip-note" style="display:none">${t('Not voting on — parent passed')}</span>` : '';
         card.innerHTML = `
 <div class="fv-card-header">
   ${orderBadge}<strong class="fv-card-num">#${esc(String(v.num))}</strong>
-  <span class="fv-card-title">${esc(v.title || v.operation)}</span>
+  <span class="fv-card-title">${esc(v.title || t(v.operation))}</span>
   ${statusHtml}
-  <span class="fv-card-meta text-muted">${esc(v.operation)} · lines ${esc(String(v.line_start || '?'))}–${esc(String(v.line_end || '?'))}</span>
+  <span class="fv-card-meta text-muted">${esc(t(v.operation))} · ${t('lines {a}–{b}', { a: esc(String(v.line_start || '?')), b: esc(String(v.line_end || '?')) })}</span>
   ${childNote}${skipNote}
 </div>
 <div class="fv-card-texts">
-  <div class="fv-label">${v.operation === 'insert' ? 'Inserted at' : 'Original'}</div><div class="fv-text">${v.operation === 'insert' ? `<em class="text-muted">character ${esc(String(v.char_start))} — nothing removed</em>` : (esc(orig) || '<em class="text-muted">— empty —</em>')}</div>
-  <div class="fv-label">Proposed</div><div class="fv-text">${esc(v.new_text) || '<em class="text-muted">— deletion —</em>'}</div>
+  <div class="fv-label">${v.operation === 'insert' ? t('Inserted at') : t('Original')}</div><div class="fv-text">${v.operation === 'insert' ? `<em class="text-muted">${t('character {n} — nothing removed', { n: esc(String(v.char_start)) })}</em>` : (esc(orig) || `<em class="text-muted">${t('— empty —')}</em>`)}</div>
+  <div class="fv-label">${t('Proposed')}</div><div class="fv-text">${esc(v.new_text) || `<em class="text-muted">${t('— deletion —')}</em>`}</div>
 </div>
 <div class="fv-inputs">
-  <label>Yes <input class="fv-num-input" type="number" min="0" name="yes" value="${esc(String(v.final_yes ?? ''))}"></label>
-  <label>No <input class="fv-num-input" type="number" min="0" name="no" value="${esc(String(v.final_no ?? ''))}"></label>
-  <label>Abstain <input class="fv-num-input" type="number" min="0" name="abstain" value="${esc(String(v.final_abstain ?? ''))}"></label>
-  <button class="btn btn-sm btn-primary fv-save-btn">Save</button>
-  <span class="fv-saved-indicator" style="display:none">✓ Saved</span>
+  <label>${t('Yes')} <input class="fv-num-input" type="number" min="0" name="yes" value="${esc(String(v.final_yes ?? ''))}"></label>
+  <label>${t('No')} <input class="fv-num-input" type="number" min="0" name="no" value="${esc(String(v.final_no ?? ''))}"></label>
+  <label>${t('Abstain')} <input class="fv-num-input" type="number" min="0" name="abstain" value="${esc(String(v.final_abstain ?? ''))}"></label>
+  <button class="btn btn-sm btn-primary fv-save-btn">${t('Save')}</button>
+  <span class="fv-saved-indicator" style="display:none">${t('✓ Saved')}</span>
 </div>
-<div class="fv-threshold"><label class="text-muted" style="font-size:.85rem">Threshold <select class="fv-threshold-sel"><option value="">Doc default (${esc(THRESHOLD_LABELS[docDefaultThreshold] || 'Simple')})</option><option value="simple">Simple</option><option value="absolute">Absolute</option><option value="two_thirds">⅔ majority</option><option value="three_quarters">¾ majority</option></select></label></div>
+<div class="fv-threshold"><label class="text-muted" style="font-size:.85rem">${t('Threshold')} <select class="fv-threshold-sel"><option value="">${t('Doc default ({label})', { label: esc(t(THRESHOLD_LABELS[docDefaultThreshold] || 'Simple')) })}</option><option value="simple">${t('Simple')}</option><option value="absolute">${t('Absolute')}</option><option value="two_thirds">${t('⅔ majority')}</option><option value="three_quarters">${t('¾ majority')}</option></select></label></div>
 <div class="fv-majority"></div>
-<div class="fv-audit"><button class="fv-audit-btn">View audit trail</button><div class="fv-audit-list" style="display:none"></div></div>`;
+<div class="fv-audit"><button class="fv-audit-btn">${t('View audit trail')}</button><div class="fv-audit-list" style="display:none"></div></div>`;
         const saveBtn  = card.querySelector('.fv-save-btn');
         const savedInd = card.querySelector('.fv-saved-indicator');
         const majEl    = card.querySelector('.fv-majority');
         const auditBtn = card.querySelector('.fv-audit-btn');
         const auditList = card.querySelector('.fv-audit-list');
         auditBtn.addEventListener('click', async () => {
-            if (auditList.style.display !== 'none') { auditList.style.display = 'none'; auditBtn.textContent = 'View audit trail'; return; }
+            if (auditList.style.display !== 'none') { auditList.style.display = 'none'; auditBtn.textContent = t('View audit trail'); return; }
             try {
                 const d = await api('GET', `/variants/${v.id}/final-vote-log`);
                 auditList.innerHTML = d.logs.length ? d.logs.map(l =>
-                    `<div class="fv-audit-entry"><span class="fv-audit-time">${new Date(l.recorded_at).toLocaleString()}</span> <span>${esc(l.user_name)}</span>: yes=${l.final_yes??'–'} no=${l.final_no??'–'} abstain=${l.final_abstain??'–'}</div>`
-                ).join('') : '<div class="fv-audit-entry text-muted">No entries yet.</div>';
-                auditList.style.display = ''; auditBtn.textContent = 'Hide audit trail';
+                    `<div class="fv-audit-entry"><span class="fv-audit-time">${new Date(l.recorded_at).toLocaleString(state.lang === 'no' ? 'nb-NO' : 'en-GB')}</span> <span>${esc(l.user_name)}</span>: ${t('yes={y} no={n} abstain={a}', { y: l.final_yes ?? '–', n: l.final_no ?? '–', a: l.final_abstain ?? '–' })}</div>`
+                ).join('') : `<div class="fv-audit-entry text-muted">${t('No entries yet.')}</div>`;
+                auditList.style.display = ''; auditBtn.textContent = t('Hide audit trail');
             } catch {}
         });
 
@@ -651,9 +653,9 @@ async function viewFinalVoting(docId) {
             if (denominator === 0) { majEl.textContent = ''; majEl.className = 'fv-majority'; return; }
             const pct = Math.round(yes / denominator * 100);
             const passed = passesThreshold(yes, no, abstain, threshold);
-            const lbl = (THRESHOLD_LABELS[threshold] || 'Simple').toLowerCase();
+            const lbl = t(THRESHOLD_LABELS[threshold] || 'Simple').toLowerCase();
             const cls = passed ? 'fv-majority-pass' : (isSimple && yes === no ? 'fv-majority-split' : 'fv-majority-fail');
-            majEl.textContent = `${pct}% yes — needs ${lbl}`;
+            majEl.textContent = t('{pct}% yes — needs {lbl}', { pct, lbl });
             majEl.className = `fv-majority ${cls}`;
         }
         updateMajority();
@@ -671,7 +673,7 @@ async function viewFinalVoting(docId) {
                 Object.assign(varMap[v.id], d.variant);
                 saveBtn.style.display = 'none';
                 savedInd.style.display = '';
-                savedInd.textContent = '✓ Saved at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                savedInd.textContent = t('✓ Saved at {time}', { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
                 updateMajority();
                 if (!isChild) updateChildrenState(v.id);
                 updateProgress();
@@ -687,7 +689,7 @@ async function viewFinalVoting(docId) {
         if (block.type === 'group') {
             const allLines = block.items.flatMap(i => [i.v.line_start, i.v.line_end]).filter(Boolean);
             const sec = el('div', { class: 'fv-group' });
-            sec.innerHTML = `<div class="fv-group-header">Conflict group ${esc(String(block.groupNum))} <span class="text-muted">· Lines ${Math.min(...allLines)}–${Math.max(...allLines)}</span></div>`;
+            sec.innerHTML = `<div class="fv-group-header">${t('Conflict group {n}', { n: esc(String(block.groupNum)) })} <span class="text-muted">· ${t('Lines {a}–{b}', { a: Math.min(...allLines), b: Math.max(...allLines) })}</span></div>`;
             for (const { v, isChild, parentNum, orderIdx } of block.items)
                 sec.append(renderProposalCard(v, isChild, parentNum, 'group', block.groupNum, orderIdx));
             list.append(sec);
@@ -700,14 +702,14 @@ async function viewFinalVoting(docId) {
     // Overall document vote section
     const docVote = el('div', { class: 'fv-docvote' });
     docVote.innerHTML = `
-<h2 class="fv-docvote-title">Overall document vote</h2>
-<p class="text-muted" style="margin:.25rem 0 1rem">Record the total vote on the document as a whole.</p>
+<h2 class="fv-docvote-title">${t('Overall document vote')}</h2>
+<p class="text-muted" style="margin:.25rem 0 1rem">${t('Record the total vote on the document as a whole.')}</p>
 <div class="fv-inputs">
-  <label>Yes <input class="fv-num-input" type="number" min="0" id="dv-yes" value="${esc(String(doc.doc_vote_yes ?? ''))}"></label>
-  <label>No <input class="fv-num-input" type="number" min="0" id="dv-no" value="${esc(String(doc.doc_vote_no ?? ''))}"></label>
-  <label>Abstain <input class="fv-num-input" type="number" min="0" id="dv-abstain" value="${esc(String(doc.doc_vote_abstain ?? ''))}"></label>
-  <button class="btn btn-sm btn-primary" id="dv-save">Save</button>
-  <span id="dv-saved" style="display:none">✓ Saved</span>
+  <label>${t('Yes')} <input class="fv-num-input" type="number" min="0" id="dv-yes" value="${esc(String(doc.doc_vote_yes ?? ''))}"></label>
+  <label>${t('No')} <input class="fv-num-input" type="number" min="0" id="dv-no" value="${esc(String(doc.doc_vote_no ?? ''))}"></label>
+  <label>${t('Abstain')} <input class="fv-num-input" type="number" min="0" id="dv-abstain" value="${esc(String(doc.doc_vote_abstain ?? ''))}"></label>
+  <button class="btn btn-sm btn-primary" id="dv-save">${t('Save')}</button>
+  <span id="dv-saved" style="display:none">${t('✓ Saved')}</span>
 </div>`;
 
     wrap.append(list, docVote);
@@ -764,9 +766,9 @@ async function viewDocumentReview(docId) {
     let sortMode = 'line', hideZero = false, curPage = 1;
     const wrap = el('div', { class: 'review-layout' });
     const textPanel = el('div', { class: 'review-text-panel' });
-    textPanel.innerHTML = `<div class="doc-text-header"><div><h2>${esc(doc.title)}</h2>${statusBadge(doc.status)}</div><a href="#/documents/${esc(String(docId))}" class="btn btn-ghost btn-sm">← Document</a></div><div class="doc-text-body" id="rdoc-lines"></div><div class="pagination" id="rdoc-pagination"></div>`;
+    textPanel.innerHTML = `<div class="doc-text-header"><div><h2>${esc(doc.title)}</h2>${statusBadge(doc.status)}</div><a href="#/documents/${esc(String(docId))}" class="btn btn-ghost btn-sm">${t('← Document')}</a></div><div class="doc-text-body" id="rdoc-lines"></div><div class="pagination" id="rdoc-pagination"></div>`;
     const propPanel = el('div', { class: 'review-proposals-panel' });
-    propPanel.innerHTML = `<div class="review-toolbar"><strong>Proposals</strong><div class="flex gap-1">${!isFinalVoting ? `<a href="#/documents/${esc(String(docId))}/conflicts" class="btn btn-warning btn-sm">Resolve conflicts</a>` : `<span class="review-final-badge">Final voting</span><a href="#/documents/${esc(String(docId))}/final-vote" class="btn btn-success btn-sm">Voting walkthrough</a>`}<button id="rsort-line" class="btn btn-primary btn-sm">Line</button><button id="rsort-num" class="btn btn-ghost btn-sm">#</button><button id="rsort-votes" class="btn btn-ghost btn-sm">Votes</button><button id="rsort-conflicts" class="btn btn-ghost btn-sm">Conflicts</button><label style="font-size:.8125rem;display:flex;align-items:center;gap:.3rem"><input type="checkbox" id="rfilter-zero"> Hide 0-vote</label></div></div><div id="review-list"></div>`;
+    propPanel.innerHTML = `<div class="review-toolbar"><strong>${t('Proposals')}</strong><div class="flex gap-1">${!isFinalVoting ? `<a href="#/documents/${esc(String(docId))}/conflicts" class="btn btn-warning btn-sm">${t('Resolve conflicts')}</a>` : `<span class="review-final-badge">${t('Final voting')}</span><a href="#/documents/${esc(String(docId))}/final-vote" class="btn btn-success btn-sm">${t('Voting walkthrough')}</a>`}<button id="rsort-line" class="btn btn-primary btn-sm">${t('Line')}</button><button id="rsort-num" class="btn btn-ghost btn-sm">#</button><button id="rsort-votes" class="btn btn-ghost btn-sm">${t('Votes')}</button><button id="rsort-conflicts" class="btn btn-ghost btn-sm">${t('Conflicts')}</button><label style="font-size:.8125rem;display:flex;align-items:center;gap:.3rem"><input type="checkbox" id="rfilter-zero"> ${t('Hide 0-vote')}</label></div></div><div id="review-list"></div>`;
     wrap.append(textPanel, propPanel);
     setMain(wrap);
 
@@ -788,7 +790,7 @@ async function viewDocumentReview(docId) {
         else if (sortMode === 'conflicts') sorted.sort((a, b) => (overlapCount[b.id] || 0) - (overlapCount[a.id] || 0));
         else sorted.sort((a, b) => a.char_start - b.char_start || a.id - b.id);
         list.innerHTML = '';
-        if (!sorted.length) { list.innerHTML = '<div class="text-muted" style="padding:1.5rem">No proposals match filter.</div>'; return; }
+        if (!sorted.length) { list.innerHTML = `<div class="text-muted" style="padding:1.5rem">${t('No proposals match filter.')}</div>`; return; }
         for (const v of sorted) {
             const oc = overlapCount[v.id] || 0;
             const suggestConflict = oc > 0 && v.status === 'pending';
@@ -798,7 +800,7 @@ async function viewDocumentReview(docId) {
             const tallyHtml = isFinalVoting && hasTally
                 ? `<div class="review-final-tally">✓ ${v.final_yes ?? 0} &nbsp;✗ ${v.final_no ?? 0} &nbsp;◯ ${v.final_abstain ?? 0}</div>`
                 : '';
-            card.innerHTML = `<div class="review-card-header"><span class="variant-num">#${esc(String(v.num))}</span><span class="review-card-title">${esc(v.title || v.operation)}</span>${oc ? `<span class="review-overlap-badge">⊕${oc}</span>` : ''}</div><div class="text-muted review-card-meta">Lines ${esc(String(v.line_start || '?'))}–${esc(String(v.line_end || '?'))} · ${esc(v.operation)} · ▲${v.votes_for} ▼${v.votes_against}</div>${tallyHtml}<div class="review-actions"><button class="review-btn review-btn-voting${isVoting ? ' review-btn-active' : ''}" data-action="pending">VOTING</button><button class="review-btn review-btn-conflict${v.status === 'conflict' || suggestConflict ? ' review-btn-active' : ''}" data-action="conflict">CONFLICT</button><button class="review-btn review-btn-danger${v.status === 'rejected' ? ' review-btn-active' : ''}" data-action="rejected">NOT VOTING</button><button class="review-btn review-btn-danger${v.status === 'not_applicable' ? ' review-btn-active' : ''}" data-action="not_applicable">Not applicable</button><button class="review-btn review-btn-danger${v.status === 'withdrawn' ? ' review-btn-active' : ''}" data-action="withdrawn">Withdrawn</button></div><div class="review-threshold text-muted" style="font-size:.8rem;margin-top:.4rem">Threshold <select class="review-thresh-sel"><option value="">Doc default (${esc(THRESHOLD_LABELS[docDefaultThreshold] || 'Simple')})</option><option value="simple">Simple</option><option value="absolute">Absolute</option><option value="two_thirds">⅔</option><option value="three_quarters">¾</option></select></div>`;
+            card.innerHTML = `<div class="review-card-header"><span class="variant-num">#${esc(String(v.num))}</span><span class="review-card-title">${esc(v.title || t(v.operation))}</span>${oc ? `<span class="review-overlap-badge">⊕${oc}</span>` : ''}</div><div class="text-muted review-card-meta">${t('Lines {a}–{b}', { a: esc(String(v.line_start || '?')), b: esc(String(v.line_end || '?')) })} · ${esc(t(v.operation))} · ▲${v.votes_for} ▼${v.votes_against}</div>${tallyHtml}<div class="review-actions"><button class="review-btn review-btn-voting${isVoting ? ' review-btn-active' : ''}" data-action="pending">${t('VOTING')}</button><button class="review-btn review-btn-conflict${v.status === 'conflict' || suggestConflict ? ' review-btn-active' : ''}" data-action="conflict">${t('CONFLICT')}</button><button class="review-btn review-btn-danger${v.status === 'rejected' ? ' review-btn-active' : ''}" data-action="rejected">${t('NOT VOTING')}</button><button class="review-btn review-btn-danger${v.status === 'not_applicable' ? ' review-btn-active' : ''}" data-action="not_applicable">${t('Not applicable')}</button><button class="review-btn review-btn-danger${v.status === 'withdrawn' ? ' review-btn-active' : ''}" data-action="withdrawn">${t('Withdrawn')}</button></div><div class="review-threshold text-muted" style="font-size:.8rem;margin-top:.4rem">${t('Threshold')} <select class="review-thresh-sel"><option value="">${t('Doc default ({label})', { label: esc(t(THRESHOLD_LABELS[docDefaultThreshold] || 'Simple')) })}</option><option value="simple">${t('Simple')}</option><option value="absolute">${t('Absolute')}</option><option value="two_thirds">⅔</option><option value="three_quarters">¾</option></select></div>`;
             const threshSel = card.querySelector('.review-thresh-sel');
             threshSel.value = v.majority_threshold || '';
             threshSel.addEventListener('change', async () => {
@@ -862,30 +864,30 @@ async function viewModeration(docId) {
     const wrap = el('div', { class: 'page-container' });
     wrap.innerHTML = `
         <div class="flex justify-between items-center mb-2">
-            <h1>Moderation — ${esc(doc.title)}</h1>
-            <a href="#/documents/${esc(String(docId))}" class="btn btn-ghost btn-sm">← Document</a>
+            <h1>${t('Moderation')} — ${esc(doc.title)}</h1>
+            <a href="#/documents/${esc(String(docId))}" class="btn btn-ghost btn-sm">${t('← Document')}</a>
         </div>
         <div class="card mb-2">
-            <h2 class="mb-1">Hidden proposals</h2>
+            <h2 class="mb-1">${t('Hidden proposals')}</h2>
             <div id="mod-variant-list">
             ${hv.length ? hv.map(v => `
                 <div class="mod-row" style="${rowStyle}">
-                    <div><a href="#/variants/${esc(String(v.id))}">${esc(v.title || v.operation)}</a>
-                        <span class="text-muted"> — proposed by ${esc(v.proposer_name)}</span></div>
-                    <button class="btn btn-ghost btn-sm mod-unhide-variant" data-id="${esc(v.id)}">Unhide</button>
-                </div>`).join('') : '<p class="text-muted">No hidden proposals.</p>'}
+                    <div><a href="#/variants/${esc(String(v.id))}">${esc(v.title || t(v.operation))}</a>
+                        <span class="text-muted"> — ${t('proposed by {name}', { name: esc(v.proposer_name) })}</span></div>
+                    <button class="btn btn-ghost btn-sm mod-unhide-variant" data-id="${esc(v.id)}">${t('Unhide')}</button>
+                </div>`).join('') : `<p class="text-muted">${t('No hidden proposals.')}</p>`}
             </div>
         </div>
         <div class="card">
-            <h2 class="mb-1">Hidden comments</h2>
+            <h2 class="mb-1">${t('Hidden comments')}</h2>
             <div id="mod-comment-list">
             ${hc.length ? hc.map(c => `
                 <div class="mod-row" style="${rowStyle}">
                     <div>${esc(c.text)}
-                        <span class="text-muted"> — by ${esc(c.author_name)}, hidden by ${esc(c.hidden_by_name || '?')} ·
-                        <a href="#/variants/${esc(String(c.variant_id))}">proposal</a></span></div>
-                    <button class="btn btn-ghost btn-sm mod-unhide-comment" data-id="${esc(c.id)}">Unhide</button>
-                </div>`).join('') : '<p class="text-muted">No moderator-hidden comments.</p>'}
+                        <span class="text-muted"> — ${t('by {author}, hidden by {mod}', { author: esc(c.author_name), mod: esc(c.hidden_by_name || '?') })} ·
+                        <a href="#/variants/${esc(String(c.variant_id))}">${t('proposal')}</a></span></div>
+                    <button class="btn btn-ghost btn-sm mod-unhide-comment" data-id="${esc(c.id)}">${t('Unhide')}</button>
+                </div>`).join('') : `<p class="text-muted">${t('No moderator-hidden comments.')}</p>`}
             </div>
         </div>
     `;
@@ -908,23 +910,23 @@ async function viewModeration(docId) {
 async function viewFeedback() {
     if (!state.user) { location.hash = '#/login'; return; }
     if (state.user.role !== 'superadmin') {
-        setMain(`<div class="page-container"><div class="alert alert-error">Superadmin access required.</div></div>`);
+        setMain(`<div class="page-container"><div class="alert alert-error">${t('Superadmin access required.')}</div></div>`);
         return;
     }
     const { suggestions } = await api('GET', '/suggestions');
     const wrap = el('div', { class: 'page-container' });
     wrap.innerHTML = `
         <div class="flex items-center gap-1 mb-2" style="justify-content:space-between;flex-wrap:wrap">
-            <h1 style="margin:0">Feedback</h1>
-            <button id="feedback-download" class="btn btn-ghost btn-sm" ${suggestions.length ? '' : 'disabled'}>Download markdown</button>
+            <h1 style="margin:0">${t('Feedback')}</h1>
+            <button id="feedback-download" class="btn btn-ghost btn-sm" ${suggestions.length ? '' : 'disabled'}>${t('Download markdown')}</button>
         </div>
         ${suggestions.length ? suggestions.map(s => `
             <div class="card suggestion-card mb-1">
                 <strong>${esc(s.title)}</strong>
-                <div class="text-muted" style="font-size:.8rem">${esc(s.user_name || s.user_email)}${s.user_org ? ` · ${esc(s.user_org)}` : ''} · ${esc(new Date(s.created_at).toLocaleString())}${s.page ? ` · <code>${esc(s.page)}</code>` : ''}</div>
+                <div class="text-muted" style="font-size:.8rem">${esc(s.user_name || s.user_email)}${s.user_org ? ` · ${esc(s.user_org)}` : ''} · ${esc(new Date(s.created_at).toLocaleString(state.lang === 'no' ? 'nb-NO' : 'en-GB'))}${s.page ? ` · <code>${esc(s.page)}</code>` : ''}</div>
                 <p style="white-space:pre-wrap;margin:.5rem 0 0">${esc(s.text)}</p>
             </div>`).join('')
-        : '<div class="empty-state"><h3>No suggestions yet</h3><p>Signed-in users send them from the floating button in the lower right corner.</p></div>'}
+        : `<div class="empty-state"><h3>${t('No suggestions yet')}</h3><p>${t('Signed-in users send them from the floating button in the lower right corner.')}</p></div>`}
     `;
     setMain(wrap);
     const dl = document.getElementById('feedback-download');
@@ -939,7 +941,7 @@ async function viewFeedback() {
 async function viewUserAdmin() {
     if (!state.user) { location.hash = '#/login'; return; }
     if (state.user.role !== 'superadmin') {
-        setMain(`<div class="page-container"><div class="alert alert-error">Superadmin access required.</div></div>`);
+        setMain(`<div class="page-container"><div class="alert alert-error">${t('Superadmin access required.')}</div></div>`);
         return;
     }
     const data = await api('GET', '/users');
@@ -948,21 +950,21 @@ async function viewUserAdmin() {
     const rowStyle = 'display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--color-border)';
     const wrap = el('div', { class: 'page-container' });
     wrap.innerHTML = `
-        <h1 class="mb-2">Users</h1>
+        <h1 class="mb-2">${t('Users')}</h1>
         <div class="card">
-            <p class="text-muted mb-2">Role: <strong>user</strong> takes part in documents they are invited to; <strong>creator</strong> may also create documents; <strong>superadmin</strong> administers the site. Protected users are hidden from all user searches (e.g. access invites).</p>
+            <p class="text-muted mb-2">${t('Role: <strong>user</strong> takes part in documents they are invited to; <strong>creator</strong> may also create documents; <strong>superadmin</strong> administers the site. Protected users are hidden from all user searches (e.g. access invites).')}</p>
             ${users.map(u => `
                 <div class="user-admin-row" style="${rowStyle}">
                     <div>
                         <strong>${esc(u.display_name || u.email)}</strong>
-                        <span class="text-muted"> — ${esc(u.email)}${u.is_protected ? ' · <em>protected</em>' : ''}${u.is_active ? '' : ' · <em>inactive</em>'}</span>
+                        <span class="text-muted"> — ${esc(u.email)}${u.is_protected ? ` · <em>${t('protected')}</em>` : ''}${u.is_active ? '' : ` · <em>${t('inactive')}</em>`}</span>
                     </div>
                     <div class="flex items-center gap-1">
                         ${u.id === state.user.id
-                            ? `<span class="text-muted">${esc(u.role)}</span>`
-                            : `<select class="invite-role-select role-select" data-id="${esc(u.id)}" title="Site role">${['user', 'creator', 'superadmin'].map(r => `<option value="${r}"${r === u.role ? ' selected' : ''}>${r}</option>`).join('')}</select>`}
+                            ? `<span class="text-muted">${esc(t(u.role))}</span>`
+                            : `<select class="invite-role-select role-select" data-id="${esc(u.id)}" title="${t('Site role')}">${['user', 'creator', 'superadmin'].map(r => `<option value="${r}"${r === u.role ? ' selected' : ''}>${t(r)}</option>`).join('')}</select>`}
                         <button class="btn btn-ghost btn-sm protect-toggle-btn" data-id="${esc(u.id)}" data-val="${u.is_protected ? 0 : 1}">
-                            ${u.is_protected ? 'Unprotect' : 'Protect'}
+                            ${u.is_protected ? t('Unprotect') : t('Protect')}
                         </button>
                     </div>
                 </div>`).join('')}
@@ -990,7 +992,7 @@ async function viewUserAdmin() {
 
 /* ===== Manage access modal (supervisor+ read; admin edits) ===== */
 function openAccessModal(docId) {
-    openModal(`<div class="loading-spinner">Loading…</div>`, 'Manage access');
+    openModal(`<div class="loading-spinner">${t('Loading…')}</div>`, t('Manage access'));
 
     api('GET', `/documents/${docId}/access`).then(data => {
         const rows = data.access || [];
@@ -1004,15 +1006,15 @@ function openAccessModal(docId) {
         const currentDefault = data.default_access || '';
         const mc = document.getElementById('modal-content');
         mc.innerHTML = `
-            <div class="modal-title" id="modal-title">Manage access</div>
+            <div class="modal-title" id="modal-title">${t('Manage access')}</div>
             ${canEditSettings ? `
-            <p class="mb-1" style="font-weight:600">Default access</p>
+            <p class="mb-1" style="font-weight:600">${t('Default access')}</p>
             <div class="flex items-center gap-1 mb-1">
                 <select id="default-access-select" class="invite-role-select">
-                    <option value="">None — invite only</option>
-                    ${defaultAccessLevels.map(l => `<option value="${l}"${l === currentDefault ? ' selected' : ''}>${l}</option>`).join('')}
+                    <option value="">${t('None — invite only')}</option>
+                    ${defaultAccessLevels.map(l => `<option value="${l}"${l === currentDefault ? ' selected' : ''}>${t(l)}</option>`).join('')}
                 </select>
-                <span class="text-muted" style="font-size:0.8rem">Role for any signed-in user who opens the document's link</span>
+                <span class="text-muted" style="font-size:0.8rem">${t("Role for any signed-in user who opens the document's link")}</span>
             </div>
             <p id="default-access-status" style="font-size:0.75rem;min-height:1rem;margin-bottom:0.5rem"></p>
             <hr style="margin:0.75rem 0;border:none;border-top:1px solid var(--color-border)">` : ''}
@@ -1020,35 +1022,35 @@ function openAccessModal(docId) {
                 <div class="flex items-center justify-between gap-1 mb-1 access-row${r.blocked ? ' access-row-blocked' : ''}" data-user="${esc(r.user_id)}">
                     <span>${esc(r.email)}</span>
                     ${isAdmin
-                        ? `<select class="invite-role-select access-level-sel" data-user="${esc(r.user_id)}" title="Change access level">${ACCESS_LEVELS.map(l => `<option value="${l}"${l === r.access_level ? ' selected' : ''}>${l}</option>`).join('')}</select>
-                           <span class="row-actions"><button class="btn btn-ghost btn-sm" data-block="${esc(r.user_id)}" data-blocked="${r.blocked ? 1 : 0}">${r.blocked ? 'Unblock' : 'Block'}</button><button class="btn btn-ghost btn-sm" data-remove="${esc(r.user_id)}">Remove</button></span>`
-                        : `<span class="text-muted">${esc(r.access_level)}${r.blocked ? ' (blocked)' : ''}</span>`}
-                </div>`).join('') || '<p class="text-muted">No explicit access records.</p>'}
+                        ? `<select class="invite-role-select access-level-sel" data-user="${esc(r.user_id)}" title="${t('Change access level')}">${ACCESS_LEVELS.map(l => `<option value="${l}"${l === r.access_level ? ' selected' : ''}>${t(l)}</option>`).join('')}</select>
+                           <span class="row-actions"><button class="btn btn-ghost btn-sm" data-block="${esc(r.user_id)}" data-blocked="${r.blocked ? 1 : 0}">${r.blocked ? t('Unblock') : t('Block')}</button><button class="btn btn-ghost btn-sm" data-remove="${esc(r.user_id)}">${t('Remove')}</button></span>`
+                        : `<span class="text-muted">${esc(t(r.access_level))}${r.blocked ? ` ${t('(blocked)')}` : ''}</span>`}
+                </div>`).join('') || `<p class="text-muted">${t('No explicit access records.')}</p>`}
             </div>
             <hr style="margin:1rem 0;border:none;border-top:1px solid var(--color-border)">
-            <p class="mb-1" style="font-weight:600">Invite user</p>
+            <p class="mb-1" style="font-weight:600">${t('Invite user')}</p>
             <div class="flex gap-1 mb-1" style="position:relative">
                 <div style="flex:1;position:relative">
-                    <input type="text" id="invite-search" placeholder="Search by name, email or organisation…" autocomplete="off">
+                    <input type="text" id="invite-search" placeholder="${t('Search by name, email or organisation…')}" autocomplete="off">
                     <ul id="invite-results" class="user-search-dropdown" style="display:none"></ul>
                 </div>
-                <button class="btn btn-ghost btn-sm" id="invite-search-btn" title="Search">🔍</button>
+                <button class="btn btn-ghost btn-sm" id="invite-search-btn" title="${t('Search')}">🔍</button>
                 <select id="invite-level" class="invite-role-select">
-                    ${allowedLevels.map(l => `<option value="${l}"${l === defaultLevel ? ' selected' : ''}>${l}</option>`).join('')}
+                    ${allowedLevels.map(l => `<option value="${l}"${l === defaultLevel ? ' selected' : ''}>${t(l)}</option>`).join('')}
                 </select>
             </div>
             <p id="invite-err" class="error-msg" style="display:none"></p>
-            <button id="invite-submit" class="btn btn-primary btn-sm">Invite</button>
+            <button id="invite-submit" class="btn btn-primary btn-sm">${t('Invite')}</button>
         `;
 
         const defaultAccessSelect = document.getElementById('default-access-select');
         if (defaultAccessSelect) defaultAccessSelect.addEventListener('change', async e => {
             const statusEl = document.getElementById('default-access-status');
             const val = e.target.value;
-            statusEl.textContent = 'Saving…'; statusEl.style.color = '';
+            statusEl.textContent = t('Saving…'); statusEl.style.color = '';
             try {
                 await api('PATCH', `/documents/${docId}`, { settings: { default_access: val || null } });
-                statusEl.textContent = val ? `Default set to "${val}"` : 'Set to invite only';
+                statusEl.textContent = val ? t('Default set to "{level}"', { level: t(val) }) : t('Set to invite only');
                 statusEl.style.color = 'var(--color-success, #16a34a)';
             } catch (err) {
                 statusEl.textContent = err.message; statusEl.style.color = 'var(--color-error, #dc2626)';
@@ -1094,7 +1096,7 @@ function openAccessModal(docId) {
             errEl.style.display = 'none';
             const email = (selectedEmail || searchInput.value).trim();
             const level = document.getElementById('invite-level').value;
-            if (!email || !email.includes('@')) { errEl.textContent = 'Select a user from results or enter a valid email address'; errEl.style.display = ''; return; }
+            if (!email || !email.includes('@')) { errEl.textContent = t('Select a user from results or enter a valid email address'); errEl.style.display = ''; return; }
             try {
                 await api('POST', `/documents/${docId}/access`, { email, access_level: level });
                 openAccessModal(docId);
@@ -1121,15 +1123,15 @@ function openAccessModal(docId) {
                 const actions = removeBtn.closest('.row-actions');
                 const userId = removeBtn.dataset.remove;
                 actions.innerHTML =
-                    `<button class="btn btn-danger btn-sm" data-confirm-remove="${esc(userId)}">OK</button>` +
-                    `<button class="btn btn-ghost btn-sm" data-cancel-remove="${esc(userId)}">Cancel</button>`;
+                    `<button class="btn btn-danger btn-sm" data-confirm-remove="${esc(userId)}">${t('OK')}</button>` +
+                    `<button class="btn btn-ghost btn-sm" data-cancel-remove="${esc(userId)}">${t('Cancel')}</button>`;
                 return;
             }
             const cancelBtn = e.target.closest('button[data-cancel-remove]');
             if (cancelBtn) {
                 const actions = cancelBtn.closest('.row-actions');
                 const blocked = cancelBtn.closest('.access-row').classList.contains('access-row-blocked');
-                actions.innerHTML = `<button class="btn btn-ghost btn-sm" data-block="${esc(cancelBtn.dataset.cancelRemove)}" data-blocked="${blocked ? 1 : 0}">${blocked ? 'Unblock' : 'Block'}</button><button class="btn btn-ghost btn-sm" data-remove="${esc(cancelBtn.dataset.cancelRemove)}">Remove</button>`;
+                actions.innerHTML = `<button class="btn btn-ghost btn-sm" data-block="${esc(cancelBtn.dataset.cancelRemove)}" data-blocked="${blocked ? 1 : 0}">${blocked ? t('Unblock') : t('Block')}</button><button class="btn btn-ghost btn-sm" data-remove="${esc(cancelBtn.dataset.cancelRemove)}">${t('Remove')}</button>`;
                 return;
             }
             const confirmBtn = e.target.closest('button[data-confirm-remove]');
@@ -1142,7 +1144,7 @@ function openAccessModal(docId) {
         });
     }).catch(err => {
         const mc = document.getElementById('modal-content');
-        if (mc) mc.innerHTML = `<div class="modal-title" id="modal-title">Manage access</div><div class="alert alert-error">${esc(err.message)}</div>`;
+        if (mc) mc.innerHTML = `<div class="modal-title" id="modal-title">${t('Manage access')}</div><div class="alert alert-error">${esc(err.message)}</div>`;
     });
 }
 
@@ -1150,25 +1152,25 @@ function openAccessModal(docId) {
 
 function openCreateDocModal(prefill = {}) {
     openModal(`
-        <div class="form-group"><label>Title</label><input type="text" id="new-doc-title" placeholder="Document title"></div>
-        <div class="form-group"><label>Description <small class="text-muted">(optional)</small></label><input type="text" id="new-doc-desc" placeholder="Brief description"></div>
+        <div class="form-group"><label>${t('Title')}</label><input type="text" id="new-doc-title" placeholder="${t('Document title')}"></div>
+        <div class="form-group"><label>${t('Description')} <small class="text-muted">${t('(optional)')}</small></label><input type="text" id="new-doc-desc" placeholder="${t('Brief description')}"></div>
         <div class="form-group">
-            <label>Document text</label>
+            <label>${t('Document text')}</label>
             <div id="new-doc-dropzone" class="dropzone">
-                Drop a .txt or .md file here, or <label for="new-doc-file" class="link-style">browse</label>
+                ${t('Drop a .txt or .md file here, or {browse}', { browse: `<label for="new-doc-file" class="link-style">${t('browse')}</label>` })}
                 <input type="file" id="new-doc-file" accept=".txt,.md" style="display:none">
             </div>
-            <textarea id="new-doc-text" placeholder="…or paste your document text here" style="min-height:200px"></textarea>
+            <textarea id="new-doc-text" placeholder="${t('…or paste your document text here')}" style="min-height:200px"></textarea>
             <div id="new-doc-format-notice" class="format-notice" style="display:none">
-                <span id="new-doc-format-label">Numbered lines detected</span>
-                <label><input type="checkbox" id="new-doc-strip" checked> Strip leading line numbers</label>
-                <label id="new-doc-keep-label" style="display:none"><input type="checkbox" id="new-doc-keep-unnumbered"> Keep unnumbered lines (shifts line numbers)</label>
+                <span id="new-doc-format-label">${t('Numbered lines detected')}</span>
+                <label><input type="checkbox" id="new-doc-strip" checked> ${t('Strip leading line numbers')}</label>
+                <label id="new-doc-keep-label" style="display:none"><input type="checkbox" id="new-doc-keep-unnumbered"> ${t('Keep unnumbered lines (shifts line numbers)')}</label>
             </div>
         </div>
         <div class="form-group">
-            <label>Lines per page</label>
+            <label>${t('Lines per page')}</label>
             <select id="new-doc-lpp">
-                <option value="auto">Auto (page breaks in file)</option>
+                <option value="auto">${t('Auto (page breaks in file)')}</option>
                 <option value="27">27</option>
                 <option value="30" selected>30</option>
                 <option value="35">35</option>
@@ -1179,19 +1181,19 @@ function openCreateDocModal(prefill = {}) {
         </div>
         ${prefill.copyFrom ? `
         <div class="form-group copy-options-row">
-            <label class="copy-options-label">Copy from source</label>
+            <label class="copy-options-label">${t('Copy from source')}</label>
             <div class="copy-options">
-                <label><input type="checkbox" id="copy-proposals"> Copy proposals</label>
-                <label id="copy-votes-label" style="opacity:.45"><input type="checkbox" id="copy-votes" disabled> Copy votes</label>
-                <label id="copy-comments-label" style="opacity:.45"><input type="checkbox" id="copy-comments" disabled> Copy comments</label>
+                <label><input type="checkbox" id="copy-proposals"> ${t('Copy proposals')}</label>
+                <label id="copy-votes-label" style="opacity:.45"><input type="checkbox" id="copy-votes" disabled> ${t('Copy votes')}</label>
+                <label id="copy-comments-label" style="opacity:.45"><input type="checkbox" id="copy-comments" disabled> ${t('Copy comments')}</label>
             </div>
         </div>` : ''}
         <p id="create-doc-err" class="error-msg" style="display:none"></p>
         <div class="form-actions">
-            <button id="create-doc-submit" class="btn btn-primary">Create document</button>
-            <button class="btn btn-ghost modal-cancel">Cancel</button>
+            <button id="create-doc-submit" class="btn btn-primary">${t('Create document')}</button>
+            <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
         </div>
-    `, 'New Document');
+    `, t('New Document'));
 
     const textarea = document.getElementById('new-doc-text');
     const dropzone = document.getElementById('new-doc-dropzone');
@@ -1246,7 +1248,7 @@ function openCreateDocModal(prefill = {}) {
             sel.value = n;
         } else {
             const opt = document.createElement('option');
-            opt.value = n; opt.textContent = `${n} (detected)`; opt.dataset.detected = '1'; opt.selected = true;
+            opt.value = n; opt.textContent = t('{n} (detected)', { n }); opt.dataset.detected = '1'; opt.selected = true;
             const before = Array.from(sel.options).find(o => parseInt(o.value) > n);
             if (before) sel.insertBefore(opt, before); else sel.appendChild(opt);
         }
@@ -1265,14 +1267,16 @@ function openCreateDocModal(prefill = {}) {
         if (pagedLpp !== null) {
             detectedFormat = 'paged';
             const st = pagedStats(text);
-            formatLabel.textContent = `Page breaks detected — ${st.pages} pages, ${st.numbered} numbered lines` + (st.unnumbered ? `, ${st.unnumbered} unnumbered lines skipped` : '');
+            formatLabel.textContent = st.unnumbered
+                ? t('Page breaks detected — {pages} pages, {numbered} numbered lines, {n} unnumbered lines skipped', { pages: st.pages, numbered: st.numbered, n: st.unnumbered })
+                : t('Page breaks detected — {pages} pages, {numbered} numbered lines', { pages: st.pages, numbered: st.numbered });
             stripCb.parentElement.style.display = 'none';
             keepLabel.style.display = st.unnumbered ? '' : 'none';
             formatNotice.style.display = '';
             setLpp('auto');
         } else if (isNumbered(text)) {
             detectedFormat = 'numbered';
-            formatLabel.textContent = 'Numbered lines detected';
+            formatLabel.textContent = t('Numbered lines detected');
             stripCb.parentElement.style.display = '';
             formatNotice.style.display = '';
             clearLpp();
@@ -1285,7 +1289,7 @@ function openCreateDocModal(prefill = {}) {
 
     function loadFile(file) {
         if (!/\.(txt|md)$/i.test(file.name)) {
-            errEl.textContent = 'Only .txt and .md files are supported';
+            errEl.textContent = t('Only .txt and .md files are supported');
             errEl.style.display = '';
             return;
         }
@@ -1332,8 +1336,8 @@ function openCreateDocModal(prefill = {}) {
         const auto = lppValue === 'auto';
         const linesPerPage = auto ? 'auto' : parseInt(lppValue);
 
-        if (!title) { errEl.textContent = 'Title required'; errEl.style.display = ''; return; }
-        if (!text.trim()) { errEl.textContent = 'Text content required'; errEl.style.display = ''; return; }
+        if (!title) { errEl.textContent = t('Title required'); errEl.style.display = ''; return; }
+        if (!text.trim()) { errEl.textContent = t('Text content required'); errEl.style.display = ''; return; }
 
         if (auto) {
             // the server reads the page markers and line numbers itself
@@ -1347,17 +1351,19 @@ function openCreateDocModal(prefill = {}) {
         }
 
         const btn = document.getElementById('create-doc-submit');
-        btn.disabled = true; btn.textContent = 'Creating…';
+        btn.disabled = true; btn.textContent = t('Creating…');
         try {
             const data = await api('POST', '/documents', { title, text, description, settings: { lines_per_page: linesPerPage }, keep_unnumbered: auto && keepCb.checked });
             const newDocId = data.document.id;
-            if (data.import && data.import.renumbered) alert(`${data.import.renumbered} line${data.import.renumbered === 1 ? '' : 's'} got a different number than in the source (the source numbering is not continuous from 1).`);
+            if (data.import && data.import.renumbered) alert(data.import.renumbered === 1
+                ? t('{n} line got a different number than in the source (the source numbering is not continuous from 1).', { n: data.import.renumbered })
+                : t('{n} lines got a different number than in the source (the source numbering is not continuous from 1).', { n: data.import.renumbered }));
             if (prefill.copyFrom) {
                 const copy_variants = document.getElementById('copy-proposals').checked;
                 const copy_votes    = document.getElementById('copy-votes').checked;
                 const copy_comments = document.getElementById('copy-comments').checked;
                 if (copy_variants || copy_votes || copy_comments) {
-                    btn.textContent = 'Copying data…';
+                    btn.textContent = t('Copying data…');
                     await api('POST', `/documents/${prefill.copyFrom}/copy-data`, {
                         target_doc_id: newDocId, copy_variants, copy_votes, copy_comments,
                     });
@@ -1367,7 +1373,7 @@ function openCreateDocModal(prefill = {}) {
             location.hash = `#/documents/${newDocId}`;
         } catch (err) {
             errEl.textContent = err.message; errEl.style.display = '';
-            btn.disabled = false; btn.textContent = 'Create document';
+            btn.disabled = false; btn.textContent = t('Create document');
         }
     });
 }
@@ -1377,37 +1383,37 @@ function openDocSettingsModal(doc) {
     try { settings = typeof doc.settings === 'object' ? doc.settings : JSON.parse(doc.settings || '{}'); } catch {}
 
     openModal(`
-        <div class="form-group"><label>Title</label><input type="text" id="s-title" value="${esc(doc.title)}"></div>
-        <div class="form-group"><label>Description</label><input type="text" id="s-desc" value="${esc(doc.description || '')}"></div>
+        <div class="form-group"><label>${t('Title')}</label><input type="text" id="s-title" value="${esc(doc.title)}"></div>
+        <div class="form-group"><label>${t('Description')}</label><input type="text" id="s-desc" value="${esc(doc.description || '')}"></div>
         <div class="form-group">
-            <label><input type="checkbox" id="s-anon" ${settings.allow_anonymous_view ? 'checked' : ''}> Allow anonymous viewing</label>
+            <label><input type="checkbox" id="s-anon" ${settings.allow_anonymous_view ? 'checked' : ''}> ${t('Allow anonymous viewing')}</label>
         </div>
         <div class="form-group">
-            <label><input type="checkbox" id="s-skip-empty" ${settings.skip_empty_pages === false ? '' : 'checked'}> Open on the first page with text (skip empty cover or picture pages)</label>
+            <label><input type="checkbox" id="s-skip-empty" ${settings.skip_empty_pages === false ? '' : 'checked'}> ${t('Open on the first page with text (skip empty cover or picture pages)')}</label>
         </div>
         <div class="form-group">
-            <label>Majority required for proposals
+            <label>${t('Majority required for proposals')}
                 <select id="s-threshold">
-                    <option value="">Simple majority (default)</option>
-                    <option value="simple">Simple majority</option>
-                    <option value="absolute">Absolute majority</option>
-                    <option value="two_thirds">⅔ majority</option>
-                    <option value="three_quarters">¾ majority</option>
+                    <option value="">${t('Simple majority (default)')}</option>
+                    <option value="simple">${t('Simple majority')}</option>
+                    <option value="absolute">${t('Absolute majority')}</option>
+                    <option value="two_thirds">${t('⅔ majority')}</option>
+                    <option value="three_quarters">${t('¾ majority')}</option>
                 </select>
             </label>
         </div>
         <p id="settings-err" class="error-msg" style="display:none"></p>
         <div class="form-actions">
-            <button id="save-settings" class="btn btn-primary">Save</button>
-            <button class="btn btn-ghost modal-cancel">Cancel</button>
-            ${state.user && doc.owner_id === state.user.id ? '<span class="row-actions" style="margin-left:auto"><button id="delete-doc-btn" class="btn btn-danger btn-sm">Delete document</button></span>' : ''}
+            <button id="save-settings" class="btn btn-primary">${t('Save')}</button>
+            <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
+            ${state.user && doc.owner_id === state.user.id ? `<span class="row-actions" style="margin-left:auto"><button id="delete-doc-btn" class="btn btn-danger btn-sm">${t('Delete document')}</button></span>` : ''}
         </div>
-    `, 'Document settings');
+    `, t('Document settings'));
 
     const deleteBtn = document.getElementById('delete-doc-btn');
     if (deleteBtn) deleteBtn.addEventListener('click', () => {
         const actions = deleteBtn.closest('.row-actions');
-        actions.innerHTML = '<span class="text-muted" style="font-size:.8rem">Delete this document and all its proposals?</span> <button id="delete-doc-ok" class="btn btn-danger btn-sm">OK</button> <button class="btn btn-ghost btn-sm modal-cancel">Cancel</button>';
+        actions.innerHTML = `<span class="text-muted" style="font-size:.8rem">${t('Delete this document and all its proposals?')}</span> <button id="delete-doc-ok" class="btn btn-danger btn-sm">${t('OK')}</button> <button class="btn btn-ghost btn-sm modal-cancel">${t('Cancel')}</button>`;
         document.getElementById('delete-doc-ok').addEventListener('click', async () => {
             try { await api('DELETE', `/documents/${doc.id}`); closeModal(); location.hash = '#/documents'; }
             catch (err) { const errEl = document.getElementById('settings-err'); errEl.textContent = err.message; errEl.style.display = ''; }
@@ -1435,20 +1441,20 @@ function openDocSettingsModal(doc) {
 async function openEditTextModal(doc, autoPaged) {
     let text = '';
     try { ({ text } = await api('GET', `/documents/${doc.id}/text${autoPaged ? '?format=paged' : ''}`)); }
-    catch (err) { openModal(`<p class="error-msg">${esc(err.message)}</p>`, 'Edit text'); return; }
+    catch (err) { openModal(`<p class="error-msg">${esc(err.message)}</p>`, t('Edit text')); return; }
     const hint = autoPaged
-        ? 'Pages come from the <code>*Page N*</code> markers and line numbers from the numbered lines, which are renumbered 1, 2, 3… in order. Move text between lines until the numbers match the source.'
-        : `Every line of the text becomes one numbered line, ${esc(String(doc.total_pages))} page(s) today. Split or join lines until the numbers match the source.`;
+        ? t('Pages come from the <code>*Page N*</code> markers and line numbers from the numbered lines, which are renumbered 1, 2, 3… in order. Move text between lines until the numbers match the source.')
+        : t('Every line of the text becomes one numbered line, {n} page(s) today. Split or join lines until the numbers match the source.', { n: esc(String(doc.total_pages)) });
     openModal(`
-        <p class="text-muted" style="font-size:.85rem">${hint} Only a draft without proposals can be edited.</p>
+        <p class="text-muted" style="font-size:.85rem">${hint} ${t('Only a draft without proposals can be edited.')}</p>
         <div class="form-group"><textarea id="edit-doc-text" style="min-height:320px;font-family:var(--font-mono)">${esc(text)}</textarea></div>
-        ${autoPaged ? '<div class="form-group"><label><input type="checkbox" id="edit-doc-keep"> Keep unnumbered lines</label></div>' : ''}
+        ${autoPaged ? `<div class="form-group"><label><input type="checkbox" id="edit-doc-keep"> ${t('Keep unnumbered lines')}</label></div>` : ''}
         <p id="edit-text-err" class="error-msg" style="display:none"></p>
         <div class="form-actions">
-            <button id="save-doc-text" class="btn btn-primary">Save text</button>
-            <button class="btn btn-ghost modal-cancel">Cancel</button>
+            <button id="save-doc-text" class="btn btn-primary">${t('Save text')}</button>
+            <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
         </div>
-    `, 'Edit text');
+    `, t('Edit text'));
 
     document.getElementById('save-doc-text').addEventListener('click', async () => {
         const errEl = document.getElementById('edit-text-err');
@@ -1460,7 +1466,7 @@ async function openEditTextModal(doc, autoPaged) {
             const data = await api('PUT', `/documents/${doc.id}/text`, { text: document.getElementById('edit-doc-text').value, keep_unnumbered: !!(keep && keep.checked) });
             closeModal();
             if (data.import && (data.import.skipped_unnumbered || data.import.renumbered)) {
-                alert(`Text saved: ${data.document.total_lines} lines on ${data.document.total_pages} page(s). Skipped ${data.import.skipped_unnumbered} unnumbered line(s), renumbered ${data.import.renumbered}.`);
+                alert(t('Text saved: {lines} lines on {pages} page(s). Skipped {skipped} unnumbered line(s), renumbered {renumbered}.', { lines: data.document.total_lines, pages: data.document.total_pages, skipped: data.import.skipped_unnumbered, renumbered: data.import.renumbered }));
             }
             runRoute();
         } catch (err) { errEl.textContent = err.message; errEl.style.display = ''; btn.disabled = false; }
@@ -1472,8 +1478,8 @@ function openStatusModal(doc) {
     const supervisorTransitions = { open: ['voting'], voting: [], final_voting: ['voting', 'resolved'] };
     const allowed = (hasLevel(doc, 'admin') ? transitions[doc.status] : supervisorTransitions[doc.status]) || [];
     if (!allowed.length && !(doc.voting_scheduled_at && doc.status === 'open')) {
-        const hint = doc.status === 'voting' ? ' Use Review → Resolve conflicts → Ready for final voting to move on.' : '';
-        openModal(`<p>No status change available here for <strong>${esc(doc.status)}</strong>.${esc(hint)}</p>`, 'Document status');
+        const hint = doc.status === 'voting' ? ' ' + t('Use Review → Resolve conflicts → Ready for final voting to move on.') : '';
+        openModal(`<p>${t('No status change available here for {status}.', { status: `<strong>${esc(t(doc.status.replace('_', ' ')))}</strong>` })}${esc(hint)}</p>`, t('Document status'));
         return;
     }
 
@@ -1481,45 +1487,45 @@ function openStatusModal(doc) {
     const hasSchedule = !!(doc.voting_scheduled_at && doc.status === 'open');
 
     const cancelBanner = hasSchedule
-        ? `<div class="voting-schedule-notice">⏱ Voting already scheduled — <button class="btn btn-ghost btn-sm" id="cancel-schedule-btn">Cancel schedule</button></div>`
+        ? `<div class="voting-schedule-notice">${t('⏱ Voting already scheduled — {cancel}', { cancel: `<button class="btn btn-ghost btn-sm" id="cancel-schedule-btn">${t('Cancel schedule')}</button>` })}</div>`
         : '';
 
     const otherBtns = allowed
         .filter(s => s !== 'voting' || doc.status !== 'open')
-        .map(s => `<button class="btn btn-ghost mb-1" style="width:100%" data-status="${esc(s)}">${esc(s)}</button>`)
+        .map(s => `<button class="btn btn-ghost mb-1" style="width:100%" data-status="${esc(s)}">${esc(t(s.replace('_', ' ')))}</button>`)
         .join('');
 
     const votingSection = allowed.includes('voting') && doc.status === 'open' ? `
-        <button class="btn btn-ghost mb-1" style="width:100%" id="voting-transition-btn">voting</button>
+        <button class="btn btn-ghost mb-1" style="width:100%" id="voting-transition-btn">${t('voting')}</button>
         <div id="voting-form" style="display:none;margin-top:0.25rem;padding:0.75rem;background:var(--color-bg-secondary);border:1px solid var(--color-border);border-radius:var(--radius);margin-bottom:0.5rem">
-            <label style="display:block;margin-bottom:0.5rem;font-size:0.875rem;font-weight:600">Minutes until voting opens <span class="text-muted">(0 = immediate)</span></label>
+            <label style="display:block;margin-bottom:0.5rem;font-size:0.875rem;font-weight:600">${t('Minutes until voting opens')} <span class="text-muted">${t('(0 = immediate)')}</span></label>
             <div class="flex gap-1 items-center">
                 <input type="number" id="countdown-input" min="0" max="10080" value="${esc(defaultMins)}" style="width:6rem">
-                <button id="schedule-voting-btn" class="btn btn-primary btn-sm">Schedule</button>
-                <button id="cancel-voting-form-btn" class="btn btn-ghost btn-sm">Cancel</button>
+                <button id="schedule-voting-btn" class="btn btn-primary btn-sm">${t('Schedule')}</button>
+                <button id="cancel-voting-form-btn" class="btn btn-ghost btn-sm">${t('Cancel')}</button>
             </div>
         </div>` : '';
 
     const talliesChoice = doc.status === 'voting' && allowed.includes('open') ? `
         <fieldset id="tallies-choice" class="mb-2" style="border:1px solid var(--color-border);border-radius:var(--radius);padding:0.5rem 0.75rem;font-size:0.875rem">
-            <legend>Tallies recorded in final voting, when going back to <strong>open</strong></legend>
-            <label style="display:block"><input type="radio" name="tallies" value="clear" checked> Clear them — proposals can be edited again</label>
-            <label style="display:block"><input type="radio" name="tallies" value="keep"> Keep them — tallied proposals are locked against editing</label>
+            <legend>${t('Tallies recorded in final voting, when going back to {open}', { open: `<strong>${t('open')}</strong>` })}</legend>
+            <label style="display:block"><input type="radio" name="tallies" value="clear" checked> ${t('Clear them — proposals can be edited again')}</label>
+            <label style="display:block"><input type="radio" name="tallies" value="keep"> ${t('Keep them — tallied proposals are locked against editing')}</label>
         </fieldset>` : '';
     const closeHint = allowed.includes('archived')
-        ? '<p class="text-muted mb-2" style="font-size:0.875rem"><strong>archived</strong> closes the document: the resolved text stays readable for everyone with access, proposals, discussion and votes become supervisor-only and no new comments are taken. To hide the document altogether, delete it.</p>'
-        : doc.status === 'archived' ? '<p class="text-muted mb-2" style="font-size:0.875rem">Going back to <strong>resolved</strong> reopens the proposals and discussion to every participant.</p>' : '';
+        ? `<p class="text-muted mb-2" style="font-size:0.875rem">${t('{archived} closes the document: the resolved text stays readable for everyone with access, proposals, discussion and votes become supervisor-only and no new comments are taken. To hide the document altogether, delete it.', { archived: `<strong>${t('archived')}</strong>` })}</p>`
+        : doc.status === 'archived' ? `<p class="text-muted mb-2" style="font-size:0.875rem">${t('Going back to {resolved} reopens the proposals and discussion to every participant.', { resolved: `<strong>${t('resolved')}</strong>` })}</p>` : '';
 
     openModal(`
         ${cancelBanner}
-        <p class="mb-2">Current status: ${statusBadge(doc.status)}</p>
-        <p class="mb-2">Transition to:</p>
+        <p class="mb-2">${t('Current status:')} ${statusBadge(doc.status)}</p>
+        <p class="mb-2">${t('Transition to:')}</p>
         ${votingSection}
         ${talliesChoice}
         ${otherBtns}
         ${closeHint}
         <p id="status-err" class="error-msg" style="display:none"></p>
-    `, 'Change status');
+    `, t('Change status'));
 
     const mc = document.getElementById('modal-content');
     const errEl = mc.querySelector('#status-err');

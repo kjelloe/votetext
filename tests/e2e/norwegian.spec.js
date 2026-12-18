@@ -76,3 +76,39 @@ test('the proposal page is in Norwegian and the header toggle switches back to E
     await expect(page.locator('#app-nav')).toContainText('Documents');
     expect(await page.evaluate(() => localStorage.getItem('vt_lang'))).toBe('en');
 });
+
+test('L.2: the document list, the document header and the comments are Norwegian', async ({ page }) => {
+    await page.goto('/#/documents');
+    await expect(page.locator('.page-title')).toHaveText('Dokumenter');
+    const card = page.locator('.doc-card', { hasText: 'Norsk dokument' });
+    await expect(card.locator('.doc-card-meta')).toContainText('linjer');
+    await expect(card.locator('.doc-card-meta')).toContainText('av Alice');
+    await card.click();
+    await expect(page.locator('#doc-settings-btn')).toHaveText('Innstillinger');
+    await expect(page.locator('#doc-export-btn')).toHaveText('Eksporter');
+    await expect(page.locator('.doc-sidebar')).toContainText('Om dokumentet');
+    await page.locator('.variant-card', { hasText: 'Bytt første ord' }).click();
+    await expect(page.locator('#comment-sort-bar')).toContainText('Eldste');
+    await expect(page.locator('#comment-text')).toHaveAttribute('placeholder', 'Skriv en kommentar…');
+    await expect(page.locator('#post-comment-btn')).toHaveText('Publiser kommentar');
+    await page.locator('#comment-text').fill('En norsk kommentar');
+    await page.locator('#post-comment-btn').click();
+    await expect(page.locator('.comment', { hasText: 'En norsk kommentar' })).toContainText('akkurat nå');
+    await page.goto('/#/activity');
+    await expect(page.locator('.page-title')).toHaveText('Aktivitet');
+    await expect(page.locator('.activity-list')).toContainText('kommenterte');
+});
+
+test.describe('signed out', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+    test('L.2: the login card is Norwegian and the header toggle works before signing in', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('vt_lang', 'no'));
+        await page.goto('/#/login');
+        await expect(page.locator('.login-card')).toContainText('Skriv inn e-postadressen din for å få en innloggingskode');
+        await expect(page.locator('.login-card button.btn-primary').first()).toHaveText('Send kode');
+        await expect(page.locator('#login-btn')).toHaveText('Logg inn');
+        await page.locator('#lang-toggle').click();
+        await expect(page.locator('.login-card button.btn-primary').first()).toHaveText('Send code');
+        await expect(page.locator('#login-btn')).toHaveText('Log in');
+    });
+});

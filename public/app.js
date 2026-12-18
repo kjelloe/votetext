@@ -37,7 +37,7 @@ function esc(str) {
 // are filled from vars as given — pass escaped values where the result goes into HTML, as with any template.
 function t(key, vars) {
     const dict = (typeof I18N !== 'undefined' && I18N[state.lang]) || {};
-    const s = dict[key] || key;
+    const s = dict[key] || (typeof I18N !== 'undefined' && I18N.en && I18N.en[key]) || key;
     return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
 
@@ -48,8 +48,9 @@ function timeAgo(isoDate) {
     if (mins < 1) return t('just now');
     if (mins < 60) return t('{n}m ago', { n: mins });
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return t('{n}h ago', { n: hrs });
-    return t('{n}d ago', { n: Math.floor(hrs / 24) });
+    if (hrs < 24) return hrs === 1 ? t('1h ago') : t('{n}h ago', { n: hrs });
+    const days = Math.floor(hrs / 24);
+    return days === 1 ? t('1d ago') : t('{n}d ago', { n: days });
 }
 
 function statusBadge(status) {
@@ -317,7 +318,7 @@ async function router() {
     for (const [pattern, handler] of routes) {
         const m = hash.match(pattern);
         if (m) {
-            setMain(el('div', { class: 'loading-spinner' }, 'Loading…'));
+            setMain(el('div', { class: 'loading-spinner' }, t('Loading…')));
             try { await handler(m); } catch (err) { setMain(`<div class="page-container"><div class="alert alert-error">${esc(err.message)}</div></div>`); }
             return;
         }
@@ -344,26 +345,26 @@ async function viewDocumentList() {
     const wrap = el('div', { class: 'page-container' });
     wrap.innerHTML = `
         <div class="page-header">
-            <h1 class="page-title">Documents</h1>
-            ${canCreate ? '<button id="create-doc-btn" class="btn btn-primary">+ New document</button>' : ''}
+            <h1 class="page-title">${t('Documents')}</h1>
+            ${canCreate ? `<button id="create-doc-btn" class="btn btn-primary">${t('+ New document')}</button>` : ''}
         </div>
-        ${canCreate ? '' : '<p id="creator-notice" class="text-muted mb-2">You can take part in documents you are invited to. Ask the site administrator for permission to create documents.</p>'}
+        ${canCreate ? '' : `<p id="creator-notice" class="text-muted mb-2">${t('You can take part in documents you are invited to. Ask the site administrator for permission to create documents.')}</p>`}
         <div id="doc-list"></div>
     `;
 
     const list = wrap.querySelector('#doc-list');
     if (docs.length === 0) {
         list.innerHTML = canCreate
-            ? `<div class="empty-state"><h3>No documents yet</h3><p>Create a document to get started.</p></div>`
-            : `<div class="empty-state"><h3>No documents yet</h3><p>Documents appear here once you are invited to one, or when an owner opens one to all members.</p></div>`;
+            ? `<div class="empty-state"><h3>${t('No documents yet')}</h3><p>${t('Create a document to get started.')}</p></div>`
+            : `<div class="empty-state"><h3>${t('No documents yet')}</h3><p>${t('Documents appear here once you are invited to one, or when an owner opens one to all members.')}</p></div>`;
     } else {
         list.innerHTML = `<div class="doc-grid">${docs.map(d => `
             <a href="#/documents/${esc(d.id)}" class="doc-card">
                 <div class="doc-card-title">${esc(d.title)}</div>
                 <div class="doc-card-meta">
                     <span>${statusBadge(d.status)}</span>
-                    <span>${esc(d.total_lines)} lines · ${esc(d.total_pages)} pages</span>
-                    <span>by ${esc(d.owner_name)}</span>
+                    <span>${t('{lines} lines · {pages} pages', { lines: esc(d.total_lines), pages: esc(d.total_pages) })}</span>
+                    <span>${t('by {name}', { name: esc(d.owner_name) })}</span>
                     <span>${timeAgo(d.updated_at)}</span>
                 </div>
             </a>`).join('')}
@@ -430,17 +431,17 @@ async function viewDocument(docId) {
                 <span>${statusBadge(doc.status)}</span>
             </div>
             <div class="flex gap-1 items-center">
-                ${(doc.status === 'voting' || doc.status === 'final_voting') && hasLevel(doc, 'supervisor') ? `<a href="#/documents/${esc(String(docId))}/review" class="btn btn-primary btn-sm">Review</a>` : ''}${(['resolved', 'archived'].includes(doc.status) && state.user) || (doc.status === 'final_voting' && hasLevel(doc, 'supervisor')) ? `<a href="#/documents/${esc(String(docId))}/resolved-text" class="btn btn-ghost btn-sm">Resolved text</a>` : ''}
-                ${hasLevel(doc, 'editor') ? `<button class="btn btn-ghost btn-sm" id="doc-settings-btn">Settings</button>` : ''}
-                ${hasLevel(doc, 'editor') && doc.status === 'draft' ? `<button class="btn btn-ghost btn-sm" id="doc-edit-text-btn">Edit text</button>` : ''}
-                ${doc.owner_id === (state.user && state.user.id) && canCreateDocuments() ? `<button class="btn btn-ghost btn-sm" id="doc-copy-btn">Copy</button>` : ''}
-                ${hasLevel(doc, 'supervisor') ? `<button class="btn btn-ghost btn-sm" id="doc-status-btn">Change status</button>` : ''}
+                ${(doc.status === 'voting' || doc.status === 'final_voting') && hasLevel(doc, 'supervisor') ? `<a href="#/documents/${esc(String(docId))}/review" class="btn btn-primary btn-sm">${t('Review')}</a>` : ''}${(['resolved', 'archived'].includes(doc.status) && state.user) || (doc.status === 'final_voting' && hasLevel(doc, 'supervisor')) ? `<a href="#/documents/${esc(String(docId))}/resolved-text" class="btn btn-ghost btn-sm">${t('Resolved text')}</a>` : ''}
+                ${hasLevel(doc, 'editor') ? `<button class="btn btn-ghost btn-sm" id="doc-settings-btn">${t('Settings')}</button>` : ''}
+                ${hasLevel(doc, 'editor') && doc.status === 'draft' ? `<button class="btn btn-ghost btn-sm" id="doc-edit-text-btn">${t('Edit text')}</button>` : ''}
+                ${doc.owner_id === (state.user && state.user.id) && canCreateDocuments() ? `<button class="btn btn-ghost btn-sm" id="doc-copy-btn">${t('Copy')}</button>` : ''}
+                ${hasLevel(doc, 'supervisor') ? `<button class="btn btn-ghost btn-sm" id="doc-status-btn">${t('Change status')}</button>` : ''}
                 <span class="menu-anchor">
-                    <button class="btn btn-ghost btn-sm" id="doc-export-btn" aria-haspopup="menu" aria-expanded="false">Export</button>
+                    <button class="btn btn-ghost btn-sm" id="doc-export-btn" aria-haspopup="menu" aria-expanded="false">${t('Export')}</button>
                     <div class="menu-overlay hidden" id="doc-export-menu" role="menu">
-                        <button class="menu-item" role="menuitem" data-export="all">All proposals (CSV)</button>
-                        ${state.user ? '<button class="menu-item" role="menuitem" data-export="mine">My proposals (CSV)</button>' : ''}
-                        ${hasLevel(doc, 'admin') ? '<button class="menu-item" role="menuitem" data-export="markdown">Text as markdown</button>' : ''}
+                        <button class="menu-item" role="menuitem" data-export="all">${t('All proposals (CSV)')}</button>
+                        ${state.user ? `<button class="menu-item" role="menuitem" data-export="mine">${t('My proposals (CSV)')}</button>` : ''}
+                        ${hasLevel(doc, 'admin') ? `<button class="menu-item" role="menuitem" data-export="markdown">${t('Text as markdown')}</button>` : ''}
                     </div>
                 </span>
             </div>
@@ -458,12 +459,12 @@ async function viewDocument(docId) {
     // Document meta
     const metaSection = el('div', { class: 'sidebar-section' });
     metaSection.innerHTML = `
-        <div class="sidebar-header">Document info</div>
+        <div class="sidebar-header">${t('Document info')}</div>
         <div class="sidebar-body">
-            <p class="text-muted mb-1">${esc(doc.description) || '<em>No description</em>'}</p>
-            <p class="text-muted">Owner: <span class="author-tip" title="${esc([doc.owner_name, doc.owner_organization].filter(Boolean).join(' · '))}">${esc(doc.owner_name)}</span></p>
-            <p class="text-muted">${doc.total_lines} lines · ${doc.total_pages} pages</p>
-            ${hasLevel(doc, 'supervisor') ? `<button class="btn btn-ghost btn-sm mt-2" id="access-btn">Manage access</button> <a href="#/documents/${esc(String(docId))}/moderation" class="btn btn-ghost btn-sm mt-2">Moderation</a>` : ''}
+            <p class="text-muted mb-1">${esc(doc.description) || `<em>${t('No description')}</em>`}</p>
+            <p class="text-muted">${t('Owner: {name}', { name: `<span class="author-tip" title="${esc([doc.owner_name, doc.owner_organization].filter(Boolean).join(' · '))}">${esc(doc.owner_name)}</span>` })}</p>
+            <p class="text-muted">${t('{lines} lines · {pages} pages', { lines: doc.total_lines, pages: doc.total_pages })}</p>
+            ${hasLevel(doc, 'supervisor') ? `<button class="btn btn-ghost btn-sm mt-2" id="access-btn">${t('Manage access')}</button> <a href="#/documents/${esc(String(docId))}/moderation" class="btn btn-ghost btn-sm mt-2">${t('Moderation')}</a>` : ''}
         </div>
     `;
 
@@ -549,7 +550,7 @@ async function viewDocument(docId) {
         const scheduledMs = new Date(doc.voting_scheduled_at).getTime();
         const canCancel = hasLevel(doc, 'supervisor');
         const banner = el('div', { class: 'voting-banner', id: 'voting-banner' });
-        banner.innerHTML = `<span id="voting-banner-countdown"></span>${canCancel ? '<button class="btn btn-ghost btn-sm" id="voting-banner-cancel">Cancel</button>' : ''}`;
+        banner.innerHTML = `<span id="voting-banner-countdown"></span>${canCancel ? `<button class="btn btn-ghost btn-sm" id="voting-banner-cancel">${t('Cancel')}</button>` : ''}`;
         textPanel.querySelector('.doc-text-header').insertAdjacentElement('afterend', banner);
 
         function tickBanner() {
@@ -559,7 +560,7 @@ async function viewDocument(docId) {
             if (remaining <= 0) {
                 // The server flips the status on its own clock — poll it instead of reloading in a loop
                 clearInterval(state.votingBannerInterval);
-                countdown.textContent = '⏱ Voting is opening…';
+                countdown.textContent = t('⏱ Voting is opening…');
                 state.votingBannerInterval = setInterval(async () => {
                     try { const d = await api('GET', `/documents/${docId}`); if (d.document.status !== 'open' || !d.document.voting_scheduled_at) location.reload(); } catch {}
                 }, 5000);
@@ -570,7 +571,7 @@ async function viewDocument(docId) {
             const hrs = Math.floor(totalMins / 60);
             const mins = totalMins % 60;
             const display = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}:${String(secs).padStart(2, '0')}`;
-            countdown.textContent = `⏱ Voting opens in ${display}`;
+            countdown.textContent = t('⏱ Voting opens in {time}', { time: display });
         }
         tickBanner();
         state.votingBannerInterval = setInterval(tickBanner, 1000);
@@ -704,12 +705,12 @@ async function viewDocument(docId) {
     // Copy button — opens New Document modal pre-filled with this document's text and title
     const copyBtn = textPanel.querySelector('#doc-copy-btn');
     if (copyBtn) copyBtn.addEventListener('click', async () => {
-        copyBtn.disabled = true; copyBtn.textContent = 'Loading…';
+        copyBtn.disabled = true; copyBtn.textContent = t('Loading…');
         try {
             const { text } = await api('GET', `/documents/${docId}/text${autoPaged ? '?format=paged' : ''}`);
-            openCreateDocModal({ title: `${doc.title} (copy)`, text, linesPerPage: parsedSettings.lines_per_page, copyFrom: doc.id });
+            openCreateDocModal({ title: t('{title} (copy)', { title: doc.title }), text, linesPerPage: parsedSettings.lines_per_page, copyFrom: doc.id });
         } finally {
-            copyBtn.disabled = false; copyBtn.textContent = 'Copy';
+            copyBtn.disabled = false; copyBtn.textContent = t('Copy');
         }
     });
 
@@ -804,7 +805,7 @@ async function viewDocument(docId) {
 
     // Phone: the proposal list as a sheet with the same filter and order controls
     bottomBar.querySelector('#bottom-proposals-btn').addEventListener('click', () => {
-        openModal('<div class="proposal-controls-holder"></div><div id="variants-list-sheet" class="sheet-list"></div>', 'Proposals');
+        openModal('<div class="proposal-controls-holder"></div><div id="variants-list-sheet" class="sheet-list"></div>', t('Proposals'));
         renderVariantList();
         document.getElementById('modal-content').addEventListener('click', e => {
             const card = e.target.closest('.variant-card[data-id]');
@@ -889,7 +890,7 @@ function proposalsCsvRows(doc, variants, text) {
 function renderLines(container, lines, variants) {
     container.innerHTML = '';
     if (!lines.length) {
-        container.appendChild(el('p', { class: 'text-muted empty-page-note' }, 'No numbered text on this page (a title or contents page in the source document).'));
+        container.appendChild(el('p', { class: 'text-muted empty-page-note' }, t('No numbered text on this page (a title or contents page in the source document).')));
         return;
     }
     for (const line of lines) {
@@ -924,11 +925,11 @@ function renderPagination(container, currentPage, totalPages, docId) {
     if (totalPages <= 1) { container.innerHTML = ''; return; }
     const jumpControl = totalPages > 10
         ? `<input id="page-jump-input" type="number" min="1" max="${totalPages}" value="${currentPage}" style="width:4rem;padding:.25rem .4rem;border:1px solid var(--color-border);border-radius:var(--radius);font-size:.875rem;text-align:center">
-           <button class="btn btn-ghost btn-sm" data-action="jump">Go</button>`
+           <button class="btn btn-ghost btn-sm" data-action="jump">${t('Go')}</button>`
         : '';
     container.innerHTML = `
         <button class="btn btn-ghost btn-sm" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>${t('← Prev')}</button>
-        <span class="pagination-info">Page ${currentPage} of ${totalPages}</span>
+        <span class="pagination-info">${t('Page {n} of {total}', { n: currentPage, total: totalPages })}</span>
         <button class="btn btn-ghost btn-sm" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>${t('Next →')}</button>
         ${jumpControl}
     `;
@@ -1019,7 +1020,7 @@ function openProposeModal(doc, selection, onCreated) {
             <select id="op-type">
                 <option value="replace">${t('Replace')}</option>
                 <option value="insert">${t('Insert')}</option>
-                <option value="delete">${t('Delete')}</option>
+                <option value="delete">${t('Delete (operation)')}</option>
             </select>
         </div>
         <div class="form-group" id="new-text-group">
@@ -1099,7 +1100,7 @@ async function viewVariant(variantId) {
     state.canModerate = !!(state.user && doc && ['supervisor', 'editor', 'admin'].includes(doc.my_access_level));
     state.canComment = hasLevel(doc, 'commenter');
     if (!state.user && !doc) {
-        setMain(`<div class="page-container"><div class="card"><h1>${esc(v.title||'Proposal')}</h1>${v.rationale?`<p style="border-left:3px solid var(--color-border);padding:.5rem .75rem;font-style:italic">${esc(v.rationale)}</p>`:''}<div class="diff-block">${renderDiff(v,null)}</div><p class="text-muted mt-2"><a href="#/login">Log in</a> to view the full document and other proposals.</p></div></div>`);
+        setMain(`<div class="page-container"><div class="card"><h1>${esc(v.title||t('Proposal'))}</h1>${v.rationale?`<p style="border-left:3px solid var(--color-border);padding:.5rem .75rem;font-style:italic">${esc(v.rationale)}</p>`:''}<div class="diff-block">${renderDiff(v,null)}</div><p class="text-muted mt-2">${t('<a href="#/login">Log in</a> to view the full document and other proposals.')}</p></div></div>`);
         return;
     }
     const rawVariants = allVariantsData.variants || [];
@@ -1151,12 +1152,12 @@ async function viewVariant(variantId) {
     const basedOn = (relData.relations || []).filter(r => r.relation_type === 'based_on' && r.from_variant_id === variantId);
     const forks = (relData.relations || []).filter(r => r.relation_type === 'based_on' && r.to_variant_id === variantId);
     const relationLine = [
-        ...basedOn.map(r => `based on <a href="#/variants/${esc(r.to_variant_id)}">${esc(numOf(r.to_variant_id))} ${esc(r.to_title || 'proposal')}</a>`),
-        ...forks.map(r => `forked as <a href="#/variants/${esc(r.from_variant_id)}">${esc(numOf(r.from_variant_id))} ${esc(r.from_title || 'proposal')}</a>`),
+        ...basedOn.map(r => t('based on {link}', { link: `<a href="#/variants/${esc(r.to_variant_id)}">${esc(numOf(r.to_variant_id))} ${esc(r.to_title || t('proposal'))}</a>` })),
+        ...forks.map(r => t('forked as {link}', { link: `<a href="#/variants/${esc(r.from_variant_id)}">${esc(numOf(r.from_variant_id))} ${esc(r.from_title || t('proposal'))}</a>` })),
     ].join(' · ');
 
-    const prevLabel = prevV ? `#${prevV.proposal_num} ${prevV.title || prevV.operation}` : '';
-    const nextLabel = nextV ? `#${nextV.proposal_num} ${nextV.title || nextV.operation}` : '';
+    const prevLabel = prevV ? `#${prevV.proposal_num} ${prevV.title || t(prevV.operation)}` : '';
+    const nextLabel = nextV ? `#${nextV.proposal_num} ${nextV.title || t(nextV.operation)}` : '';
 
     wrap.innerHTML = `
         <div class="variant-nav-row">
@@ -1216,25 +1217,25 @@ async function viewVariant(variantId) {
 
         <div class="card">
             <div class="sidebar-header" style="margin:-1.25rem -1.25rem 1rem;padding:.875rem 1.25rem;background:var(--color-bg-secondary);border-bottom:1px solid var(--color-border);border-radius:12px 12px 0 0">
-                Comments
+                ${t('Comments')}
             </div>
             <div class="comment-sort-bar" id="comment-sort-bar">
-                <button id="csort-chrono" class="btn btn-sm btn-primary" data-sort="chrono">Oldest</button>
-                <button id="csort-recent" class="btn btn-sm btn-ghost" data-sort="recent">Newest</button>
-                <button id="csort-replied" class="btn btn-sm btn-ghost" data-sort="replied">Most replied</button>
-                <button id="csort-author" class="btn btn-sm btn-ghost" data-sort="author">Author's</button>
+                <button id="csort-chrono" class="btn btn-sm btn-primary" data-sort="chrono">${t('Oldest')}</button>
+                <button id="csort-recent" class="btn btn-sm btn-ghost" data-sort="recent">${t('Newest')}</button>
+                <button id="csort-replied" class="btn btn-sm btn-ghost" data-sort="replied">${t('Most replied')}</button>
+                <button id="csort-author" class="btn btn-sm btn-ghost" data-sort="author">${t("Author's")}</button>
             </div>
             <div id="comment-thread">
                 ${renderCommentThread(commentData.comments || [], v.id, 'chrono', v.proposed_by)}
             </div>
             ${hasLevel(doc, 'commenter') ? `
                 <div class="mt-2" id="comment-form">
-                    <textarea id="comment-text" class="comment-form" placeholder="Add a comment…"></textarea>
+                    <textarea id="comment-text" class="comment-form" placeholder="${t('Add a comment…')}"></textarea>
                     <div class="flex gap-1 mt-1">
-                        <button id="post-comment-btn" class="btn btn-primary btn-sm">Post comment</button>
+                        <button id="post-comment-btn" class="btn btn-primary btn-sm">${t('Post comment')}</button>
                     </div>
                     <p id="comment-err" class="error-msg" style="display:none"></p>
-                </div>` : `<p class="text-muted mt-2">${state.user ? 'Commenter access is required to post.' : 'Log in to comment.'}</p>`}
+                </div>` : `<p class="text-muted mt-2">${state.user ? t('Commenter access is required to post.') : t('Log in to comment.')}</p>`}
         </div>
     `;
 
@@ -1243,7 +1244,7 @@ async function viewVariant(variantId) {
     // Moderation hide/unhide (supervisor+)
     const modHideBtn = document.getElementById('mod-hide-btn');
     if (modHideBtn) modHideBtn.addEventListener('click', async () => {
-        if (!confirm('Hide this proposal from all participants?')) return;
+        if (!confirm(t('Hide this proposal from all participants?'))) return;
         try { await api('POST', `/variants/${variantId}/hide`); runRoute(); } catch (err) { alert(err.message); }
     });
     const modUnhideBtn = document.getElementById('mod-unhide-btn');
@@ -1255,8 +1256,8 @@ async function viewVariant(variantId) {
     document.getElementById('share-variant-btn').addEventListener('click', () => {
         const shareUrl = location.origin + '/#/variants/' + variantId;
         const isProposer = state.user && v.proposed_by === state.user.id;
-        openModal(`<div class="form-group"><label>Share link</label><div class="flex gap-1"><input id="share-url" value="${esc(shareUrl)}" readonly style="flex:1"><button id="share-copy-btn" class="btn btn-primary btn-sm">Copy</button></div></div>${isProposer?`<label style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem"><input type="checkbox" id="share-anon-cb"${v.allow_anonymous_share?' checked':''}> Allow anyone to view this proposal without logging in</label>`:''}`, 'Share proposal');
-        document.getElementById('share-copy-btn').onclick = () => { navigator.clipboard.writeText(shareUrl).catch(()=>{}); showToast('Link copied!', null, 3); closeModal(); };
+        openModal(`<div class="form-group"><label>${t('Share link')}</label><div class="flex gap-1"><input id="share-url" value="${esc(shareUrl)}" readonly style="flex:1"><button id="share-copy-btn" class="btn btn-primary btn-sm">${t('Copy')}</button></div></div>${isProposer?`<label style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem"><input type="checkbox" id="share-anon-cb"${v.allow_anonymous_share?' checked':''}> ${t('Allow anyone to view this proposal without logging in')}</label>`:''}`, t('Share proposal'));
+        document.getElementById('share-copy-btn').onclick = () => { navigator.clipboard.writeText(shareUrl).catch(()=>{}); showToast(t('Link copied!'), null, 3); closeModal(); };
         if (isProposer) document.getElementById('share-anon-cb').addEventListener('change', async function() {
             try { await api('PATCH', `/variants/${variantId}/share`, { allow_anonymous_share: this.checked?1:0 }); v.allow_anonymous_share = this.checked?1:0; } catch {}
         });
@@ -1379,7 +1380,7 @@ async function viewVariant(variantId) {
             const text = document.getElementById('comment-text').value.trim();
             const errEl = document.getElementById('comment-err');
             errEl.style.display = 'none';
-            if (!text) { errEl.textContent = 'Comment required'; errEl.style.display = ''; return; }
+            if (!text) { errEl.textContent = t('Comment required'); errEl.style.display = ''; return; }
             postBtn.disabled = true;
             try {
                 await api('POST', `/variants/${variantId}/comments`, { text });
@@ -1392,11 +1393,11 @@ async function viewVariant(variantId) {
                     document.getElementById('comment-thread').innerHTML = renderCommentThread(cd.comments || [], variantId, state.commentSort, state.commentAuthorId);
                     wireCommentActions(variantId);
                 }
-                startCooldown(postBtn, 'Post comment', 5);
+                startCooldown(postBtn, t('Post comment'), 5);
             } catch (err) {
                 errEl.textContent = err.message; errEl.style.display = '';
                 if (err.status === 429 && err.data && err.data.retry_after) {
-                    startCooldown(postBtn, 'Post comment', err.data.retry_after);
+                    startCooldown(postBtn, t('Post comment'), err.data.retry_after);
                 } else {
                     postBtn.disabled = false;
                 }
@@ -1505,14 +1506,14 @@ function extractTextRange(lines, charStart, charEnd) {
 function renderDiff(v, originalText) {
     if (v.operation === 'insert') {
         return `<div class="diff-ins">${esc(v.new_text)}</div>
-                <div class="diff-context">Inserted at character position ${esc(v.char_start)}</div>`;
+                <div class="diff-context">${t('Inserted at character position {n}', { n: esc(v.char_start) })}</div>`;
     }
     if (v.operation === 'delete') {
-        return `<div class="diff-del">${esc(originalText || `[${v.char_end - v.char_start} chars at position ${v.char_start}]`)}</div>
-                <div class="diff-context">Text deleted (${esc(v.char_end - v.char_start)} characters)</div>`;
+        return `<div class="diff-del">${esc(originalText || t('[{n} chars at position {pos}]', { n: v.char_end - v.char_start, pos: v.char_start }))}</div>
+                <div class="diff-context">${t('Text deleted ({n} characters)', { n: esc(v.char_end - v.char_start) })}</div>`;
     }
     // replace
-    return `${originalText ? `<div class="diff-del">${esc(originalText)}</div>` : `<div class="diff-del">${esc(`[${v.char_end - v.char_start} chars at position ${v.char_start}]`)}</div>`}
+    return `${originalText ? `<div class="diff-del">${esc(originalText)}</div>` : `<div class="diff-del">${esc(t('[{n} chars at position {pos}]', { n: v.char_end - v.char_start, pos: v.char_start }))}</div>`}
             ${v.new_text ? `<div class="diff-ins">${esc(v.new_text)}</div>` : ''}`;
 }
 
@@ -1531,7 +1532,7 @@ function renderVoteSection(v, myVote, canVote = true, note = '') {
 }
 
 function renderCommentThread(comments, variantId, sortMode = 'chrono', authorId = null) {
-    if (!comments.length) return '<p class="text-muted">No comments yet.</p>';
+    if (!comments.length) return `<p class="text-muted">${t('No comments yet.')}</p>`;
     let top = [...comments];
     if (sortMode === 'author') {
         top = top.filter(c => c.user_id === authorId);
@@ -1540,7 +1541,7 @@ function renderCommentThread(comments, variantId, sortMode = 'chrono', authorId 
     } else if (sortMode === 'replied') {
         top.sort((a, b) => (b.replies || []).length - (a.replies || []).length);
     }
-    if (!top.length) return '<p class="text-muted">No comments match this filter.</p>';
+    if (!top.length) return `<p class="text-muted">${t('No comments match this filter.')}</p>`;
     const editWindowMs = ((state.config && state.config.comment_edit_window_minutes) || 30) * 60000;
     const inWindow = t => !!t && (Date.now() - new Date(t).getTime()) < editWindowMs;
 
@@ -1548,8 +1549,8 @@ function renderCommentThread(comments, variantId, sortMode = 'chrono', authorId 
         const cls = isReply ? 'reply' : 'comment';
         if (c.is_hidden) {
             return `<div class="${cls}" id="comment-${esc(c.id)}">
-                <div class="comment-text text-muted"><em>Comment hidden by moderator</em>${state.canModerate && c.author_name ? ` — ${esc(c.author_name)}: ${esc(c.text)}` : ''}</div>
-                ${state.canModerate ? `<div class="comment-actions"><button class="btn btn-ghost btn-sm unhide-comment-btn" data-id="${esc(c.id)}">Unhide</button></div>` : ''}
+                <div class="comment-text text-muted"><em>${t('Comment hidden by moderator')}</em>${state.canModerate && c.author_name ? ` — ${esc(c.author_name)}: ${esc(c.text)}` : ''}</div>
+                ${state.canModerate ? `<div class="comment-actions"><button class="btn btn-ghost btn-sm unhide-comment-btn" data-id="${esc(c.id)}">${t('Unhide')}</button></div>` : ''}
                 ${!isReply && c.replies && c.replies.length ? `<div class="comment-replies">${c.replies.map(r => renderOne(r, true, c.edited_at)).join('')}</div>` : ''}
             </div>`;
         }
@@ -1561,15 +1562,15 @@ function renderCommentThread(comments, variantId, sortMode = 'chrono', authorId 
         return `<div class="${cls}" id="comment-${esc(c.id)}">
             <div class="comment-header">
                 <span class="comment-author">${esc(c.author_name)}</span>
-                <span class="comment-time">${timeAgo(c.created_at)}${c.edited_at ? ` <span title="${esc(c.edited_at)}">· edited ${timeAgo(c.edited_at)}</span>` : ''}</span>
+                <span class="comment-time">${timeAgo(c.created_at)}${c.edited_at ? ` <span title="${esc(c.edited_at)}">· ${t('edited {when}', { when: timeAgo(c.edited_at) })}</span>` : ''}</span>
             </div>
             <div class="comment-text">${esc(c.text)}</div>
-            ${parentEditedLater ? `<div class="comment-time" style="font-style:italic">parent comment was edited</div>` : ''}
+            ${parentEditedLater ? `<div class="comment-time" style="font-style:italic">${t('parent comment was edited')}</div>` : ''}
             ${state.user && ((!isReply && state.canComment) || canDelete || canEdit || canHide) ? `<div class="comment-actions">
-                ${!isReply && state.canComment ? `<button class="btn btn-ghost btn-sm reply-btn" data-parent="${esc(c.id)}">Reply</button>` : ''}
-                ${canEdit ? `<button class="btn btn-ghost btn-sm edit-comment-btn" data-id="${esc(c.id)}">Edit</button>` : ''}
-                ${canDelete ? `<button class="btn btn-ghost btn-sm delete-comment-btn" data-id="${esc(c.id)}">Delete</button>` : ''}
-                ${canHide ? `<button class="btn btn-ghost btn-sm hide-comment-btn" data-id="${esc(c.id)}">Hide</button>` : ''}
+                ${!isReply && state.canComment ? `<button class="btn btn-ghost btn-sm reply-btn" data-parent="${esc(c.id)}">${t('Reply')}</button>` : ''}
+                ${canEdit ? `<button class="btn btn-ghost btn-sm edit-comment-btn" data-id="${esc(c.id)}">${t('Edit')}</button>` : ''}
+                ${canDelete ? `<button class="btn btn-ghost btn-sm delete-comment-btn" data-id="${esc(c.id)}">${t('Delete')}</button>` : ''}
+                ${canHide ? `<button class="btn btn-ghost btn-sm hide-comment-btn" data-id="${esc(c.id)}">${t('Hide')}</button>` : ''}
             </div>` : ''}
             ${!isReply && c.replies && c.replies.length ? `<div class="comment-replies">${c.replies.map(r => renderOne(r, true, c.edited_at)).join('')}</div>` : ''}
         </div>`;
@@ -1600,10 +1601,10 @@ function wireCommentActions(variantId) {
             if (existing) { existing.remove(); return; }
             const form = el('div', { id: `reply-form-${parentId}`, style: 'margin-top:.5rem' });
             form.innerHTML = `
-                <textarea style="width:100%;min-height:60px;border:1px solid var(--color-border);border-radius:var(--radius);padding:.5rem;font-family:var(--font-sans);font-size:.875rem" placeholder="Write a reply…"></textarea>
+                <textarea style="width:100%;min-height:60px;border:1px solid var(--color-border);border-radius:var(--radius);padding:.5rem;font-family:var(--font-sans);font-size:.875rem" placeholder="${t('Write a reply…')}"></textarea>
                 <div class="flex gap-1 mt-1">
-                    <button class="btn btn-primary btn-sm post-reply-btn" data-parent="${esc(parentId)}">Reply</button>
-                    <button class="btn btn-ghost btn-sm cancel-reply-btn">Cancel</button>
+                    <button class="btn btn-primary btn-sm post-reply-btn" data-parent="${esc(parentId)}">${t('Reply')}</button>
+                    <button class="btn btn-ghost btn-sm cancel-reply-btn">${t('Cancel')}</button>
                 </div>
                 <p class="reply-err error-msg" style="display:none"></p>
             `;
@@ -1622,7 +1623,7 @@ function wireCommentActions(variantId) {
             const textarea = postReply.closest('[id^="reply-form-"]').querySelector('textarea');
             const errEl = postReply.closest('[id^="reply-form-"]').querySelector('.reply-err');
             const text = textarea.value.trim();
-            if (!text) { errEl.textContent = 'Reply required'; errEl.style.display = ''; return; }
+            if (!text) { errEl.textContent = t('Reply required'); errEl.style.display = ''; return; }
             postReply.disabled = true;
             try {
                 await api('POST', `/variants/${variantId}/comments`, { text, parent_comment_id: parseInt(parentId) });
@@ -1633,7 +1634,7 @@ function wireCommentActions(variantId) {
 
         const deleteBtn = e.target.closest('.delete-comment-btn');
         if (deleteBtn) {
-            if (!confirm('Delete this comment?')) return;
+            if (!confirm(t('Delete this comment?'))) return;
             try {
                 await api('DELETE', `/comments/${deleteBtn.dataset.id}`);
                 const cd = await api('GET', `/variants/${variantId}/comments`);
@@ -1652,8 +1653,8 @@ function wireCommentActions(variantId) {
             form.innerHTML = `
                 <textarea style="width:100%;min-height:60px;border:1px solid var(--color-border);border-radius:var(--radius);padding:.5rem;font-family:var(--font-sans);font-size:.875rem"></textarea>
                 <div class="flex gap-1 mt-1">
-                    <button class="btn btn-primary btn-sm save-edit-comment-btn" data-id="${esc(id)}">Save</button>
-                    <button class="btn btn-ghost btn-sm cancel-edit-comment-btn" data-id="${esc(id)}">Cancel</button>
+                    <button class="btn btn-primary btn-sm save-edit-comment-btn" data-id="${esc(id)}">${t('Save')}</button>
+                    <button class="btn btn-ghost btn-sm cancel-edit-comment-btn" data-id="${esc(id)}">${t('Cancel')}</button>
                 </div>
                 <p class="edit-comment-err error-msg" style="display:none"></p>
             `;
@@ -1673,7 +1674,7 @@ function wireCommentActions(variantId) {
             const form = document.getElementById(`edit-form-${id}`);
             const text = form.querySelector('textarea').value.trim();
             const errEl = form.querySelector('.edit-comment-err');
-            if (!text) { errEl.textContent = 'Text required'; errEl.style.display = ''; return; }
+            if (!text) { errEl.textContent = t('Text required'); errEl.style.display = ''; return; }
             saveEdit.disabled = true;
             try {
                 await api('PATCH', `/comments/${id}`, { text });
@@ -1684,7 +1685,7 @@ function wireCommentActions(variantId) {
 
         const hideCBtn = e.target.closest('.hide-comment-btn');
         if (hideCBtn) {
-            if (!confirm('Hide this comment for all participants?')) return;
+            if (!confirm(t('Hide this comment for all participants?'))) return;
             try {
                 await api('POST', `/comments/${hideCBtn.dataset.id}/hide`);
                 const cd = await api('GET', `/variants/${variantId}/comments`);
@@ -1705,15 +1706,15 @@ function wireCommentActions(variantId) {
 
 function openEditVariantModal(v) {
     openModal(`
-        <div class="form-group"><label>Title</label><input type="text" id="edit-title" value="${esc(v.title)}"></div>
-        <div class="form-group"><label>Rationale</label><textarea id="edit-rationale"></textarea></div>
-        <div class="form-group"><label>New text</label><textarea id="edit-newtext"></textarea></div>
+        <div class="form-group"><label>${t('Title')}</label><input type="text" id="edit-title" value="${esc(v.title)}"></div>
+        <div class="form-group"><label>${t('Rationale')}</label><textarea id="edit-rationale"></textarea></div>
+        <div class="form-group"><label>${t('New text')}</label><textarea id="edit-newtext"></textarea></div>
         <p id="edit-err" class="error-msg" style="display:none"></p>
         <div class="form-actions">
-            <button id="save-edit-btn" class="btn btn-primary">Save</button>
-            <button class="btn btn-ghost modal-cancel">Cancel</button>
+            <button id="save-edit-btn" class="btn btn-primary">${t('Save')}</button>
+            <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
         </div>
-    `, 'Edit variant');
+    `, t('Edit variant'));
     document.getElementById('edit-rationale').value = v.rationale || '';
     document.getElementById('edit-newtext').value = v.new_text || '';
 
@@ -1748,24 +1749,24 @@ async function renderActivity(mineOnly) {
 
     wrap.innerHTML = `
         <div class="page-header">
-            <h1 class="page-title">Activity</h1>
+            <h1 class="page-title">${t('Activity')}</h1>
             <div class="flex gap-1">
-                <button id="act-all-btn" class="btn ${!mineOnly ? 'btn-primary' : 'btn-ghost'} btn-sm">All</button>
-                <button id="act-mine-btn" class="btn ${mineOnly ? 'btn-primary' : 'btn-ghost'} btn-sm">Mine</button>
+                <button id="act-all-btn" class="btn ${!mineOnly ? 'btn-primary' : 'btn-ghost'} btn-sm">${t('All')}</button>
+                <button id="act-mine-btn" class="btn ${mineOnly ? 'btn-primary' : 'btn-ghost'} btn-sm">${t('Mine')}</button>
             </div>
         </div>
-        ${activity.length === 0 ? '<div class="empty-state"><h3>No activity yet</h3><p>Start by creating or joining a document.</p></div>' :
+        ${activity.length === 0 ? `<div class="empty-state"><h3>${t('No activity yet')}</h3><p>${t('Start by creating or joining a document.')}</p></div>` :
             `<div class="activity-list">${activity.map(a => {
                 let meta = {}; try { meta = JSON.parse(a.metadata || '{}'); } catch {}
                 const extra = a.action === 'voting_scheduled' && meta.countdown_minutes != null
-                    ? ` · <span class="text-muted">${esc(meta.countdown_minutes)} min countdown</span>`
+                    ? ` · <span class="text-muted">${t('{n} min countdown', { n: esc(meta.countdown_minutes) })}</span>`
                     : '';
                 return `<div class="activity-item${a.action === 'voting_scheduled' ? ' activity-item-voting' : ''}">
                     <span class="activity-icon">${icons[a.action] || '•'}</span>
                     <div class="activity-body">
-                        <strong>${esc(a.user_name || 'Unknown')}</strong> ${esc(a.action.replace(/_/g, ' '))}
-                        ${a.document_title ? ` on <a href="#/documents/${esc(a.document_id)}">${esc(a.document_title)}</a>` : ''}
-                        ${a.variant_id ? ` · <a href="#/variants/${esc(a.variant_id)}">view variant</a>` : ''}
+                        <strong>${esc(a.user_name || t('Unknown'))}</strong> ${esc(t(a.action.replace(/_/g, ' ')))}
+                        ${a.document_title ? ` ${t('on {doc}', { doc: `<a href="#/documents/${esc(a.document_id)}">${esc(a.document_title)}</a>` })}` : ''}
+                        ${a.variant_id ? ` · <a href="#/variants/${esc(a.variant_id)}">${t('view variant')}</a>` : ''}
                         ${extra}
                     </div>
                     <span class="activity-time">${timeAgo(a.created_at)}</span>
@@ -1812,7 +1813,7 @@ function applyTheme() {
     const dark = currentTheme() === 'dark';
     const btn = document.getElementById('theme-toggle');
     btn.setAttribute('aria-pressed', String(dark));
-    btn.title = btn.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.title = btn.ariaLabel = dark ? t('Switch to light mode') : t('Switch to dark mode');
 }
 /* ===== Interface language (Phase L): localStorage vt_lang, else the deployment default from config ===== */
 function currentLang() {

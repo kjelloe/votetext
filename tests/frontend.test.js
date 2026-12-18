@@ -124,7 +124,7 @@ test('interface text: every t() key and data-i18n key has a Norwegian entry, eve
     const no = I18N.no;
     const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
     const used = new Set(I18N.dynamicKeys);
-    for (const m of html.matchAll(/data-i18n="([^"]+)"/g)) used.add(m[1]);
+    for (const m of html.matchAll(/data-i18n="([^"]+)"/g)) used.add(m[1].replace(/&amp;/g, '&'));
     for (const file of allPublicJsFiles().filter(f => f !== 'i18n.js')) {
         for (const m of readSrc(file).matchAll(/\bt\((?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)) {
             used.add((m[1] ?? m[2]).replace(/\\'/g, "'"));

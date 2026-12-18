@@ -1043,7 +1043,7 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 
 ### Rules
 
-- Phase L.1 (2026-12-18) covers the header, the proposing flow (sidebar, phone bar, selection toolbar, propose/fork modals, toast, proposal card), the proposal page controls and vote buttons, relative times and status badges. L.2–L.5 in `specs/localization-plan.md` cover the rest of the client, server messages, the login email, the videos and the Norwegian production default.
+- Phase L.1 and L.2 (2026-12-18) cover the whole client: header, login card and profile, document list, document page (header buttons, Export menu, info, voting banner, pagination, proposals sidebar, phone bar), selection toolbar, propose/fork/edit/share modals, proposal page (controls, votes, comments, diff, context preview, relations), activity feed (action phrases), the supervisor views (review, conflicts, final voting, resolved text and print, moderation, user admin, settings, manage access, new document, edit text, Feedback page) and the suggestion form. Dates use `nb-NO`/`en-GB`. Still English: server messages (L.3), the login email (L.3), the markdown feedback download (developer-facing), stored data such as the `(fork)` suffix.
 - Server error texts arrive in English and are translated on the client by the same lookup (L.3 fills the dictionary).
 - No per-account setting: the choice lives in the browser, like the theme.
 

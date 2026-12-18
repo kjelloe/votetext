@@ -76,7 +76,7 @@ const I18N = {
 
 `i18n.js`, `t()`, `state.lang`, `DEFAULT_LANG`, the header switch, `<html lang>`, `applyLang()`. Translate the member's path end to end: selection toolbar, propose modal, fork modal, the toast, the document-page Propose buttons and the proposal card labels (about 48 strings), plus `timeAgo` and the status badge. Ship this as soon as it is green: it answers the member, and it proves the mechanism before the bulk work.
 
-### L.2 — The rest of the client (two days, one file per step)
+### L.2 — The rest of the client (two days, one file per step) — built 2026-12-18 (review.js and auth.js/index.html by Sonnet subagents, app.js in the main session; ~340 new entries, dictionary at ~480 entries; Opus verification; the owner reviews the dictionary)
 
 1. `app.js`: document list, document page, proposal page, votes, comments, activity feed, export menu, theme toggle labels.
 2. `review.js`: review, conflicts, final voting, resolved text, moderation, user admin, document settings, manage access, new document, edit text, Feedback page, the printed resolved text.
@@ -89,7 +89,7 @@ Each step: a Sonnet subagent drafts the Norwegian entries for that file from the
 
 Collect the `error:` literals from `src/` into the dictionary (a script in `tutorial/`-style under `scripts/` lists them; the contract test keeps the list honest). Messages with numbers ("Wait 42 seconds", "at most 5000 characters") get `{n}` patterns matched by a small regex table. The OTP mail takes `lang` in the request body and has two texts. The `/api/auth/config` payload gains `default_lang`.
 
-### L.4 — Videos and documentation (half a day)
+### L.4 — Videos and documentation (half a day) — recorder part built 2026-12-18: `--ui en|no` (defaults to `--lang`) sets `vt_lang` before the first page; chapter 6 narration names no English labels, so the cached takes are reused
 
 `tutorial/record.js --ui no` sets `vt_lang` before the first page so the Norwegian narration runs over a Norwegian interface; the chapters click by element id, not by label, so they keep working. Re-render the Oslo Norwegian video and the short guide (takes are cached, no new recording), publish, deploy. Scripts: where the Norwegian narration names an English label, change it to the Norwegian one (one pass over `tutorial-video-script.oslo.no.md` and `.no.md`; cues unchanged, so no chapter edits). Docs pass: UC-33 "Choose the interface language", ARCHITECTURE (i18n.js, `t()`, contracts), README (feature, `DEFAULT_LANG`), CLAUDE.md (the `t()` rule: every new user-visible string goes through it; Norwegian entry added in the same change), `.env.example`, `vt-docs` skill, manual-validation rows, memory.
 
