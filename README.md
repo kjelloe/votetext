@@ -380,6 +380,7 @@ votetext/
 │       ├── activity.js     # Activity feed
 │       └── users.js        # Superadmin user list + protection management
 ├── specs/
+│   ├── localization-plan.md # Norwegian + English interface: decisions, glossary, phases L.1–L.5
 │   ├── test-plan.md        # Test scenarios (automated + manual checklist)
 │   ├── use-cases.md        # Detailed user flows (UC-1 …)
 │   ├── tutorial-video-script.md  # Video walkthrough script (EN; .no.md for Norwegian; .oslo.md/.oslo.no.md for the Oslo scenario, with its production record)
@@ -398,7 +399,8 @@ votetext/
     ├── review.js           # Creator/supervisor/editor/admin views and modals: review, conflicts, final voting, resolved text, moderation, user admin, manage-access, new document, settings, status modal
     ├── selection.js        # Floating Propose / Variant toolbar on a text selection, fork modal, variant chooser
     ├── style.css           # Styles: one token block of light-dark() pairs, then components
-    ├── theme.js            # Applies the stored theme before first paint (loaded from <head>)
+    ├── theme.js            # Applies the stored theme and language before first paint (loaded from <head>)
+    ├── i18n.js             # Norwegian dictionary for t() (keys = English text; specs/localization-plan.md)
     └── video/              # Published tutorial videos (gitignored apart from README.md; npm run tutorial:publish fills it, deploy.sh ships it)
 ```
 
@@ -528,7 +530,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Configurable majority thresholds (UC-17) — simple / absolute / ⅔ / ¾; per-document default in settings with per-proposal override during the vote
 - [x] Fork a variant (UC-16) — propose a new variant based on an existing one via the `based_on` relation
 - [x] Supervisor access role (UC-19) — between voter and editor; runs the voting process (review, conflicts, tallies, voting-cycle transitions, invites up to own level) without document-editing rights
-- [x] Playwright e2e suite (`npm run test:e2e`) — 110 tests covering all 13 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Playwright e2e suite (`npm run test:e2e`) — 111 tests covering all 13 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
 - [x] Access hardening + guard rails (2026-07-11) — single `resolveAccessLevel()` decision for every access check (closed a read hole in `/lines`/`/text`/`/variants`), superadmin acts as document admin everywhere, drafts never readable via `default_access`; read-access matrix tests (Group Y), pure-helper unit tests (`src/lib/text.js`), OTP/session expiry tests, backend↔frontend threshold sync contract
 - [x] Resolved text readable by all participants (US-10 alignment, 2026-07-11) — viewer+ on `resolved`/`archived` docs; final-voting preview stays supervisor+
 - [x] Comment editing UI (UC-20, 2026-07-11) — inline author edit within the window, "edited" marker, reply-grace window and "parent comment was edited" hint, previous text kept in the activity log
@@ -551,6 +553,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Tutorial video production, all chapters (Phase V.3, 2026-11-16): `npm run tutorial -- all --burn` records the fourteen chapters against a fresh seed and joins them into one English video with chapter markers; `--phone` records chapter 6 on an iPhone viewport; Norwegian narration comes from the owner's own recordings (Kokoro has no Norwegian voice — `npm run tutorial -- 6 --lang no --list-beats` prints the text and file name per beat)
 - [x] Tutorial video shipped with the app (2026-11-17): `npm run tutorial:publish` puts the finished videos in `public/video/` (not committed), `scripts/deploy.sh` uploads them from the working tree next to the release, and the login page and footer link to every video present
 - [x] Second tutorial scenario (2026-11-17): the Oslo Høyre programme draft as the document (`tutorial/scenarios/oslo.js`, proposals on its first pages only), English and Norwegian scripts with the same cues, `npm run tutorial -- all --scenario oslo`
+- [x] Norwegian interface, Phase L.1 (2026-12-18, UC-33): `public/i18n.js` dictionary, `t()` in `app.js`, header NO/EN toggle stored in the browser, `DEFAULT_LANG` per deployment; the proposing flow, proposal page, statuses and relative times are translated; L.2 (rest of the client), L.3 (server messages + login email), L.4 (videos over the Norwegian interface), L.5 (Norwegian default on production) follow `specs/localization-plan.md`
 - [x] Short guide (2026-12-16): `npm run tutorial -- howto --scenario oslo --lang no --burn` releases chapter 6 alone as `votetext-howto-propose-oslo-no.subtitled.mp4`, listed first on the login page and in the footer as *Slik foreslår du en endring · Oslo (norsk)*; `TUTORIAL_HIDE` keeps the generic English tutorial off the list for now (a member's suggestion from the Feedback page)
 - [ ] Tutorial video release (Phase V.4): Oslo video approved 2026-11-18; the Norwegian Oslo video rendered 2026-12-15 from the owner's cloned voice (`specs/tutorial-norwegian-tts.md`) and awaiting his review; then `tutorial:publish` and deploy; the published videos predate the Export button and the markdown look, a re-record is optional
 - [x] Modal keyboard and focus (Phase K, 2026-11-10): every modal is a `role="dialog"`, focus moves in and back, Escape closes, Tab wraps; on phones the sheet takes focus so the keyboard waits; toast placement without `:has()`

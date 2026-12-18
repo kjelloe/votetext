@@ -77,9 +77,11 @@ votetext/
 │   ├── review.js           — creator/supervisor/editor/admin views and modals: review, conflict resolution, final voting, resolved text, moderation, user admin, new document, settings, status
 │   ├── selection.js        — floating Propose / Variant toolbar on a text selection, fork modal, variant chooser, selected-line marks, keyboard-aware bottom sheet (Phase M)
 │   ├── style.css           — design tokens (one block of light-dark() pairs: palette, tints, radius scale, font stacks) + all component styles
-│   ├── theme.js            — <head> script: stored theme onto <html> before first paint
+│   ├── theme.js            — <head> script: stored theme and language onto <html> before first paint
+│   ├── i18n.js             — Norwegian dictionary (I18N.no, English-text keys, dynamicKeys); t() lives in app.js
 │   └── video/              — published tutorial videos (gitignored apart from README; filled by npm run tutorial:publish, shipped by deploy.sh, listed as config.tutorial_videos)
 ├── specs/
+│   ├── localization-plan.md — Phase L: Norwegian + English interface, decisions, glossary, phases L.1–L.5
 │   ├── test-plan.md        — human-readable test scenarios
 │   ├── use-cases.md        — detailed user flows (UC-1 …)
 │   ├── tutorial-video-script.md — video walkthrough script (EN + .no.md Norwegian; .oslo.md/.oslo.no.md for the Oslo scenario, with its production record)
@@ -386,7 +388,7 @@ Boot is deferred to `DOMContentLoaded` so `auth.js`/`review.js` are guaranteed t
 - **`esc(str)`** — HTML-escapes all user-supplied values before inserting into innerHTML
 - **`el(tag, attrs, ...children)`** — creates DOM nodes programmatically for dynamic content
 - **Event delegation** — one listener on a container, not per-item
-- **Minimal client state** — `state.user`, `state.config` (server-delivered config: `toast_dismiss_seconds`, `voting_countdown_default_minutes`), `state.docLines` (line cache per document), `state.docCache`, `state.pendingVariantJump` (back-to-doc scroll target), `state.commentSort` / `state.commentAuthorId` (comment sort mode + author id for variant page), `state.lastActivityTime` (newest activity event seen, for toast deduplication), `state.votingBannerInterval` (live countdown setInterval handle), `state.activityUnread` (unread badge count), `state.activitySeenTime` (ISO timestamp of last activity page visit, loaded from localStorage). The proposal list's filter and order live in `localStorage.vt_proposal_prefs`, not in `state`. Fresh fetch on every view render except review (variants mutated in-place after each action)
+- **Minimal client state** — `state.user`, `state.config` (server-delivered config: `toast_dismiss_seconds`, `voting_countdown_default_minutes`, `comment_edit_window_minutes`, `proposal_context_lines`, `default_lang`, `tutorial_videos`), `state.lang`, `state.docLines` (line cache per document), `state.docCache`, `state.pendingVariantJump` (back-to-doc scroll target), `state.commentSort` / `state.commentAuthorId` (comment sort mode + author id for variant page), `state.lastActivityTime` (newest activity event seen, for toast deduplication), `state.votingBannerInterval` (live countdown setInterval handle), `state.activityUnread` (unread badge count), `state.activitySeenTime` (ISO timestamp of last activity page visit, loaded from localStorage). The proposal list's filter and order live in `localStorage.vt_proposal_prefs`, not in `state`. Fresh fetch on every view render except review (variants mutated in-place after each action)
 
 ### Proposals sidebar
 
@@ -469,6 +471,8 @@ All interpolated user values go through `esc()` before entering any innerHTML st
 **Design tokens (phase 4, 2026-11-16).** `style.css` opens with one `:root` block and every component below it draws only on those names: the blue primary, five semantic tints (`--tint-{success,danger,warning,info,neutral}-{bg,fg,border,soft}`) for badges, alerts, diff blocks and flagged cards, a radius scale (`--radius-sm` 8 px for controls and chips, `--radius` 12, `--radius-lg` 16 for cards, `--radius-xl` 20 for dialogs and sheets, `--radius-pill`), the platform's own font stacks (`system-ui` and `ui-monospace`), one emphasis weight (700) and light mode only. `tests/frontend.test.js` fails on a hex colour or white/black rgba below the token block, on a document status without a `.status-*` rule, and on a core token without a `light-dark()` pair. **Dark mode (Phase D, 2026-11-17):** every colour token is a `light-dark(light, dark)` pair under `:root { color-scheme: light dark }`, so the page follows the system scheme with no script; `data-theme="light"|"dark"` on `<html>` pins one. `public/theme.js`, loaded from `<head>` before the stylesheet (external, so the CSP's `script-src 'self'` allows it), applies `localStorage.vt_theme` before first paint; `wireThemeToggle()` in `app.js` drives the sun/moon button last in `.header-inner` (`aria-pressed` = dark, label flips, works signed out), stores the choice and re-labels on a system change while nothing is stored. Printing forces light. Shadows are layers whose colours become `transparent` or a hairline in dark, since `light-dark()` takes colours only. Selects share a drawn chevron; the current nav link carries `aria-current="page"` (set in `router()`), which the ≤480 px header renders as an underlined tab. The proposal-list controls are built once per holder and only their counts and values refreshed on re-render (K.3), so an open select keeps focus.
 
 ## Deployment
+
+**Proposal context (2026-12-16).** On the proposal page the "In context" preview has *Show N lines around* (`#preview-context-btn`): `surroundingLines()` returns the unbroken run of cached lines up to N before the first and N after the last affected line, `renderOriginalPreview`/`renderProposedPreview` dim the non-affected ones (`.preview-context`), and the click handler walks outwards page by page (`GET /documents/:id/lines?page=p`, cached in `state.docLines`) from the exact `page_num` of the affected lines until the clamped window is cached, so empty pages and short pages are crossed. N is `config.proposal_context_lines` (`PROPOSAL_CONTEXT_LINES`, default 3; 0 hides the button). *Go to document ↗* (`#preview-goto-btn`) reuses the back-button jump.
 
 **Interface language (Phase L, 2026-12-18).** `t(key, vars)` in `app.js` looks the English key up in `I18N[state.lang]` from `public/i18n.js` (loaded after `app.js`; Bokmål only) and falls back to the key; `{name}` placeholders are filled as given, so call sites pass escaped values where the result is HTML. `state.lang` is `localStorage.vt_lang`, else `config.default_lang` (`DEFAULT_LANG`, `en` unless `no`). `theme.js` sets `<html lang>` before first paint; the header `#lang-toggle` stores the other language, rewrites `[data-i18n]` labels and re-renders via `runRoute()`. Status badges translate the status word (`I18N.dynamicKeys`). Server messages stay English on the wire and are translated by the same lookup in `api()` (dictionary in L.3). Plan and phases: `specs/localization-plan.md`.
 
@@ -622,7 +626,10 @@ Documents transition from `open` to `voting` either immediately or after a count
 {
   "toast_dismiss_seconds": 30,
   "voting_countdown_default_minutes": 5,
-  "comment_edit_window_minutes": 30
+  "comment_edit_window_minutes": 30,
+  "proposal_context_lines": 3,
+  "default_lang": "en",
+  "tutorial_videos": [{ "url": "/video/votetext-howto-propose-oslo-no.subtitled.mp4", "label": "Slik foreslår du en endring · Oslo (norsk)" }]
 }
 ```
 Stored in `state.config` during `init()`. Used by `openStatusModal` (default countdown value), `pollActivity` (dismiss duration), and `renderCommentThread` (edit-button visibility).
@@ -701,18 +708,20 @@ All six mutations log to `activity_log` (`variant_hidden`/`variant_unhidden`, `c
 
 ### `app.js` split strategy
 
-`app.js` is capped at 2000 lines (enforced by `tests/frontend.test.js`). The current split (1,784 lines after the 2026-10-23 move of the creator/editor modals to `review.js`, the 2026-10-29 move of the fork modal to `selection.js`, the 2026-10-30 proposal filter/order + bottom bar, and the 2026-12-15 markdown look, Export menu and shared CSV/download helpers in `app.js`):
+`app.js` is capped at 2000 lines (enforced by `tests/frontend.test.js`). The current split (1,876 lines after the 2026-10-23 move of the creator/editor modals to `review.js`, the 2026-10-29 move of the fork modal to `selection.js`, the 2026-10-30 proposal filter/order + bottom bar, the 2026-12-15 markdown look, Export menu and shared CSV/download helpers, and the 2026-12-16/18 context preview and `t()`/language toggle in `app.js`):
 
 | File | Contents | Audience |
 |---|---|---|
 | `app.js` | Router, helpers, document/variant/comment/activity/access views | all roles, every session |
 | `auth.js` | `viewLogin`, `showProfileModal`, `viewProfile`, `openSuggestModal` | once per session / infrequent |
 | `review.js` | `viewDocumentReview`, `viewConflictResolution`, `viewFinalVoting`, `viewResolvedText`, `viewModeration`, `viewUserAdmin`, `viewFeedback`, `openCreateDocModal`, `openDocSettingsModal`, `openStatusModal`, manage-access modal | creators, supervisors, editors, admins |
+| `i18n.js` | `I18N.no` dictionary + `dynamicKeys`; no functions (loaded after `app.js`, read lazily by `t()`) | every session in Norwegian |
+| `theme.js` | `<head>` script: stored theme and language onto `<html>` before first paint | every session |
 | `selection.js` | `wireSelectionToolbar`, `openForkModal`, variant chooser, `markSelectedLines`, `wireSheetSupport` (keyboard-aware bottom sheet) | proposers, on the document page |
 
 ⚠ Route handlers defined in `auth.js`/`review.js`/`selection.js` and referenced from the `routes` array in `app.js` **must be wrapped in arrow functions** (`() => viewLogin()`), never referenced bare — `app.js` executes before the other files load, so a bare reference throws a `ReferenceError` that kills the entire script. This broke the app in real browsers after the initial split; the e2e smoke suite now guards it.
 
-If `app.js` approaches the limit again (about 215 lines of headroom after 2026-12-15), the next candidates are `openAccessModal` and the propose modal (~250 lines together) which could move to a `public/admin.js`, followed by `proposalsCsvRows`/the Export menu wiring (~70 lines) into `review.js`. Core document/variant rendering stays in `app.js` since all roles use it on every page.
+If `app.js` approaches the limit again (about 120 lines of headroom after 2026-12-18; moving `timeAgo`, `statusBadge` and the activity-action labels next to the dictionary is the cheapest gain once the cross-file contract tests accept `i18n.js` as a declaring file), the next candidates are `openAccessModal` and the propose modal (~250 lines together) which could move to a `public/admin.js`, followed by `proposalsCsvRows`/the Export menu wiring (~70 lines) into `review.js`. Core document/variant rendering stays in `app.js` since all roles use it on every page.
 
 All files share globals: `app.js` loads first and defines the helpers (`esc`, `el`, `api`, `state`, etc.); `auth.js`, `review.js` and `selection.js` depend on those globals, and `app.js` calls into them only from event handlers, never at load time. Cross-file dependency contracts are verified by `tests/frontend.test.js`.
 

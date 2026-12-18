@@ -1002,6 +1002,19 @@ test('GET /api/auth/me — returns config with voting defaults → 200', async (
     assert.equal(r.data.config.default_lang, 'en', 'DEFAULT_LANG unset → English');
 });
 
+test('GET /api/auth/config — DEFAULT_LANG=no makes Norwegian the default for visitors, anything else is English', async () => {
+    process.env.DEFAULT_LANG = 'no';
+    try {
+        const r = await req('GET', '/auth/config');
+        assert.equal(r.status, 200);
+        assert.equal(r.data.config.default_lang, 'no');
+    } finally { delete process.env.DEFAULT_LANG; }
+    process.env.DEFAULT_LANG = 'sv';
+    try { assert.equal((await req('GET', '/auth/config')).data.config.default_lang, 'en', 'unknown values fall back to English'); }
+    finally { delete process.env.DEFAULT_LANG; }
+    assert.equal((await req('GET', '/auth/config')).data.config.default_lang, 'en');
+});
+
 test('GET /api/auth/config — the same settings without a session, for the login page → 200', async () => {
     const r = await req('GET', '/auth/config');
     assert.equal(r.status, 200);

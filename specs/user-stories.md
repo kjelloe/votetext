@@ -61,7 +61,7 @@ The stories assume a document has already been created and is in **Open** status
 
 1. On the proposal detail page, user reads the **Title** and **Rationale** written by the proposer.
 2. User reads the side-by-side diff: **Original** text on the left, **Proposed** text on the right.
-3. User clicks the **Proposed** toggle in the line context preview to see how the passage would read with the change applied.
+3. User clicks the **Proposed** toggle in the line context preview to see how the passage would read with the change applied; **Show 3 lines around** widens both views to the surrounding lines when the change is too small to place, and **Go to document ↗** opens it in the full text.
 4. User scrolls to the **Comments** section and types a comment in the text field.
 5. User clicks **Post comment**. The comment appears immediately, showing their display name and "just now".
 6. Another user sees the comment and clicks **Reply**. Their reply appears indented beneath the original comment.
@@ -212,9 +212,22 @@ The stories assume a document has already been created and is in **Open** status
 
 ---
 
+## US-14 — Use VoteText in Norwegian
+
+**Actor:** Any visitor, signed in or not
+**Goal:** Read and use the proposing flow in Norwegian, and switch back to English when wanted
+
+1. The visitor clicks **NO** in the header (left of the sun/moon button). The header, the proposals sidebar, the selection toolbar, the propose and fork dialogs, the toast, the proposal cards and the proposal page switch to Norwegian; the choice is kept in the browser and applied before first paint on the next visit.
+2. On a phone the bottom bar reads "N forslag · Foreslå" and the same button sits in the header.
+3. **EN** switches back. A deployment can make Norwegian the default for everyone (`DEFAULT_LANG=no`); the visitor's own choice still wins.
+
+*Phase L.1 (2026-12-18) covers the proposing flow; the remaining views follow `specs/localization-plan.md`.*
+
+---
+
 ## Coverage map
 
-> All 13 stories have Playwright coverage as of 2026-12-15 (110 tests in `tests/e2e/`: US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
+> All 14 stories have Playwright coverage as of 2026-12-18 (111 tests in `tests/e2e/`: US-14 in `norwegian.spec.js` + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
 
 | Story | Playwright priority | Video segment |
 |-------|--------------------|-|
@@ -231,3 +244,4 @@ The stories assume a document has already been created and is in **Open** status
 | US-11 Prepare a draft | Medium — owner, once per document | — |
 | US-12 Export proposals | Medium — committee hand-over | — |
 | US-13 Suggest an improvement | Low — occasional | — |
+| US-14 Use VoteText in Norwegian | High — the Oslo members' language; English stays the test default | Chapter 6 re-rendered over a Norwegian interface (L.4) |

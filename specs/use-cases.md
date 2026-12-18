@@ -279,6 +279,8 @@ Users can toggle **Non-searchable profile** in their profile page (`PATCH /api/a
 
 ---
 
+**Tests:** context preview and *Go to document* in `tests/e2e/navigation.spec.js` (single page and a 3-lines-per-page document).
+
 ## UC-8: Schedule a document for voting
 
 **Actor:** Document owner  
@@ -1009,7 +1011,7 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 ## UC-26: Tutorial videos in the app
 
 **Actor:** Any visitor, signed in or not.
-**Entry point:** The login card ("New here? Tutorial (English) ↗ · Tutorial · Oslo (English) ↗") and the footer of every page.
+**Entry point:** The login card ("New here? Slik foreslår du en endring · Oslo (norsk) ↗ · Tutorial · Oslo (English) ↗ · …") and the footer of every page; the short guide is listed first.
 
 ### Main flow
 
@@ -1164,4 +1166,4 @@ Files are built in the browser from `GET /documents/:id/variants` and `GET /docu
 
 ## Planned / future use cases
 
-All specced use cases are implemented in the API. The open UI gaps against them (supervisor buttons, profile modal trigger, access-level editing, "based on" display, line tooltip) and their order are tracked in `plan-update.md`, phase 3.
+Phase L.2–L.5 of the Norwegian interface (`specs/localization-plan.md`: the rest of the client, server messages and the login email, videos over the Norwegian interface, Norwegian default on production) is the open work on UC-33. All specced use cases are implemented in the API. The open UI gaps against them (supervisor buttons, profile modal trigger, access-level editing, "based on" display, line tooltip) and their order are tracked in `plan-update.md`, phase 3.

@@ -145,3 +145,18 @@ test('phone: the floating Suggest button sits above the bottom bar, inside the v
     await page.locator('.modal-cancel').tap();
     await expect(page.locator('#suggest-title')).toHaveCount(0);
 });
+
+test('phone: with Norwegian stored, the bottom bar and the Propose button are Norwegian and the header toggle switches back', async ({ page }) => {
+    const docId = await createDoc('Norsk telefon', TEXT);
+    await page.addInitScript(() => localStorage.setItem('vt_lang', 'no'));
+    await page.goto(`/#/documents/${docId}`);
+    await expect(page.locator('#bottom-proposals-btn')).toHaveText('0 forslag');
+    await expect(page.locator('#bottom-propose-btn')).toHaveText('Foreslå');
+    const toggle = page.locator('#lang-toggle');
+    await expect(toggle).toHaveText('EN');
+    const inside = await page.evaluate(() => { const b = document.getElementById('lang-toggle').getBoundingClientRect(); return b.left >= 0 && b.right <= window.innerWidth; });
+    expect(inside).toBe(true);
+    await toggle.tap();
+    await expect(page.locator('#bottom-propose-btn')).toHaveText('Propose');
+    await expect(page.locator('#bottom-proposals-btn')).toHaveText('0 proposals');
+});
