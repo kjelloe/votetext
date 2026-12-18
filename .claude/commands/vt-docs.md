@@ -30,7 +30,7 @@ Update all documentation artifacts after a VoteText feature is completed. Work t
 - Update a rule or pattern section if the feature changed how things must be done (access checks, email, logging, migrations, testing)
 
 ## 3d. Other artifacts — update only those the feature touches
-- `public/i18n.js` — every new or changed user-visible string in `public/` goes through `t('English text')` and gets its Norwegian entry in the same change; the frontend contract test fails on a missing or unused entry; `specs/localization-plan.md` tracks which phase (L.1–L.5) is done
+- `public/i18n.js` — every new or changed user-visible string in `public/` goes through `t('English text')` and gets its Norwegian entry in the same change; a new server `error:` text needs its entry too (a pattern in `I18N.patterns.no` when it carries a number or a name); the frontend contract test fails on a missing or unused entry; `specs/localization-plan.md` tracks which phase (L.1–L.5) is done; Norwegian videos are recorded with `--ui no` (the default for `--lang no`)
 - `plan-update.md` — move the item to "Done", adjust the remaining phases and the test counts; a security finding gets a "Patched" note under its T table with the commit, the test group and what still waits on the owner (a server-side fix says where it lands: the repo template, or B.2 on the live VM)
 - `specs/user-stories.md` — if a browser flow changed; keep the coverage map's e2e count right
 - `specs/manual-validation.md` — add a walkthrough and a sign-off row for anything not covered by e2e

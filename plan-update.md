@@ -7,7 +7,7 @@ with no UI, and a tutorial script describing behaviour the app does not have. Ph
 2 and 3 are implemented and tested locally. **Nothing is committed or deployed**; the
 production server is live and still runs the old code.
 
-Test status on 2026-12-18: **398 node tests** (322 API + 41 unit + 18 frontend contract + 9 migration + 8 deploy contract) and **113 Playwright e2e tests** green (two projects: Firefox desktop, Chromium phone).
+Test status on 2026-12-19: **399 node tests** (322 API + 42 unit + 18 frontend contract + 9 migration + 8 deploy contract) and **114 Playwright e2e tests** green (two projects: Firefox desktop, Chromium phone).
 
 **2026-12-16 (first member suggestion, via UC-32):** a short guide video (`npm run tutorial -- howto`, chapter 6 alone, listed first), `TUTORIAL_HIDE` for the generic English tutorial, and *Show N lines around* + *Go to document* on the proposal page (`PROPOSAL_CONTEXT_LINES`, Opus-verified page walk). **2026-12-18:** Phase L.1 — Norwegian interface for the proposing flow (`public/i18n.js`, `t()`, header NO/EN toggle, `DEFAULT_LANG`), plan and glossary in `specs/localization-plan.md`; L.2–L.5 open.
 
@@ -1028,7 +1028,7 @@ The consolidated list is **Before launch** above (A–D). Nothing else.
 
 ### Phase L — Norwegian and English UI (planned 2026-12-16; decisions Q1–Q6 made 2026-12-18; L.1 built 2026-12-18)
 
-Asked for by the first member suggestion; the owner chose the whole app. The plan, the glossary for the owner to correct, the mechanism (`public/i18n.js`, `t()` declared in `app.js`, `vt_lang` like the theme, `DEFAULT_LANG` per deployment, server messages translated on the client) and five phases L.1–L.5 with tests are in `specs/localization-plan.md`. L.1 done: `public/i18n.js`, `t()`, `vt_lang` + header toggle, `DEFAULT_LANG`, the proposing flow, proposal page controls, vote buttons, statuses, relative times (≈100 entries), contract test, `norwegian.spec.js`. L.2 done the same day: the whole client (app.js, review.js, auth.js, index.html; ≈480 entries), recorder `--ui` flag for L.4. Next: owner reviews the dictionary; L.3 server messages + OTP mail; L.4 Norwegian videos over the Norwegian interface (short guide first); L.5 `DEFAULT_LANG=no` on production.
+Asked for by the first member suggestion; the owner chose the whole app. The plan, the glossary for the owner to correct, the mechanism (`public/i18n.js`, `t()` declared in `app.js`, `vt_lang` like the theme, `DEFAULT_LANG` per deployment, server messages translated on the client) and five phases L.1–L.5 with tests are in `specs/localization-plan.md`. L.1 done: `public/i18n.js`, `t()`, `vt_lang` + header toggle, `DEFAULT_LANG`, the proposing flow, proposal page controls, vote buttons, statuses, relative times (≈100 entries), contract test, `norwegian.spec.js`. L.2 done the same day: the whole client (app.js, review.js, auth.js, index.html; ≈480 entries), recorder `--ui` flag for L.4. L.3 done 2026-12-19: ≈110 server messages as entries, 19 patterns for messages with numbers or names (`I18N.patterns.no`, captures translated in turn), the login email in Norwegian (`otpMail`, `lang` on the OTP request), contract test extended to every `error:` text in `src/`. L.4: short guide (2026-12-18) and the full Oslo Norwegian video (2026-12-19) re-rendered over the Norwegian interface. Next: owner reviews the dictionary (≈600 entries); L.5 `DEFAULT_LANG=no` on production.
 
 ### Any time, in parallel
 

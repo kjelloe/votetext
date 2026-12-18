@@ -198,8 +198,8 @@ async function viewResolvedText(docId, opts = {}) {
     hdr.innerHTML = `<h1 class="page-title">${t('Resolved text')} — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
 
     const toolbar = el('div', { class: 'flex gap-1' });
-    const mdBtn   = el('button', { class: 'btn btn-ghost btn-sm' }, t('Export Markdown'));
-    const printBtn = el('button', { class: 'btn btn-ghost btn-sm' }, t('Print HTML'));
+    const mdBtn   = el('button', { class: 'btn btn-ghost btn-sm', id: 'export-md-btn' }, t('Export Markdown'));
+    const printBtn = el('button', { class: 'btn btn-ghost btn-sm', id: 'print-html-btn' }, t('Print HTML'));
     const backHref = opts.closed ? '#/documents' : doc.status === 'final_voting' ? `#/documents/${esc(String(docId))}/final-vote` : `#/documents/${esc(String(docId))}`;
     const backBtn = el('a', { href: backHref, class: 'btn btn-ghost btn-sm' }, opts.closed ? t('← Documents') : t('← Back'));
     if (opts.closed) {
@@ -519,8 +519,8 @@ async function viewFinalVoting(docId) {
     const hdr = el('div', { class: 'page-header' });
     hdr.innerHTML = `<h1 class="page-title">${t('Final voting')} — <span style="font-weight:400">${esc(doc.title)}</span></h1>`;
     const toolbar = el('div', { class: 'flex gap-1' });
-    const csvBtn  = el('button', { class: 'btn btn-ghost btn-sm' }, t('Export CSV'));
-    const prntBtn = el('button', { class: 'btn btn-ghost btn-sm' }, t('Print HTML'));
+    const csvBtn  = el('button', { class: 'btn btn-ghost btn-sm', id: 'export-csv-btn' }, t('Export CSV'));
+    const prntBtn = el('button', { class: 'btn btn-ghost btn-sm', id: 'fv-print-btn' }, t('Print HTML'));
     const rtBtn   = el('a', { href: `#/documents/${esc(String(docId))}/resolved-text`, class: 'btn btn-ghost btn-sm' }, t('Resolved text'));
     const backBtn = el('a', { href: `#/documents/${esc(String(docId))}/review`, class: 'btn btn-ghost btn-sm' }, t('← Back to review'));
     csvBtn.addEventListener('click', () => _downloadCSV(doc, _buildOrderedBlocks(Object.values(varMap), varMap), fullText));

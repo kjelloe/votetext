@@ -33,13 +33,15 @@ const I18N = {
 };
 ```
 
-**Keys are the English source strings.** There is no English dictionary: a missing key falls back to the key itself, so the app can never show a blank, and every `t('…')` call reads as English in the code. Plurals are two keys (`'{n} proposal'` / `'{n} proposals'`) chosen at the call site, each in its own `t()` call so the contract test sees both.
+**Keys are the English source strings.** The lookup chain is `I18N.no[key]` → `I18N.en[key]` → the key itself, so the app can never show a blank and every `t('…')` call reads as English in the code. `I18N.en` holds only *context keys*: English words that need two translations get a key with a suffix and an English entry, e.g. `'Delete (operation)'` → en `Delete`, no `Stryk`, while plain `'Delete'` (the comment button) → `Slett`. Plurals are two keys (`'{n} proposal'` / `'{n} proposals'`, `'1h ago'` / `'{n}h ago'`) chosen at the call site, each in its own `t()` call so the contract test sees both. Values looked up from data rather than written literally — document and proposal statuses, operations, access levels, site roles, activity actions, outcome labels, the field names in server messages — are listed in `I18N.dynamicKeys` so the contract test knows they are in use.
 
 **`function t(key, vars)` is declared in `app.js`** (one line delegating to `I18N[state.lang]`), because the cross-file contract tests only accept globals that `app.js` declares as functions. Interpolation is `{name}` → `vars.name` inserted as given: call sites pass escaped values where the result goes into HTML, the same rule as every template today, so there is no double escaping and no change of habit.
 
 **Language state:** `state.lang` from `localStorage.vt_lang`, else `config.default_lang`, else `en`. `theme.js` also copies `vt_lang` onto `<html lang>` before first paint so the login card does not flash English. Switching calls `applyLang()` which stores, sets `<html lang>`, rewrites the static `index.html` strings (marked with `data-i18n`), and calls `runRoute()`.
 
-**Dates and relative times:** `timeAgo()` gets two forms per unit from the dictionary; `toLocaleString()` calls pass `state.lang === 'no' ? 'nb-NO' : 'en-GB'`. Status badges and activity actions render through lookup keys (`status.pending`, `action.variant_proposed`) instead of the raw code with underscores replaced, so the CSS class keeps the code and only the text is translated. Operation names (`replace`/`insert`/`delete`) stay English as option values; only their labels translate.
+**Dates and relative times:** `timeAgo()` uses `'just now'`, `'{n}m ago'`, `'1h ago'`/`'{n}h ago'`, `'1d ago'`/`'{n}d ago'`; `toLocaleString()` calls pass `state.lang === 'no' ? 'nb-NO' : 'en-GB'`. Status badges and activity actions translate the English word of the code (`t(status.replace('_', ' '))`, `t(action.replace(/_/g, ' '))`), so the CSS class keeps the code and only the text changes. Operation names (`replace`/`insert`/`delete`) stay English as option values; only their labels translate.
+
+**Server messages (L.3):** the server keeps answering in English. `api()` passes `data.error` through `t()`. Static messages are plain entries (the `// server messages — L.3` section); messages that carry a number or a name are matched by `I18N.patterns.no`, an ordered list of `{ re, text, sample }` where `{1}`… are the regex captures, each translated in turn (so `title is required` becomes `tittel må fylles ut` and the cooldown's action phrase is translated too). The login email takes `lang` in the request body (`otpMail()` in `src/routes/auth.js`).
 
 **Plurals and hand-built sentences:** the four `!== 1 ? 's' : ''` sites and the `[statusBadge, lineRange, author, timeAgo].join(' · ')` pieces become whole-sentence keys with placeholders, so Norwegian word order is free.
 
@@ -85,11 +87,11 @@ const I18N = {
 
 Each step: a Sonnet subagent drafts the Norwegian entries for that file from the glossary; the main session wires the call sites; the owner skims the drafts. A Sonnet sweep at the end of L.2 looks for English left in templates (the contract test cannot catch raw literals).
 
-### L.3 — Server messages and the email (half a day)
+### L.3 — Server messages and the email (half a day) — built 2026-12-19
 
 Collect the `error:` literals from `src/` into the dictionary (a script in `tutorial/`-style under `scripts/` lists them; the contract test keeps the list honest). Messages with numbers ("Wait 42 seconds", "at most 5000 characters") get `{n}` patterns matched by a small regex table. The OTP mail takes `lang` in the request body and has two texts. The `/api/auth/config` payload gains `default_lang`.
 
-### L.4 — Videos and documentation (half a day) — recorder part built 2026-12-18: `--ui en|no` (defaults to `--lang`) sets `vt_lang` before the first page; chapter 6 narration names no English labels, so the cached takes are reused
+### L.4 — Videos and documentation (half a day) — recorder `--ui en|no` (defaults to `--lang`) built 2026-12-18 and the short guide re-rendered over the Norwegian interface and published the same day; the full Oslo Norwegian video re-rendered 2026-12-19 (cached takes, no new recording)
 
 `tutorial/record.js --ui no` sets `vt_lang` before the first page so the Norwegian narration runs over a Norwegian interface; the chapters click by element id, not by label, so they keep working. Re-render the Oslo Norwegian video and the short guide (takes are cached, no new recording), publish, deploy. Scripts: where the Norwegian narration names an English label, change it to the Norwegian one (one pass over `tutorial-video-script.oslo.no.md` and `.no.md`; cues unchanged, so no chapter edits). Docs pass: UC-33 "Choose the interface language", ARCHITECTURE (i18n.js, `t()`, contracts), README (feature, `DEFAULT_LANG`), CLAUDE.md (the `t()` rule: every new user-visible string goes through it; Norwegian entry added in the same change), `.env.example`, `vt-docs` skill, manual-validation rows, memory.
 
@@ -103,17 +105,18 @@ Total: about four days of session work spread over the steps, plus the owner's g
 
 ## Tests
 
-- **Contract (frontend.test.js):** every `t('…')` key in `public/` (and every `error:` literal in `src/`) has a Norwegian entry; no Norwegian entry is unused; every `{placeholder}` in a translation also appears in its key; `index.html` loads `i18n.js` after `app.js`; `app.js` declares `t`.
-- **Unit:** `t()` fallback, plurals (`one`/`other`), interpolation escaping, `timeAgo` in both languages.
-- **e2e:** English stays the default on the test server (`DEFAULT_LANG` unset), so none of the 108 existing assertions change. One new spec `norwegian.spec.js` sets `vt_lang=no` with `addInitScript` and walks the member path in Norwegian: login card, document, Foreslå, Send inn forslag, toast, proposal card, vote, comment, switch back to English. One API test for `default_lang` and for the OTP mail language. A migration test is not needed (no schema change).
-- **Manual:** a Norwegian walk of the supervisor path (review, conflicts, tallies, resolve) since the e2e spec covers the member path only.
+- **Contract (frontend.test.js):** every `t('…')` key in `public/`, every `data-i18n` key in `index.html` (entities decoded) and every static `error:` literal in `src/` has a Norwegian entry; every dynamic error literal starts like the `sample` of a pattern and every sample matches its own regex; no Norwegian entry is unused (`dynamicKeys` declares the data-driven ones); every `{placeholder}` in a translation also appears in its key; `app.js` declares `t`; `theme.js` applies `vt_lang`; `index.html` has `#lang-toggle` and loads `i18n.js` after `app.js`. `I18N.en` keys are not checked separately: each has a `no` entry and is used literally, so the ordinary checks cover them.
+- **Unit:** `otpMail()` in both languages. `t()` itself runs only in the browser and is covered by the e2e specs.
+- **e2e:** English stays the default on the test server (`DEFAULT_LANG` unset), so no pre-existing assertion changed. `norwegian.spec.js` sets `vt_lang=no` with `addInitScript`: the member path (header, sidebar, toolbar, propose modal, toast, card), the proposal page and the toggle back; the document list, comments and activity; a server message (`Fant ikke forslaget`), the operation/comment Delete context, persistence across a reload; the signed-out login card. `mobile.spec.js` covers the phone bar and the toggle. API tests cover `default_lang`.
+- **Manual:** the supervisor path in Norwegian (`specs/manual-validation.md`), since the e2e specs cover the member path.
 
 ---
 
 ## Risks and how the plan meets them
 
 - **Missed strings.** The contract tests catch unused and missing entries, not raw literals. The Sonnet sweep at the end of L.2 and the Norwegian e2e walk are the net; after that, every member report of an English label is a one-line dictionary fix.
-- **Mixed language for a while.** L.1 ships the proposing flow in Norwegian with the rest in English, the state the owner accepted as temporary. L.2 follows within days.
+- **Mixed language for a while.** Resolved: L.1 and L.2 shipped the same day.
+- **Raw literals the contract test cannot see.** A string written straight into a template without `t()` is invisible to the test. Two Sonnet sweeps caught fourteen after L.1 and three after L.2; the next net is a member reporting an English label, which is a one-line fix. `toLocaleTimeString([])` in the final-voting audit uses the browser locale, not `state.lang`, a cosmetic inconsistency.
 - **`app.js` cap.** Monitored by the existing test; the planned moves to `i18n.js` give headroom.
 - **Translation quality.** The glossary is corrected by the owner before drafting; the drafts are skimmed; the terms match the CSV form the committee already uses.
 - **Videos out of step.** Re-rendering is cheap (cached takes); the chapters do not depend on labels.

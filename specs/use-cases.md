@@ -1039,15 +1039,15 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 1. The server sends `config.default_lang` (`DEFAULT_LANG` in `.env`: `en` unless set to `no`) with `/auth/me` and the public `/auth/config`.
 2. Without a stored choice the interface follows that default. `theme.js` copies a stored choice onto `<html lang>` before first paint; `app.js` sets `state.lang` once the config has loaded.
 3. Clicking the button stores the other language in `localStorage.vt_lang`, rewrites the static header labels (`data-i18n`), updates `<html lang>` and re-renders the current view through `runRoute()`.
-4. Every rendered string goes through `t(key, vars)` in `app.js`: the key is the English text, `public/i18n.js` holds the Norwegian (Bokmål) entries, a missing entry falls back to English. Status codes are looked up by their English word (`dynamicKeys`).
+4. Every rendered string goes through `t(key, vars)` in `app.js`: the key is the English text, `public/i18n.js` holds the Norwegian (Bokmål) entries, the lookup falls back to `I18N.en` (context keys such as `Delete (operation)`) and then to the key. Status codes, operations, access levels, roles and activity actions are looked up by their English word (`dynamicKeys`). Server error texts arrive in English and are translated by the same lookup in `api()`; messages with a number or a name match `I18N.patterns`. The login email follows the language the client sends (`lang` on the OTP request).
 
 ### Rules
 
-- Phase L.1 and L.2 (2026-12-18) cover the whole client: header, login card and profile, document list, document page (header buttons, Export menu, info, voting banner, pagination, proposals sidebar, phone bar), selection toolbar, propose/fork/edit/share modals, proposal page (controls, votes, comments, diff, context preview, relations), activity feed (action phrases), the supervisor views (review, conflicts, final voting, resolved text and print, moderation, user admin, settings, manage access, new document, edit text, Feedback page) and the suggestion form. Dates use `nb-NO`/`en-GB`. Still English: server messages (L.3), the login email (L.3), the markdown feedback download (developer-facing), stored data such as the `(fork)` suffix.
+- Phase L.1 and L.2 (2026-12-18) cover the whole client: header, login card and profile, document list, document page (header buttons, Export menu, info, voting banner, pagination, proposals sidebar, phone bar), selection toolbar, propose/fork/edit/share modals, proposal page (controls, votes, comments, diff, context preview, relations), activity feed (action phrases), the supervisor views (review, conflicts, final voting, resolved text and print, moderation, user admin, settings, manage access, new document, edit text, Feedback page) and the suggestion form. Dates use `nb-NO`/`en-GB`. L.3 (2026-12-19) adds the server messages and the login email. Still English: the markdown feedback download (developer-facing), stored data such as the `(fork)` suffix, the CSV header (already Norwegian by design).
 - Server error texts arrive in English and are translated on the client by the same lookup (L.3 fills the dictionary).
 - No per-account setting: the choice lives in the browser, like the theme.
 
-**Tests:** the dictionary contract in `tests/frontend.test.js` (every `t()` key and `data-i18n` key has an entry, no entry unused, placeholders match, script order), `default_lang` in group J, `tests/e2e/norwegian.spec.js`.
+**Tests:** the dictionary contract in `tests/frontend.test.js` (every `t()` key, `data-i18n` key and server error text has an entry, dynamic server messages have a pattern, no entry unused, placeholders match, script order), `default_lang` in group J, `otpMail` in `tests/unit.test.js`, `tests/e2e/norwegian.spec.js` and the phone test in `mobile.spec.js`.
 
 ---
 
@@ -1166,4 +1166,4 @@ Files are built in the browser from `GET /documents/:id/variants` and `GET /docu
 
 ## Planned / future use cases
 
-Phase L.2–L.5 of the Norwegian interface (`specs/localization-plan.md`: the rest of the client, server messages and the login email, videos over the Norwegian interface, Norwegian default on production) is the open work on UC-33. All specced use cases are implemented in the API. The open UI gaps against them (supervisor buttons, profile modal trigger, access-level editing, "based on" display, line tooltip) and their order are tracked in `plan-update.md`, phase 3.
+Phase L.5 of the Norwegian interface (`specs/localization-plan.md`: Norwegian default on production, `DEFAULT_LANG=no`) is the open work on UC-33. All specced use cases are implemented in the API. The open UI gaps against them (supervisor buttons, profile modal trigger, access-level editing, "based on" display, line tooltip) and their order are tracked in `plan-update.md`, phase 3.

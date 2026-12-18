@@ -41,7 +41,7 @@ function parseArgs(argv) {
     a.all = rest[0] === 'all';
     a.howto = rest[0] === 'howto';
     a.chapter = parseInt(rest[0]);
-    if (!a.all && !a.howto && !a.chapter && a.chapter !== 0) throw new Error('Usage: node tutorial/record.js <chapter|all|howto> [--lang en|no] [--voice name] [--silent] [--scale 1.5] [--burn] [--phone] [--list-beats]');
+    if (!a.all && !a.howto && !a.chapter && a.chapter !== 0) throw new Error('Usage: node tutorial/record.js <chapter|all|howto> [--scenario garden|oslo] [--lang en|no] [--ui en|no] [--voice name] [--silent] [--scale 1.5] [--burn] [--phone] [--dark] [--list-beats]');
     if (a.scale == null) a.scale = a.phone ? 2 : 1.5;
     return a;
 }

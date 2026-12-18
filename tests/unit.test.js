@@ -467,3 +467,17 @@ test('importPagedText: a trailing backslash continues the numbered line on the n
     const dangling = importPagedText('*Page 1*\n  1  Ends with \\\n\n  2  Next');
     assert.deepStrictEqual(dangling.lines.map(l => l.original_text), ['Ends with', 'Next'], 'a backslash before an empty line is dropped');
 });
+
+test('login email: the OTP mail is Norwegian when the client asks for it, English otherwise', () => {
+    const { otpMail } = require('../src/routes/auth');
+    const no = otpMail('123456', 10, 'no');
+    assert.equal(no.subject, 'Innloggingskoden din til VoteText');
+    assert.match(no.text, /123456/);
+    assert.match(no.text, /10 minutter/);
+    assert.match(no.html, /123456/);
+    for (const lang of ['en', undefined, 'sv']) {
+        const en = otpMail('654321', 10, lang);
+        assert.equal(en.subject, 'Your VoteText login code');
+        assert.match(en.text, /654321[\s\S]*10 minutes/);
+    }
+});

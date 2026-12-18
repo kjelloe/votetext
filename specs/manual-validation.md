@@ -216,14 +216,15 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 
 - [ ] After `npm run tutorial:publish` and a deploy: the login page shows "New here? Tutorial (English) ↗" and the footer the same link; the video plays in the browser and seeking works (Range requests); no link appears on a server without `public/video/*.mp4`
 - [ ] With the Oslo video published too: both links appear, labelled Tutorial (English) and Tutorial · Oslo (English)
-- [ ] After the Norwegian takes: `npm run tutorial -- all --scenario oslo --lang no --burn`, publish, deploy — a third link "Tutorial · Oslo (norsk)" appears, plays with Norwegian voice and Norwegian burnt-in subtitles, and the chapter markers show the Norwegian chapter titles
+- [ ] After the Norwegian takes: `npm run tutorial -- all --scenario oslo --lang no --burn` (from 2026-12-18 this records the Norwegian interface, `--ui` defaults to `--lang`), publish, deploy — a third link "Tutorial · Oslo (norsk)" appears, plays with Norwegian voice and Norwegian burnt-in subtitles, and the chapter markers show the Norwegian chapter titles
 
 ## Short guide, proposal context and Norwegian interface (2026-12-16 – 2026-12-18)
 
-- [ ] **Short guide (UC-26):** after `npm run tutorial -- howto --scenario oslo --lang no --burn`, publish and deploy — the login card and the footer list "Slik foreslår du en endring · Oslo (norsk)" *first*, before the long tutorials; it plays with the owner's voice and Norwegian subtitles (about 1 min 40 s)
+- [ ] **Short guide (UC-26):** after `npm run tutorial -- howto --scenario oslo --lang no --burn` (re-rendered 2026-12-18 over the Norwegian interface), publish and deploy — the login card and the footer list "Slik foreslår du en endring · Oslo (norsk)" *first*, before the long tutorials; it plays with the owner's voice and Norwegian subtitles (about 1 min 40 s)
 - [ ] **TUTORIAL_HIDE:** with `TUTORIAL_HIDE=votetext-tutorial-en.subtitled.mp4` in the production `.env` and a restart, the generic English tutorial is gone from both places while the file is still served at its URL; removing the line and restarting brings it back
 - [ ] **Show N lines around (UC-7):** open a proposal that deletes a single word → "In context" shows one line → **Show 3 lines around** shows three dimmed lines before and after → **Proposed** keeps them → **Only the changed lines** goes back; on a proposal on the first line of page 2 of a paged document the lines of page 1 appear (fetched on demand); **Go to document ↗** opens the document on the right page with the line highlighted
-- [ ] **Norwegian interface (UC-33), desktop:** click **NO** in the header → header links, proposals sidebar (filter and order menus, empty state), selection toolbar, propose modal, toast, card meta (venter, linje 1, av …, akkurat nå), proposal page (Tilbake til dokumentet, Stemmer, For/Mot/Avstår, Vis 3 linjer rundt) are Norwegian; the rest of the app stays English until L.2; reload keeps Norwegian; **EN** switches back
+- [ ] **Norwegian interface (UC-33), member path:** click **NO** in the header → header links, document list, document page (buttons, Export menu, info, pagination), proposals sidebar (filter and order menus, empty state), selection toolbar, propose modal, toast, card meta (venter, linje 1, av …, akkurat nå), proposal page (Tilbake til dokumentet, Stemmer, For/Mot/Avstår, Vis 3 linjer rundt, comments, share, diff), activity feed phrases, profile modal; a server message (open `#/variants/999999` → «Fant ikke forslaget»; post twice quickly → the cooldown message in Norwegian with the seconds); reload keeps Norwegian; **EN** switches back
+- [ ] **Norwegian interface, supervisor path:** as the owner in Norwegian: Settings, Manage access (levels as Leser … Møteleder), Change status, new document, Edit text, Review (sort buttons, thresholds «Simpelt flertall»), Conflicts, Final voting (tallies, audit trail dates in nb-NO), Resolved text and its print view («Generert:»), Moderation, Users, Feedback page; the login email arrives in Norwegian when the login card was Norwegian
 - [ ] **Norwegian interface, phone:** the NO/EN button fits in the header; the bottom bar reads "N forslag · Foreslå"; the propose sheet is Norwegian
 - [ ] **Norwegian by default (L.5, later):** with `DEFAULT_LANG=no` on the server a fresh browser (no `vt_lang`) opens in Norwegian and the login page shows `<html lang="no">`
 
@@ -273,7 +274,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |
 | Draft text editing, first page with text, markdown look, Export menu (UC-29–UC-31, 2026-12-15) | | | |
 | Improvement suggestions (UC-32, 2026-12-15) — the deploy migrates the live database to add the `suggestions` table | | | |
-| Short guide video + TUTORIAL_HIDE, Show N lines around, Norwegian interface L.1 (2026-12-16 – 2026-12-18) | | | |
+| Short guide video + TUTORIAL_HIDE, Show N lines around, Norwegian interface L.1–L.3 (2026-12-16 – 2026-12-19) | | | |
 | Security hardening 2026-10-21 (site roles) | | | |
 | UC-23 (paged import) | | | |
 | Deploy | | | |

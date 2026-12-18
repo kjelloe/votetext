@@ -36,7 +36,7 @@ module.exports = {
             await page.locator('[data-status="open"]').waitFor();
             await sleep(900);
             await stage.click('[data-status="open"]');
-            await page.locator('.doc-text-header .status-badge:has-text("open")').waitFor();
+            await page.locator('.doc-text-header .status-badge.status-open').waitFor();
             await sleep(500);
             await stage.spotlight('.doc-text-header .status-badge', 2000);
         },

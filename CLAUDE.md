@@ -70,7 +70,7 @@ public/
     selection.js    — floating Propose / Variant toolbar on a text selection (wired from viewDocument), fork modal, variant chooser, selected-line marks while a sheet is open, visualViewport tracking for the phone bottom sheet (budget 600 lines)
     style.css       — one token block first, every colour token a light-dark() pair (--color-*, --tint-*-bg/fg/border/soft, --radius-*, --font-*), then components that use only those names (a frontend contract test rejects hex colours and white/black rgba below the block and a document status without a .status-* rule); mobile-first
     theme.js        — loaded from <head> (CSP: no inline scripts): sets data-theme and lang on <html> from localStorage vt_theme / vt_lang before first paint; the toggles live in app.js (applyTheme/wireThemeToggle, applyLang/wireLangToggle)
-    i18n.js         — the Norwegian dictionary (I18N.no, keys = English source strings, plus dynamicKeys for status codes); t(key, vars) itself is declared in app.js; a frontend contract test keeps every t() key, data-i18n key and entry in sync — specs/localization-plan.md
+    i18n.js         — the Norwegian dictionary (I18N.no, keys = English source strings; I18N.en for context keys such as 'Delete (operation)'; patterns for server messages with numbers or names; dynamicKeys for words looked up from data); t(key, vars) itself is declared in app.js; a frontend contract test keeps every t() key, data-i18n key, server error text and entry in sync — specs/localization-plan.md
 ```
 
 ---
@@ -122,6 +122,8 @@ location.hash = '#/documents/5';
 
 // Every user-visible string goes through t(): the key is the English text, and the same change adds the Norwegian
 // entry to public/i18n.js (the contract test fails otherwise). Pass escaped values as placeholders where the result is HTML.
+// Same English word, two meanings → a context key with an I18N.en entry ('Delete (operation)'). A new server error text
+// needs its Norwegian entry too; one with a number or a name needs a pattern (re + text + sample) in I18N.patterns.no.
 const label = t('Submit proposal'); const meta = t('line {n}', { n: esc(v.line_start) });
 
 // Show a control only when the server would allow the action — mirror the route's minLevel

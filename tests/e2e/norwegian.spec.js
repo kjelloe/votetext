@@ -99,6 +99,22 @@ test('L.2: the document list, the document header and the comments are Norwegian
     await expect(page.locator('.activity-list')).toContainText('kommenterte');
 });
 
+test('L.3: server messages arrive in Norwegian, the operation word keeps its own translation, and the choice survives a reload', async ({ page }) => {
+    await page.goto('/#/variants/999999');
+    await expect(page.locator('.alert-error')).toHaveText('Fant ikke forslaget');
+    await page.goto(`/#/documents/${docId}`);
+    await page.locator('#doc-lines-container .line-text').first().waitFor();
+    await selectFirstWords(page, 5);
+    await page.locator('#sel-propose-btn').click();
+    await expect(page.locator('#op-type option[value="delete"]')).toHaveText('Stryk');
+    await page.locator('.modal-cancel').click();
+    await page.locator('.variant-card', { hasText: 'Bytt første ord' }).click();
+    await expect(page.locator('.delete-comment-btn').first()).toHaveText('Slett');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'no');
+    await expect(page.locator('#back-to-doc-btn')).toHaveText('← Tilbake til dokumentet');
+});
+
 test.describe('signed out', () => {
     test.use({ storageState: { cookies: [], origins: [] } });
     test('L.2: the login card is Norwegian and the header toggle works before signing in', async ({ page }) => {

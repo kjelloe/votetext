@@ -37,7 +37,15 @@ function esc(str) {
 // are filled from vars as given — pass escaped values where the result goes into HTML, as with any template.
 function t(key, vars) {
     const dict = (typeof I18N !== 'undefined' && I18N[state.lang]) || {};
-    const s = dict[key] || (typeof I18N !== 'undefined' && I18N.en && I18N.en[key]) || key;
+    let s = dict[key] || (typeof I18N !== 'undefined' && I18N.en && I18N.en[key]);
+    if (!s && typeof key === 'string' && typeof I18N !== 'undefined' && I18N.patterns && I18N.patterns[state.lang]) {
+        // Server messages with a number or a name in them (L.3): captures are translated in turn
+        for (const p of I18N.patterns[state.lang]) {
+            const m = key.match(p.re);
+            if (m) { s = p.text.replace(/\{(\d+)\}/g, (_, i) => t(m[i])); break; }
+        }
+    }
+    s = s || key;
     return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
 

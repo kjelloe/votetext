@@ -70,10 +70,24 @@ function maySignIn(email) {
     return allow.some(a => (a.startsWith('@') ? email.endsWith(a) : email === a));
 }
 
+// The login email in the visitor's interface language (UC-33); English unless the client says 'no'
+function otpMail(code, expMins, lang) {
+    if (lang === 'no') return {
+        subject: 'Innloggingskoden din til VoteText',
+        text: `Innloggingskoden din er: ${code}\n\nDen utløper om ${expMins} minutter.\n\nHvis du ikke ba om denne, kan du se bort fra e-posten.`,
+        html: `<p>Innloggingskoden din til VoteText:</p><h2 style="letter-spacing:4px">${code}</h2><p>Den utløper om ${expMins} minutter.</p>`,
+    };
+    return {
+        subject: 'Your VoteText login code',
+        text: `Your login code is: ${code}\n\nExpires in ${expMins} minutes.\n\nIf you didn't request this, ignore this email.`,
+        html: `<p>Your VoteText login code:</p><h2 style="letter-spacing:4px">${code}</h2><p>Expires in ${expMins} minutes.</p>`,
+    };
+}
+
 // POST /api/auth/request-otp
 router.post('/request-otp', ipLimit, async (req, res, next) => {
     try {
-        const { email } = req.body;
+        const { email, lang } = req.body;
         if (typeof email !== 'string' || !email.includes('@') || email.length > 254) return res.status(400).json({ error: 'Valid email required' });
 
         const normalizedEmail = email.trim().toLowerCase();
@@ -101,12 +115,7 @@ router.post('/request-otp', ipLimit, async (req, res, next) => {
                 console.debug(`[dev] OTP for ${normalizedEmail}: ${code}`);
             }
             const expMins = process.env.OTP_EXPIRY_MINUTES || 10;
-            const send = () => sendMail({
-                to: normalizedEmail,
-                subject: 'Your VoteText login code',
-                text: `Your login code is: ${code}\n\nExpires in ${expMins} minutes.\n\nIf you didn't request this, ignore this email.`,
-                html: `<p>Your VoteText login code:</p><h2 style="letter-spacing:4px">${code}</h2><p>Expires in ${expMins} minutes.</p>`,
-            });
+            const send = () => sendMail({ to: normalizedEmail, ...otpMail(code, expMins, lang) });
             const failed = err => console.warn(`[otp] Email send failed for ${normalizedEmail}:`, err.message || JSON.stringify(err));
             if (process.env.SIGNUP_MODE === 'invited') {
                 // Not awaited: the response must take the same time whether or not the address is allowed
@@ -323,3 +332,4 @@ router.patch('/profile', requireAuth, (req, res, next) => {
 });
 
 module.exports = router;
+module.exports.otpMail = otpMail;

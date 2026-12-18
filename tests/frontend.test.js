@@ -131,6 +131,33 @@ test('interface text: every t() key and data-i18n key has a Norwegian entry, eve
         }
     }
     const placeholders = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
+    // Server messages (L.3): every static error text in src/ needs an entry; every dynamic one (with ${…}) must
+    // start like the sample of a pattern, and every sample must match its own regex
+    const SRC = path.join(__dirname, '..', 'src');
+    const srcFiles = [];
+    (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); fs.statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') && srcFiles.push(p); } })(SRC);
+    const dynamicLiterals = [];
+    for (const f of srcFiles) {
+        const src = fs.readFileSync(f, 'utf8');
+        for (const m of src.matchAll(/error: (?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g)) {
+            const lit = m[1] ?? m[2] ?? m[3];
+            if (m[3] !== undefined && lit.includes('${')) dynamicLiterals.push(lit); else used.add(lit.replace(/\\'/g, "'"));
+        }
+        if (f.endsWith('limits.js') || f.endsWith('errors.js') || f.endsWith(path.join('routes', 'documents.js'))) {
+            for (const m of src.matchAll(/return (?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`);/g)) {
+                const lit = m[1] ?? m[2];
+                if (!/^[A-Za-z_]/.test(lit) || !/ /.test(lit)) continue;
+                if (lit.includes('${')) dynamicLiterals.push(lit); else used.add(lit);
+            }
+            for (const m of src.matchAll(/'(Internal server error|Request failed)'/g)) used.add(m[1]);
+        }
+    }
+    const patterns = (I18N.patterns && I18N.patterns.no) || [];
+    for (const p of patterns) assert.match(p.sample, p.re, `pattern sample "${p.sample}" does not match its regex`);
+    for (const lit of dynamicLiterals) {
+        const prefix = lit.slice(0, lit.indexOf('${')).replace(/\\`/g, '`');
+        assert.ok(patterns.some(p => p.sample.startsWith(prefix)), `dynamic server message "${lit}" has no pattern in I18N.patterns.no (no sample starts with "${prefix}")`);
+    }
     for (const key of used) {
         assert.ok(Object.prototype.hasOwnProperty.call(no, key), `no Norwegian entry for "${key}" in public/i18n.js`);
         assert.equal(placeholders(no[key]), placeholders(key), `placeholders differ between "${key}" and its Norwegian entry`);

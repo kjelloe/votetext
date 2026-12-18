@@ -16,10 +16,10 @@ module.exports = {
             await page.locator(`.doc-card${has(t.votingDoc)}`).waitFor();
             await sleep(1200);
             await stage.click(`.doc-card${has(t.votingDoc)}`);
-            await page.locator('.doc-text-header a:has-text("Review")').waitFor();
+            await page.locator('.doc-text-header a[href$="/review"]').waitFor();
             await sleep(900);
             await stage.spotlight('.doc-text-header .status-badge', 1200);
-            await stage.click('.doc-text-header a:has-text("Review")');
+            await stage.click('.doc-text-header a[href$="/review"]');
             await page.locator('#review-list .review-card').first().waitFor();
         },
         async (stage) => {
@@ -41,7 +41,7 @@ module.exports = {
             await stage.click(`.review-card${B} .review-btn[data-action="conflict"]`);
             await page.locator(`.review-card${B} .review-btn-conflict.review-btn-active`).waitFor();
             await sleep(700);
-            await stage.click('.review-toolbar a:has-text("Resolve conflicts")');
+            await stage.click('.review-toolbar a[href$="/conflicts"]');
             await page.locator('.conflict-group').waitFor();
         },
         async (stage, { page, t }) => {
@@ -59,7 +59,7 @@ module.exports = {
             await stage.glide('.conflict-ready-btn');
             await stage.spotlight('.conflict-ready-btn', 1500);
             await stage.click('.conflict-ready-btn');
-            await page.locator('.doc-text-header .status-badge:has-text("final voting")').waitFor();
+            await page.locator('.doc-text-header .status-badge.status-final_voting').waitFor();
             await sleep(400);
             await stage.spotlight('.doc-text-header .status-badge', 2000);
         },

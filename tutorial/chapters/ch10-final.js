@@ -13,10 +13,10 @@ module.exports = {
     beats: [
         async (stage, { page, docs }) => {
             await page.goto(`/#/documents/${docs.final}/review`);
-            await page.locator('.review-toolbar a:has-text("Voting walkthrough")').waitFor();
+            await page.locator('.review-toolbar a[href$="/final-vote"]').waitFor();
             await sleep(1500);
             await stage.spotlight('.review-final-badge', 1200);
-            await stage.click('.review-toolbar a:has-text("Voting walkthrough")');
+            await stage.click('.review-toolbar a[href$="/final-vote"]');
             await page.locator('.fv-card').first().waitFor();
             await sleep(500);
             await stage.spotlight('.fv-list', 1500);
@@ -43,10 +43,10 @@ module.exports = {
         async (stage, { page, t }) => {
             const passed = card(t.passedCard);
             const csv = page.waitForEvent('download').catch(() => null);
-            await stage.click('.page-header button:has-text("Export CSV")');
+            await stage.click('#export-csv-btn');
             await csv;
             await sleep(900);
-            await stage.click('.page-header button:has-text("Print HTML")');
+            await stage.click('#fv-print-btn');
             await sleep(1200);
             await stage.glide(`${passed} .fv-audit-btn`);
             await stage.click(`${passed} .fv-audit-btn`);

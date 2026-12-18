@@ -18,23 +18,23 @@ module.exports = {
             await stage.spotlight(offTopic, 1800);
             page.once('dialog', d => d.accept());
             await stage.click(`${offTopic} .hide-comment-btn`);
-            await page.locator('.comment-text:has-text("hidden by moderator")').waitFor();
+            await page.locator('.comment .comment-text.text-muted').waitFor();
         },
         async (stage, { page, signIn }) => {
             await signIn('clara');
             await page.reload();
-            await page.locator('.comment-text:has-text("Comment hidden by moderator")').waitFor();
-            await page.locator('.comment-text:has-text("Comment hidden by moderator")').scrollIntoViewIfNeeded();
+            await page.locator('.comment .comment-text.text-muted').waitFor();
+            await page.locator('.comment .comment-text.text-muted').scrollIntoViewIfNeeded();
             await sleep(500);
-            await stage.spotlight('.comment-text:has-text("Comment hidden by moderator")', 2500);
+            await stage.spotlight('.comment .comment-text.text-muted', 2500);
         },
         async (stage, { page, signIn }) => {
             await signIn('david');
             await page.reload();
             await page.locator('#back-to-doc-btn').waitFor();
             await stage.click('#back-to-doc-btn');
-            await page.locator('.doc-sidebar a:has-text("Moderation")').waitFor();
-            await stage.click('.doc-sidebar a:has-text("Moderation")');
+            await page.locator('.doc-sidebar a[href$="/moderation"]').waitFor();
+            await stage.click('.doc-sidebar a[href$="/moderation"]');
             await page.locator('#mod-comment-list .mod-unhide-comment').waitFor();
             await stage.spotlight('#mod-comment-list', 1800);
             await stage.glide('#mod-comment-list .mod-unhide-comment');

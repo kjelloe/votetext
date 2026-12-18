@@ -47,7 +47,7 @@ async function viewLogin() {
         if (!email || !email.includes('@')) { emailErr.textContent = t('Valid email required'); emailErr.style.display = ''; return; }
         sendBtn.disabled = true; sendBtn.textContent = t('Sending…');
         try {
-            await api('POST', '/auth/request-otp', { email });
+            await api('POST', '/auth/request-otp', { email, lang: state.lang });
             document.getElementById('step-email').style.display = 'none';
             document.getElementById('step-otp').style.display = '';
             document.getElementById('otp-email').textContent = email;

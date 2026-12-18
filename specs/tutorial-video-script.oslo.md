@@ -14,6 +14,8 @@ npm run tutorial -- 6 --scenario oslo            # one chapter
 
 ## Production record (English video approved by the owner 2026-11-18)
 
+**Interface language (2026-12-18).** `record.js --ui en|no` sets `localStorage.vt_lang` before the first page; it defaults to `--lang`, so every Norwegian render from then on shows the Norwegian interface (UC-33) while the English videos are unchanged. The short guide `votetext-howto-propose-oslo-no` was re-rendered and published that day; the full `votetext-tutorial-oslo-no` on 2026-12-19. The narration names no button labels ("Forslagsknappen"), so the cached takes were reused; the `[screen: …]` cues keep their English labels (they are the EN/NO beat contract, not shown on screen). The chapter scripts in `tutorial/chapters/` locate controls by id, class or `href`, never by label (2026-12-19: chapters 2, 9, 10, 11 and 12 were changed from `:has-text("Review")`-style selectors after the first Norwegian-interface render failed on the English word), so one set of chapters records both languages.
+
 **Source.** `doctools/1st-utkast-til-Oslo-Hoyres-program.md` (pdf2md output of the committee's PDF, 23 pages,
 numbered lines with `*Page N*` markers — the `lines_per_page: "auto"` format of UC-23). The copy at
 `tutorial/scenarios/oslo-program.md` drops pages 1–2 (cover, contents; they have no numbered lines, and the

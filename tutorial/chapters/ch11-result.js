@@ -15,9 +15,9 @@ module.exports = {
             await page.locator(doc).waitFor();
             await sleep(1200);
             await stage.click(doc);
-            await page.locator('.doc-text-header a:has-text("Resolved text")').waitFor();
+            await page.locator('.doc-text-header a[href$="/resolved-text"]').waitFor();
             await sleep(700);
-            await stage.click('.doc-text-header a:has-text("Resolved text")');
+            await stage.click('.doc-text-header a[href$="/resolved-text"]');
             await page.locator('.resolved-text-view').waitFor();
         },
         async (stage) => {
@@ -27,7 +27,7 @@ module.exports = {
         },
         async (stage, { page }) => {
             const dl = page.waitForEvent('download').catch(() => null);
-            await stage.click('.page-header button:has-text("Export Markdown")');
+            await stage.click('#export-md-btn');
             await dl;
             await sleep(1500);
         },
