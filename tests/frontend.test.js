@@ -118,6 +118,31 @@ test('tutorial video links: the server lists them, app.js fills the footer slot,
     assert.match(route, /router\.get\('\/config'/, 'GET /auth/config exists for the signed-out login page');
 });
 
+test('interface text: every t() key and data-i18n key has a Norwegian entry, every entry is used, placeholders match', () => {
+    const src = readSrc('i18n.js');
+    const I18N = new vm.Script(src + '\n;I18N', { filename: 'i18n.js' }).runInNewContext({});
+    const no = I18N.no;
+    const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+    const used = new Set(I18N.dynamicKeys);
+    for (const m of html.matchAll(/data-i18n="([^"]+)"/g)) used.add(m[1]);
+    for (const file of allPublicJsFiles().filter(f => f !== 'i18n.js')) {
+        for (const m of readSrc(file).matchAll(/\bt\((?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)) {
+            used.add((m[1] ?? m[2]).replace(/\\'/g, "'"));
+        }
+    }
+    const placeholders = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
+    for (const key of used) {
+        assert.ok(Object.prototype.hasOwnProperty.call(no, key), `no Norwegian entry for "${key}" in public/i18n.js`);
+        assert.equal(placeholders(no[key]), placeholders(key), `placeholders differ between "${key}" and its Norwegian entry`);
+    }
+    for (const key of Object.keys(no)) assert.ok(used.has(key), `Norwegian entry "${key}" is not used by any t() call, data-i18n attribute or dynamicKeys`);
+    assert.match(readSrc('app.js'), /^function t\(key, vars\)/m, 'app.js declares t()');
+    assert.match(readSrc('theme.js'), /vt_lang/, 'theme.js sets <html lang> before first paint');
+    assert.match(html, /id="lang-toggle"/, 'the header has the language toggle');
+    const order = scriptLoadOrder();
+    assert.ok(order.indexOf('i18n.js') > order.indexOf('app.js'), 'i18n.js loads after app.js (t() reads I18N lazily)');
+});
+
 test('index.html script order: theme.js in <head>, then app.js first in <body>', () => {
     const order = scriptLoadOrder();
     assert.equal(order[0], 'theme.js', 'theme.js must load before the stylesheet so the stored theme applies before first paint');
@@ -207,7 +232,7 @@ test('router dispatches only to declared functions', () => {
 });
 
 test('review.js only uses globals that app.js exports (no missing cross-file deps)', () => {
-    const APP_GLOBALS_USED_BY_REVIEW = ['esc', 'el', 'api', 'setMain', 'state',
+    const APP_GLOBALS_USED_BY_REVIEW = ['esc', 'el', 'api', 'setMain', 'state', 't',
         'openModal', 'closeModal', 'showToast', 'showError', 'runRoute',
         'renderLines', 'renderPagination', 'timeAgo', 'statusBadge',
         'hasLevel', 'canCreateDocuments'];
@@ -224,7 +249,7 @@ test('review.js only uses globals that app.js exports (no missing cross-file dep
 });
 
 test('auth.js only uses globals that app.js exports (no missing cross-file deps)', () => {
-    const APP_GLOBALS_USED_BY_AUTH = ['esc', 'el', 'api', 'setMain', 'state',
+    const APP_GLOBALS_USED_BY_AUTH = ['esc', 'el', 'api', 'setMain', 'state', 't',
         'openModal', 'closeModal', 'updateHeader', 'showError'];
 
     const appSrc  = readSrc('app.js');
@@ -239,7 +264,7 @@ test('auth.js only uses globals that app.js exports (no missing cross-file deps)
 });
 
 test('selection.js only uses globals that app.js exports (no missing cross-file deps)', () => {
-    const APP_GLOBALS_USED_BY_SELECTION = ['esc', 'el', 'api', 'state', 'openModal', 'closeModal',
+    const APP_GLOBALS_USED_BY_SELECTION = ['esc', 'el', 'api', 'state', 't', 'openModal', 'closeModal',
         'showToast', 'hasLevel', 'openProposeModal'];
 
     const appSrc  = readSrc('app.js');

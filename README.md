@@ -66,6 +66,7 @@ There is **no bundler, no transpiler, no framework**. The frontend is a single H
 - **Comment heatmap** — each proposal card shows a 💬 N comment count, coloured orange/red when the proposal holds a configurable share of all document comments (`COMMENT_HEAT_ORANGE` / `COMMENT_HEAT_RED`)
 - Variant relationships: `based_on`, `overlaps`, `conflicts`, `supersedes`
 - Withdraw your own proposals
+- **Norwegian and English interface** — a `NO`/`EN` button in the header switches the language (stored in the browser like the theme); `DEFAULT_LANG` sets the default per deployment; Phase L.1 covers the proposing flow, the rest follows `specs/localization-plan.md`
 - **Proposal detail page** — heading shows "Proposal #N"; ← Prev / Next → arrows navigate between proposals in document order with tooltips; Back to document scrolls to the proposal's location; line context preview (Original/Proposed toggle) shows affected lines with inline highlights, *Show N lines around* widens it to the surrounding lines (`PROPOSAL_CONTEXT_LINES`, default 3) with a *Go to document* jump
 - **Share proposal** — Share button on every proposal opens a modal with a direct link and Copy button; proposer can toggle "Allow anyone to view" to enable anonymous access via the link; anonymous visitors see a simplified view (title, rationale, diff + login prompt)
 
@@ -328,6 +329,7 @@ All variables are optional in development. Production requires `SESSION_SECRET` 
 | `COMMENT_HEAT_ORANGE` | `10` | Heatmap: % of document comments for orange |
 | `COMMENT_HEAT_RED` | `25` | Heatmap: % of document comments for red |
 | `TOAST_DISMISS_SECONDS` | `30` | Toast notification auto-dismiss |
+| `DEFAULT_LANG` | `en` | Interface language for visitors who have not picked one with the header toggle: `en` or `no` (Bokmål) |
 | `PROPOSAL_CONTEXT_LINES` | `3` | Lines shown before and after the changed lines by *Show N lines around* on a proposal page |
 | `TUTORIAL_HIDE` | *(empty)* | Comma-separated video file names in `public/video/` to leave off the login page and footer without deleting them |
 | `VOTING_COUNTDOWN_DEFAULT_MINUTES` | `5` | Default countdown in the schedule-voting form |
@@ -526,7 +528,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Configurable majority thresholds (UC-17) — simple / absolute / ⅔ / ¾; per-document default in settings with per-proposal override during the vote
 - [x] Fork a variant (UC-16) — propose a new variant based on an existing one via the `based_on` relation
 - [x] Supervisor access role (UC-19) — between voter and editor; runs the voting process (review, conflicts, tallies, voting-cycle transitions, invites up to own level) without document-editing rights
-- [x] Playwright e2e suite (`npm run test:e2e`) — 108 tests covering all 13 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Playwright e2e suite (`npm run test:e2e`) — 110 tests covering all 13 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
 - [x] Access hardening + guard rails (2026-07-11) — single `resolveAccessLevel()` decision for every access check (closed a read hole in `/lines`/`/text`/`/variants`), superadmin acts as document admin everywhere, drafts never readable via `default_access`; read-access matrix tests (Group Y), pure-helper unit tests (`src/lib/text.js`), OTP/session expiry tests, backend↔frontend threshold sync contract
 - [x] Resolved text readable by all participants (US-10 alignment, 2026-07-11) — viewer+ on `resolved`/`archived` docs; final-voting preview stays supervisor+
 - [x] Comment editing UI (UC-20, 2026-07-11) — inline author edit within the window, "edited" marker, reply-grace window and "parent comment was edited" hint, previous text kept in the activity log

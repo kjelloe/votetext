@@ -234,6 +234,7 @@ function clientConfig() {
         voting_countdown_default_minutes: parseInt(process.env.VOTING_COUNTDOWN_DEFAULT_MINUTES || '5'),
         comment_edit_window_minutes: parseInt(process.env.COMMENT_EDIT_WINDOW_MINUTES || '30'),
         proposal_context_lines: parseInt(process.env.PROPOSAL_CONTEXT_LINES || '3'),
+        default_lang: process.env.DEFAULT_LANG === 'no' ? 'no' : 'en',
         tutorial_videos: tutorialVideos,
     };
 }

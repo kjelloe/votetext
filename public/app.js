@@ -5,6 +5,7 @@ const state = {
     user: null,
     config: {},
     docLines: {},        // docId → { page → lines[] }
+    lang: 'en',          // interface language: localStorage vt_lang, else config.default_lang (Phase L)
     docCache: {},        // docId → document
     pendingVariantJump: null,  // { docId, page, lineStart } — consumed once by viewDocument
     commentSort: 'chrono',     // sort mode for comment thread on variant page
@@ -32,19 +33,27 @@ function esc(str) {
     return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
 }
 
+// Interface text: the key is the English string; public/i18n.js holds the other languages. {name} placeholders
+// are filled from vars as given — pass escaped values where the result goes into HTML, as with any template.
+function t(key, vars) {
+    const dict = (typeof I18N !== 'undefined' && I18N[state.lang]) || {};
+    const s = dict[key] || key;
+    return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+}
+
 function timeAgo(isoDate) {
     if (!isoDate) return '';
     const diff = Date.now() - new Date(isoDate).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
+    if (mins < 1) return t('just now');
+    if (mins < 60) return t('{n}m ago', { n: mins });
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
+    if (hrs < 24) return t('{n}h ago', { n: hrs });
+    return t('{n}d ago', { n: Math.floor(hrs / 24) });
 }
 
 function statusBadge(status) {
-    return `<span class="status-badge status-${esc(status)}">${esc(status.replace('_', ' '))}</span>`;
+    return `<span class="status-badge status-${esc(status)}">${esc(t(status.replace('_', ' ')))}</span>`;
 }
 
 function startCooldown(btn, label, seconds) {
@@ -79,7 +88,7 @@ async function api(method, path, body = null) {
         location.hash = '#/login';
     }
     if (!res.ok) {
-        const err = new Error(data.error || `HTTP ${res.status}`);
+        const err = new Error(data.error ? t(data.error) : `HTTP ${res.status}`);
         err.status = res.status;
         err.data = data;
         throw err;
@@ -122,9 +131,9 @@ function showToast(msg, link, dismissSeconds) {
     if (!container) return;
     const id = 'toast-' + Date.now();
     const toast = el('div', { class: 'toast', id });
-    const linkHtml = link && typeof link === 'object' ? ` <a href="${esc(link.href)}" class="toast-link">${esc(link.label || 'Open')}</a>`
-        : link ? ` <a href="#/documents/${esc(link)}" class="toast-link">View</a>` : '';
-    toast.innerHTML = `<span>${esc(msg)}</span>${linkHtml}<button class="toast-dismiss" title="Dismiss">×</button>`;
+    const linkHtml = link && typeof link === 'object' ? ` <a href="${esc(link.href)}" class="toast-link">${esc(link.label || t('Open'))}</a>`
+        : link ? ` <a href="#/documents/${esc(link)}" class="toast-link">${t('View')}</a>` : '';
+    toast.innerHTML = `<span>${esc(msg)}</span>${linkHtml}<button class="toast-dismiss" title="${t('Dismiss')}">×</button>`;
     container.append(toast);
     toast.querySelector('.toast-dismiss').addEventListener('click', () => toast.remove());
     const a = toast.querySelector('.toast-link');
@@ -227,7 +236,7 @@ function openModal(contentHtml, title = '') {
 // Escape and a click on the dim overlay are easy to hit by accident; ask before dropping typed text (K.4)
 function requestCloseModal() {
     const dirty = [...modalInitial].some(([n, v]) => document.contains(n) && n.value !== v);
-    if (dirty && !confirm('Discard what you typed?')) return;
+    if (dirty && !confirm(t('Discard what you typed?'))) return;
     closeModal();
 }
 
@@ -476,16 +485,16 @@ async function viewDocument(docId) {
 
     function controlsHtml() {
         return `<div class="proposal-controls">
-            <select class="proposal-filter" aria-label="Show">
-                <option value="all">All (${variants.length})</option>
-                <option value="page">This page (${getPageVariants().length})</option>
-                ${canFilterUnvoted ? `<option value="unvoted">Not yet voted by me (${variants.filter(isUnvoted).length})</option>` : ''}
+            <select class="proposal-filter" aria-label="${t('Show')}">
+                <option value="all">${t('All ({n})', { n: variants.length })}</option>
+                <option value="page">${t('This page ({n})', { n: getPageVariants().length })}</option>
+                ${canFilterUnvoted ? `<option value="unvoted">${t('Not yet voted by me ({n})', { n: variants.filter(isUnvoted).length })}</option>` : ''}
             </select>
-            <select class="proposal-sort" aria-label="Order">
-                <option value="doc">Document order</option>
-                <option value="discussed">Most discussed</option>
-                <option value="voted">Most voted</option>
-                <option value="newest">Newest</option>
+            <select class="proposal-sort" aria-label="${t('Order')}">
+                <option value="doc">${t('Document order')}</option>
+                <option value="discussed">${t('Most discussed')}</option>
+                <option value="voted">${t('Most voted')}</option>
+                <option value="newest">${t('Newest')}</option>
             </select>
         </div>`;
     }
@@ -495,12 +504,12 @@ async function viewDocument(docId) {
         const base = filter === 'page' ? getPageVariants() : filter === 'unvoted' ? variants.filter(isUnvoted) : variants;
         const displayed = sortProposals(base, prefs.sort);
         const totalComments = variants.reduce((s, v) => s + (v.comment_count || 0), 0);
-        const emptyText = filter === 'page' ? 'No proposals on this page.' : filter === 'unvoted' ? 'You have voted on every open proposal.' : 'No proposals yet.';
+        const emptyText = filter === 'page' ? t('No proposals on this page.') : filter === 'unvoted' ? t('You have voted on every open proposal.') : t('No proposals yet.');
         const html = displayed.length === 0
             ? `<p class="text-muted">${emptyText}</p>`
             : displayed.map(v => renderVariantCard(v, overlapMap[v.id] || [], totalComments, heatConfig)).join('');
         // The controls are built once per holder and only their counts and values refreshed, so an open select keeps focus
-        const counts = { all: `All (${variants.length})`, page: `This page (${getPageVariants().length})`, unvoted: `Not yet voted by me (${variants.filter(isUnvoted).length})` };
+        const counts = { all: t('All ({n})', { n: variants.length }), page: t('This page ({n})', { n: getPageVariants().length }), unvoted: t('Not yet voted by me ({n})', { n: variants.filter(isUnvoted).length }) };
         for (const holder of document.querySelectorAll('.proposal-controls-holder')) {
             if (!holder.querySelector('.proposal-controls')) {
                 holder.innerHTML = controlsHtml();
@@ -514,14 +523,14 @@ async function viewDocument(docId) {
         }
         for (const list of document.querySelectorAll('#variants-list, #variants-list-sheet')) list.innerHTML = html;
         const bottomBtn = document.getElementById('bottom-proposals-btn');
-        if (bottomBtn) bottomBtn.textContent = `${variants.length} proposal${variants.length === 1 ? '' : 's'}`;
+        if (bottomBtn) bottomBtn.textContent = variants.length === 1 ? t('{n} proposal', { n: 1 }) : t('{n} proposals', { n: variants.length });
     }
 
     const varSection = el('div', { class: 'sidebar-section' });
     varSection.innerHTML = `
         <div class="sidebar-header">
-            <span>Proposals</span>
-            ${canPropose ? `<button class="btn btn-primary btn-sm" id="propose-btn">Propose</button>` : ''}
+            <span>${t('Proposals')}</span>
+            ${canPropose ? `<button class="btn btn-primary btn-sm" id="propose-btn">${t('Propose')}</button>` : ''}
         </div>
         <div class="proposal-controls-holder"></div>
         <div class="sidebar-body" id="variants-list"></div>
@@ -529,7 +538,7 @@ async function viewDocument(docId) {
 
     // Phone-only sticky bar: the sidebar stacks below the whole text on narrow screens
     const bottomBar = el('div', { class: 'doc-bottom-bar', id: 'doc-bottom-bar' });
-    bottomBar.innerHTML = `<button class="btn btn-ghost" id="bottom-proposals-btn">${esc(variants.length)} proposals</button>${canPropose ? '<button class="btn btn-primary" id="bottom-propose-btn">Propose</button>' : ''}`;
+    bottomBar.innerHTML = `<button class="btn btn-ghost" id="bottom-proposals-btn">${variants.length === 1 ? t('{n} proposal', { n: 1 }) : t('{n} proposals', { n: esc(variants.length) })}</button>${canPropose ? `<button class="btn btn-primary" id="bottom-propose-btn">${t('Propose')}</button>` : ''}`;
 
     sidebar.append(metaSection, varSection);
     wrap.append(textPanel, sidebar, bottomBar);
@@ -626,7 +635,7 @@ async function viewDocument(docId) {
             const targetPage = parseInt(card.dataset.pageStart);
             if (!isNaN(targetPage)) {
                 const gotoLink = card.querySelector('.goto-link');
-                if (gotoLink) { gotoLink.textContent = `↗ p.${targetPage}`; gotoLink.dataset.page = targetPage; gotoLink.style.display = ''; }
+                if (gotoLink) { gotoLink.textContent = t('↗ p.{n}', { n: targetPage }); gotoLink.dataset.page = targetPage; gotoLink.style.display = ''; }
             }
             const overlapIndicator = card.querySelector('.overlap-indicator');
             if (overlapIndicator) overlapIndicator.style.display = '';
@@ -783,7 +792,7 @@ async function viewDocument(docId) {
         renderLines(linesContainer, state.docLines[docId][currentPage] || [], variants);
         renderVariantList();
         const mine = variants.find(x => x.id === created.id);
-        showToast(`Proposal #${mine ? mine.proposal_num : created.id} added`, { href: `#/variants/${created.id}`, label: 'Open' });
+        showToast(t('Proposal #{n} added', { n: mine ? mine.proposal_num : created.id }), { href: `#/variants/${created.id}`, label: t('Open') });
     }
 
     // Propose: sidebar button, phone bottom bar, and the floating selection toolbar (selection.js)
@@ -918,9 +927,9 @@ function renderPagination(container, currentPage, totalPages, docId) {
            <button class="btn btn-ghost btn-sm" data-action="jump">Go</button>`
         : '';
     container.innerHTML = `
-        <button class="btn btn-ghost btn-sm" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>← Prev</button>
+        <button class="btn btn-ghost btn-sm" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>${t('← Prev')}</button>
         <span class="pagination-info">Page ${currentPage} of ${totalPages}</span>
-        <button class="btn btn-ghost btn-sm" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>Next →</button>
+        <button class="btn btn-ghost btn-sm" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>${t('Next →')}</button>
         ${jumpControl}
     `;
 }
@@ -928,22 +937,22 @@ function renderPagination(container, currentPage, totalPages, docId) {
 function renderVariantCard(v, overlaps = [], totalComments = 0, heatConfig = { orange: 10, red: 25 }) {
     const numPrefix = v.proposal_num ? `<span class="variant-num">#${esc(v.proposal_num)}</span> ` : '';
     const lineRange = v.line_start != null
-        ? (v.line_start === v.line_end ? `line ${esc(v.line_start)}` : `lines ${esc(v.line_start)}–${esc(v.line_end)}`)
+        ? (v.line_start === v.line_end ? t('line {n}', { n: esc(v.line_start) }) : t('lines {a}–{b}', { a: esc(v.line_start), b: esc(v.line_end) }))
         : '';
     const authorTip = esc([v.proposer_name, v.proposer_org].filter(Boolean).join(' · '));
-    const author = `<span class="author-tip" title="${authorTip}">by ${esc(v.proposer_name)}</span>`;
+    const author = `<span class="author-tip" title="${authorTip}">${t('by {name}', { name: esc(v.proposer_name) })}</span>`;
     const meta = [statusBadge(v.status), lineRange, author, timeAgo(v.created_at)].filter(Boolean).join(' · ');
     const overlapNums = overlaps.map(o => `#${o.num}`).join(', ');
     const overlapIndicator = overlaps.length
-        ? `<span class="overlap-indicator" style="display:none" data-overlap-ids="${esc(overlaps.map(o => o.id).join(','))}" title="Overlaps with ${esc(overlapNums)}">⊕ ${esc(overlapNums)}</span>`
+        ? `<span class="overlap-indicator" style="display:none" data-overlap-ids="${esc(overlaps.map(o => o.id).join(','))}" title="${t('Overlaps with {nums}', { nums: esc(overlapNums) })}">⊕ ${esc(overlapNums)}</span>`
         : '';
     const cc = v.comment_count || 0;
     const pct = totalComments > 0 ? (cc / totalComments) * 100 : 0;
     const heatClass = pct >= heatConfig.red ? 'comment-heat-red' : pct >= heatConfig.orange ? 'comment-heat-orange' : '';
-    const commentBubble = `<span class="comment-bubble ${heatClass}" title="${esc(cc)} comment${cc !== 1 ? 's' : ''}">💬 ${esc(cc)}</span>`;
+    const commentBubble = `<span class="comment-bubble ${heatClass}" title="${cc === 1 ? t('{n} comment', { n: 1 }) : t('{n} comments', { n: esc(cc) })}">💬 ${esc(cc)}</span>`;
     return `
         <div class="variant-card" tabindex="0" data-id="${esc(v.id)}" data-char-start="${esc(v.char_start)}" data-char-end="${esc(v.char_end)}" data-line-start="${esc(v.line_start ?? '')}" data-page-start="${esc(v.page_start ?? '')}">
-            <div class="variant-card-title">${numPrefix}${esc(v.title) || esc(v.operation) + ' at ' + esc(v.char_start)}</div>
+            <div class="variant-card-title">${numPrefix}${esc(v.title) || t('{op} at {pos}', { op: esc(t(v.operation)), pos: esc(v.char_start) })}</div>
             <div class="variant-card-meta">${meta}</div>
             <div class="variant-card-footer">
                 <div class="vote-mini">
@@ -954,7 +963,7 @@ function renderVariantCard(v, overlaps = [], totalComments = 0, heatConfig = { o
                 </div>
                 <div class="card-footer-right">
                     ${overlapIndicator}
-                    <a class="goto-link" style="display:none" title="Go to page"></a>
+                    <a class="goto-link" style="display:none" title="${t('Go to page')}"></a>
                 </div>
             </div>
         </div>`;
@@ -993,12 +1002,12 @@ function resolveSelectionOffset(node, nodeOffset) {
 function openProposeModal(doc, selection, onCreated) {
     const hasSelection = !!(selection && selection.char_start < selection.char_end);
     const selInfo = hasSelection
-        ? `Selected range: chars ${selection.char_start}–${selection.char_end}`
-        : 'No text selected — select text in the document before proposing';
+        ? t('Selected range: chars {a}–{b}', { a: selection.char_start, b: selection.char_end })
+        : t('No text selected — select text in the document before proposing');
 
     const selPreview = hasSelection && selection.text
         ? `<details class="selected-text-collapsible" open>
-               <summary>Selected text</summary>
+               <summary>${t('Selected text')}</summary>
                <pre class="selected-text-preview">${esc(selection.text)}</pre>
            </details>`
         : '';
@@ -1006,32 +1015,32 @@ function openProposeModal(doc, selection, onCreated) {
     openModal(`
         ${selPreview}
         <div class="form-group">
-            <label>Operation</label>
+            <label>${t('Operation')}</label>
             <select id="op-type">
-                <option value="replace">Replace</option>
-                <option value="insert">Insert</option>
-                <option value="delete">Delete</option>
+                <option value="replace">${t('Replace')}</option>
+                <option value="insert">${t('Insert')}</option>
+                <option value="delete">${t('Delete')}</option>
             </select>
         </div>
         <div class="form-group" id="new-text-group">
-            <label>New text</label>
-            <textarea id="new-text" placeholder="Replacement or inserted text"></textarea>
+            <label>${t('New text')}</label>
+            <textarea id="new-text" placeholder="${t('Replacement or inserted text')}"></textarea>
         </div>
         <div class="form-group">
-            <label>Title <span class="text-muted">(brief summary)</span></label>
-            <input type="text" id="var-title" placeholder="What does this change do?">
+            <label>${t('Title')} <span class="text-muted">${t('(brief summary)')}</span></label>
+            <input type="text" id="var-title" placeholder="${t('What does this change do?')}">
         </div>
         <div class="form-group">
-            <label>Rationale <span class="text-muted">(optional)</span></label>
-            <textarea id="var-rationale" style="min-height:80px" placeholder="Why is this change needed?"></textarea>
+            <label>${t('Rationale')} <span class="text-muted">${t('(optional)')}</span></label>
+            <textarea id="var-rationale" style="min-height:80px" placeholder="${t('Why is this change needed?')}"></textarea>
         </div>
         <div class="selection-info">${esc(selInfo)}</div>
         <p id="propose-err" class="error-msg" style="display:none"></p>
         <div class="form-actions">
-            <button id="propose-submit" class="btn btn-primary" ${hasSelection ? '' : 'disabled'}>Submit proposal</button>
-            <button class="btn btn-ghost modal-cancel">Cancel</button>
+            <button id="propose-submit" class="btn btn-primary" ${hasSelection ? '' : 'disabled'}>${t('Submit proposal')}</button>
+            <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
         </div>
-    `, 'Propose variant');
+    `, t('Propose variant'));
     if (hasSelection) markSelectedLines(selection);
 
     document.getElementById('op-type').addEventListener('change', e => {
@@ -1048,7 +1057,7 @@ function openProposeModal(doc, selection, onCreated) {
         const rationale = document.getElementById('var-rationale').value.trim();
 
         const btn = document.getElementById('propose-submit');
-        btn.disabled = true; btn.textContent = 'Submitting…';
+        btn.disabled = true; btn.textContent = t('Submitting…');
         try {
             const data = await api('POST', `/documents/${doc.id}/variants`, {
                 char_start: selection.char_start, char_end: selection.char_end,
@@ -1060,9 +1069,9 @@ function openProposeModal(doc, selection, onCreated) {
         } catch (err) {
             errEl.textContent = err.message; errEl.style.display = '';
             if (err.status === 429 && err.data && err.data.retry_after) {
-                startCooldown(btn, 'Submit proposal', err.data.retry_after);
+                startCooldown(btn, t('Submit proposal'), err.data.retry_after);
             } else {
-                btn.disabled = false; btn.textContent = 'Submit proposal';
+                btn.disabled = false; btn.textContent = t('Submit proposal');
             }
         }
     });
@@ -1137,7 +1146,7 @@ async function viewVariant(variantId) {
         (doc && doc.status === 'open' ? hasLevel(doc, 'proposer') : ['voting', 'final_voting'].includes(doc && doc.status) && hasLevel(doc, 'supervisor'));
     const variantOpen = !['withdrawn', 'rejected', 'not_applicable', 'merged'].includes(v.status);
     const canVote = votingOpen(doc) && variantOpen;
-    const voteNote = !state.user ? 'Log in to vote' : canVote ? '' : (!variantOpen ? 'This proposal is no longer open for voting' : hasLevel(doc, 'voter') ? 'Voting on proposals is closed' : 'Voter access is required to vote');
+    const voteNote = !state.user ? t('Log in to vote') : canVote ? '' : (!variantOpen ? t('This proposal is no longer open for voting') : hasLevel(doc, 'voter') ? t('Voting on proposals is closed') : t('Voter access is required to vote'));
     const numOf = id => { const m = rawVariants.find(x => x.id === id); return m ? `#${m.proposal_num}` : ''; };
     const basedOn = (relData.relations || []).filter(r => r.relation_type === 'based_on' && r.from_variant_id === variantId);
     const forks = (relData.relations || []).filter(r => r.relation_type === 'based_on' && r.to_variant_id === variantId);
@@ -1151,22 +1160,22 @@ async function viewVariant(variantId) {
 
     wrap.innerHTML = `
         <div class="variant-nav-row">
-            ${doc ? `<button id="back-to-doc-btn" class="btn btn-ghost btn-sm">← Back to document</button>` : '<span></span>'}
+            ${doc ? `<button id="back-to-doc-btn" class="btn btn-ghost btn-sm">${t('← Back to document')}</button>` : '<span></span>'}
             <div class="variant-nav-arrows">
-                ${prevV ? `<button class="btn btn-ghost variant-nav-arrow" data-nav-id="${esc(prevV.id)}" title="${esc(prevLabel)}">← <span class="nav-arrow-label">Prev</span></button>` : ''}
-                ${nextV ? `<button class="btn btn-ghost variant-nav-arrow" data-nav-id="${esc(nextV.id)}" title="${esc(nextLabel)}"><span class="nav-arrow-label">Next</span> →</button>` : ''}
+                ${prevV ? `<button class="btn btn-ghost variant-nav-arrow" data-nav-id="${esc(prevV.id)}" title="${esc(prevLabel)}">← <span class="nav-arrow-label">${t('Prev')}</span></button>` : ''}
+                ${nextV ? `<button class="btn btn-ghost variant-nav-arrow" data-nav-id="${esc(nextV.id)}" title="${esc(nextLabel)}"><span class="nav-arrow-label">${t('Next')}</span> →</button>` : ''}
             </div>
         </div>
         <div class="card">
             <div class="flex justify-between items-center mb-1">
-                <h1 class="proposal-heading">Proposal ${proposalNum ? `#${esc(proposalNum)}` : ''}</h1>
-                <div class="flex gap-1 items-center">${statusBadge(v.status)}<button id="share-variant-btn" class="btn btn-ghost btn-sm">Share</button>${canFork ? '<button id="fork-variant-btn" class="btn btn-ghost btn-sm">Fork</button>' : ''}${state.canModerate ? (v.is_hidden ? '<button id="mod-unhide-btn" class="btn btn-ghost btn-sm">Unhide</button>' : '<button id="mod-hide-btn" class="btn btn-ghost btn-sm">Hide</button>') : ''}</div>
+                <h1 class="proposal-heading">${t('Proposal')} ${proposalNum ? `#${esc(proposalNum)}` : ''}</h1>
+                <div class="flex gap-1 items-center">${statusBadge(v.status)}<button id="share-variant-btn" class="btn btn-ghost btn-sm">${t('Share')}</button>${canFork ? `<button id="fork-variant-btn" class="btn btn-ghost btn-sm">${t('Fork')}</button>` : ''}${state.canModerate ? (v.is_hidden ? `<button id="mod-unhide-btn" class="btn btn-ghost btn-sm">${t('Unhide')}</button>` : `<button id="mod-hide-btn" class="btn btn-ghost btn-sm">${t('Hide')}</button>`) : ''}</div>
             </div>
-            ${v.is_hidden ? '<div class="alert alert-error">Hidden by moderator — participants cannot see this proposal.</div>' : ''}
+            ${v.is_hidden ? `<div class="alert alert-error">${t('Hidden by moderator — participants cannot see this proposal.')}</div>` : ''}
             ${v.title ? `<p style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">${esc(v.title)}</p>` : ''}
             <p class="text-muted mb-2">
-                ${esc(v.operation)} · ${v.operation === 'insert' ? `char ${esc(v.char_start)}` : `chars ${esc(v.char_start)}–${esc(v.char_end)}`} ·
-                proposed by <strong>${esc(v.proposer_name)}</strong> · ${timeAgo(v.created_at)}
+                ${esc(t(v.operation))} · ${v.operation === 'insert' ? t('char {n}', { n: esc(v.char_start) }) : t('chars {a}–{b}', { a: esc(v.char_start), b: esc(v.char_end) })} ·
+                ${t('proposed by {name}', { name: `<strong>${esc(v.proposer_name)}</strong>` })} · ${timeAgo(v.created_at)}
             </p>
             ${relationLine ? `<p class="text-muted mb-2" id="variant-relations">${relationLine}</p>` : ''}
             ${v.rationale ? `<p style="border-left:3px solid var(--color-border);padding:.5rem .75rem;font-style:italic;margin-bottom:.5rem">${esc(v.rationale)}</p>` : ''}
@@ -1179,13 +1188,13 @@ async function viewVariant(variantId) {
             <div class="line-preview-section">
                 <div class="line-preview-header">
                     <div class="flex gap-1 items-center">
-                        <button id="preview-orig-btn" class="btn btn-primary btn-sm">Original</button>
-                        <button id="preview-prop-btn" class="btn btn-ghost btn-sm">Proposed</button>
-                        <span class="text-muted" style="font-size:0.8125rem">In context</span>
+                        <button id="preview-orig-btn" class="btn btn-primary btn-sm">${t('Original')}</button>
+                        <button id="preview-prop-btn" class="btn btn-ghost btn-sm">${t('Proposed')}</button>
+                        <span class="text-muted" style="font-size:0.8125rem">${t('In context')}</span>
                     </div>
                     <div class="flex gap-1 items-center">
-                        ${contextLines ? `<button id="preview-context-btn" class="btn btn-ghost btn-sm" title="Show the lines around the change">Show ${esc(String(contextLines))} lines around</button>` : ''}
-                        ${doc ? '<button id="preview-goto-btn" class="btn btn-ghost btn-sm">Go to document ↗</button>' : ''}
+                        ${contextLines ? `<button id="preview-context-btn" class="btn btn-ghost btn-sm" title="${t('Show the lines around the change')}">${t('Show {n} lines around', { n: esc(String(contextLines)) })}</button>` : ''}
+                        ${doc ? `<button id="preview-goto-btn" class="btn btn-ghost btn-sm">${t('Go to document ↗')}</button>` : ''}
                     </div>
                 </div>
                 <div id="line-preview-content" class="line-preview-block"></div>
@@ -1193,14 +1202,14 @@ async function viewVariant(variantId) {
 
             ${state.user && v.proposed_by === state.user.id && v.status === 'pending' && doc && ['draft', 'open'].includes(doc.status) ? `
                 <div class="flex gap-1 mt-2">
-                    ${v.final_yes == null ? '<button id="edit-variant-btn" class="btn btn-ghost btn-sm">Edit</button>' : '<span class="text-muted" id="variant-locked-note">Locked: a recorded tally was kept when voting was reopened</span>'}
-                    <button id="withdraw-variant-btn" class="btn btn-danger btn-sm">Withdraw</button>
+                    ${v.final_yes == null ? `<button id="edit-variant-btn" class="btn btn-ghost btn-sm">${t('Edit')}</button>` : `<span class="text-muted" id="variant-locked-note">${t('Locked: a recorded tally was kept when voting was reopened')}</span>`}
+                    <button id="withdraw-variant-btn" class="btn btn-danger btn-sm">${t('Withdraw')}</button>
                 </div>` : ''}
         </div>
 
         <div class="card" id="vote-card">
             <div class="sidebar-header" style="margin:-1.25rem -1.25rem 1rem;padding:.875rem 1.25rem;background:var(--color-bg-secondary);border-bottom:1px solid var(--color-border);border-radius:12px 12px 0 0">
-                Votes
+                ${t('Votes')}
             </div>
             ${renderVoteSection(v, myVote, canVote, voteNote)}
         </div>
@@ -1293,7 +1302,7 @@ async function viewVariant(variantId) {
             previewEl.innerHTML = mode === 'orig' ? renderOriginalPreview(lines, v, withContext && affected) : renderProposedPreview(lines, v, withContext);
             origBtn.className = `btn btn-sm ${mode === 'orig' ? 'btn-primary' : 'btn-ghost'}`;
             propBtn.className = `btn btn-sm ${mode === 'orig' ? 'btn-ghost' : 'btn-primary'}`;
-            if (ctxBtn) ctxBtn.textContent = withContext ? 'Only the changed lines' : `Show ${contextLines} lines around`;
+            if (ctxBtn) ctxBtn.textContent = withContext ? t('Only the changed lines') : t('Show {n} lines around', { n: contextLines });
         }
         renderPreview();
         origBtn.addEventListener('click', () => { mode = 'orig'; renderPreview(); });
@@ -1358,7 +1367,7 @@ async function viewVariant(variantId) {
             v.votes_against = tallies.votes_against;
             v.votes_abstain = tallies.votes_abstain;
             voteCard.innerHTML = `
-                <div class="sidebar-header" style="margin:-1.25rem -1.25rem 1rem;padding:.875rem 1.25rem;background:var(--color-bg-secondary);border-bottom:1px solid var(--color-border);border-radius:12px 12px 0 0">Votes</div>
+                <div class="sidebar-header" style="margin:-1.25rem -1.25rem 1rem;padding:.875rem 1.25rem;background:var(--color-bg-secondary);border-bottom:1px solid var(--color-border);border-radius:12px 12px 0 0">${t('Votes')}</div>
                 ${renderVoteSection(v, currentVote, canVote, voteNote)}`;
         } catch (err) { alert(err.message); }
     });
@@ -1404,7 +1413,7 @@ async function viewVariant(variantId) {
     // Withdraw variant
     const withdrawBtn = document.getElementById('withdraw-variant-btn');
     if (withdrawBtn) withdrawBtn.addEventListener('click', async () => {
-        if (!confirm('Withdraw this variant?')) return;
+        if (!confirm(t('Withdraw this variant?'))) return;
         try {
             await api('DELETE', `/variants/${variantId}`);
             location.hash = `#/documents/${v.document_id}`;
@@ -1514,9 +1523,9 @@ function renderVoteSection(v, myVote, canVote = true, note = '') {
     const dis = canVote ? '' : ' disabled';
     return `
         <div class="vote-section">
-            <button class="vote-btn ${isFor ? 'active-for' : ''}" data-value="1"${dis}>▲ For <strong>${esc(v.votes_for)}</strong></button>
-            <button class="vote-btn ${isAgainst ? 'active-against' : ''}" data-value="-1"${dis}>▼ Against <strong>${esc(v.votes_against)}</strong></button>
-            <button class="vote-btn ${isAbstain ? 'active-abstain' : ''}" data-value="0"${dis}>◆ Abstain <strong>${esc(v.votes_abstain)}</strong></button>
+            <button class="vote-btn ${isFor ? 'active-for' : ''}" data-value="1"${dis}>▲ ${t('For')} <strong>${esc(v.votes_for)}</strong></button>
+            <button class="vote-btn ${isAgainst ? 'active-against' : ''}" data-value="-1"${dis}>▼ ${t('Against')} <strong>${esc(v.votes_against)}</strong></button>
+            <button class="vote-btn ${isAbstain ? 'active-abstain' : ''}" data-value="0"${dis}>◆ ${t('Abstain')} <strong>${esc(v.votes_abstain)}</strong></button>
             ${note ? `<span class="text-muted">${esc(note)}</span>` : ''}
         </div>`;
 }
@@ -1805,6 +1814,32 @@ function applyTheme() {
     btn.setAttribute('aria-pressed', String(dark));
     btn.title = btn.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
 }
+/* ===== Interface language (Phase L): localStorage vt_lang, else the deployment default from config ===== */
+function currentLang() {
+    let stored = null;
+    try { stored = localStorage.getItem('vt_lang'); } catch {}
+    if (stored === 'no' || stored === 'en') return stored;
+    return (state.config && state.config.default_lang) === 'no' ? 'no' : 'en';
+}
+function applyLang() {
+    state.lang = currentLang();
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
+    const btn = document.getElementById('lang-toggle');
+    const other = state.lang === 'no' ? 'en' : 'no';
+    btn.textContent = other.toUpperCase();
+    btn.lang = other;
+    btn.title = btn.ariaLabel = other === 'no' ? t('Switch to Norwegian') : t('Switch to English');
+}
+function wireLangToggle() {
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+        const next = state.lang === 'no' ? 'en' : 'no';
+        try { localStorage.setItem('vt_lang', next); } catch {}
+        applyLang();
+        runRoute();
+    });
+}
+
 function wireThemeToggle() {
     document.getElementById('theme-toggle').addEventListener('click', () => {
         const next = currentTheme() === 'dark' ? 'light' : 'dark';
@@ -1825,6 +1860,8 @@ async function init() {
     } catch {
         try { state.config = (await api('GET', '/auth/config')).config || {}; } catch {}
     }
+    applyLang();
+    wireLangToggle();
     const tutorialLinks = document.getElementById('tutorial-links');
     for (const v of state.config.tutorial_videos || []) tutorialLinks.append(el('a', { class: 'footer-link', href: v.url, target: '_blank', rel: 'noopener' }, `${v.label} ↗`));
     updateHeader();

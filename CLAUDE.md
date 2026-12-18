@@ -69,7 +69,8 @@ public/
     review.js       — creator/supervisor/editor/admin views and modals: review, conflicts, final voting, resolved text, moderation, user admin, feedback page, manage-access, new document, document settings, status change
     selection.js    — floating Propose / Variant toolbar on a text selection (wired from viewDocument), fork modal, variant chooser, selected-line marks while a sheet is open, visualViewport tracking for the phone bottom sheet (budget 600 lines)
     style.css       — one token block first, every colour token a light-dark() pair (--color-*, --tint-*-bg/fg/border/soft, --radius-*, --font-*), then components that use only those names (a frontend contract test rejects hex colours and white/black rgba below the block and a document status without a .status-* rule); mobile-first
-    theme.js        — loaded from <head> (CSP: no inline scripts): sets data-theme on <html> from localStorage vt_theme before first paint; the toggle itself lives in app.js (applyTheme/wireThemeToggle)
+    theme.js        — loaded from <head> (CSP: no inline scripts): sets data-theme and lang on <html> from localStorage vt_theme / vt_lang before first paint; the toggles live in app.js (applyTheme/wireThemeToggle, applyLang/wireLangToggle)
+    i18n.js         — the Norwegian dictionary (I18N.no, keys = English source strings, plus dynamicKeys for status codes); t(key, vars) itself is declared in app.js; a frontend contract test keeps every t() key, data-i18n key and entry in sync — specs/localization-plan.md
 ```
 
 ---
@@ -118,6 +119,10 @@ const data = await api('POST', '/documents', { title, text });
 
 // Navigate via hash; never manipulate history directly
 location.hash = '#/documents/5';
+
+// Every user-visible string goes through t(): the key is the English text, and the same change adds the Norwegian
+// entry to public/i18n.js (the contract test fails otherwise). Pass escaped values as placeholders where the result is HTML.
+const label = t('Submit proposal'); const meta = t('line {n}', { n: esc(v.line_start) });
 
 // Show a control only when the server would allow the action — mirror the route's minLevel
 ${hasLevel(doc, 'supervisor') ? '<button id="doc-status-btn">Change status</button>' : ''}

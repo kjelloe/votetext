@@ -1,0 +1,78 @@
+'use strict';
+
+// Phase L — the proposing flow in Norwegian (vt_lang=no in localStorage, as the header toggle stores it)
+
+const { test, expect } = require('@playwright/test');
+const path = require('path');
+const { createDoc, AUTH_DIR } = require('./helpers');
+
+test.use({ storageState: path.join(AUTH_DIR, 'alice.json') });
+
+let docId;
+
+test.beforeAll(async () => {
+    docId = await createDoc('Norsk dokument', 'Første linje i teksten.\nAndre linje i teksten.\nTredje linje i teksten.');
+});
+
+test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('vt_lang', 'no'));
+});
+
+async function selectFirstWords(page, chars) {
+    await page.evaluate((n) => {
+        const span = document.querySelector('#doc-lines-container .line-text');
+        const range = document.createRange();
+        range.setStart(span.firstChild, 0);
+        range.setEnd(span.firstChild, n);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.querySelector('#doc-lines-container').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    }, chars);
+}
+
+test('the header, the sidebar and the propose modal are in Norwegian, and a proposal is submitted', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'no');
+    await expect(page.locator('#app-nav')).toContainText('Dokumenter');
+    await expect(page.locator('#app-nav')).toContainText('Aktivitet');
+    await expect(page.locator('#lang-toggle')).toHaveText('EN');
+    await expect(page.locator('.doc-sidebar .sidebar-header').filter({ hasText: 'Forslag' })).toBeVisible();
+    await expect(page.locator('#propose-btn')).toHaveText('Foreslå');
+    await selectFirstWords(page, 6);
+    await expect(page.locator('#sel-propose-btn')).toHaveText('Foreslå');
+    await page.locator('#sel-propose-btn').click();
+    await expect(page.locator('#modal-content')).toContainText('Foreslå endring');
+    await expect(page.locator('#modal-content')).toContainText('Merket tekst');
+    await expect(page.locator('#op-type option[value="delete"]')).toHaveText('Stryk');
+    await expect(page.locator('#var-title')).toHaveAttribute('placeholder', 'Hva gjør denne endringen?');
+    await page.locator('#new-text').fill('Fremste');
+    await page.locator('#var-title').fill('Bytt første ord');
+    await expect(page.locator('#propose-submit')).toHaveText('Send inn forslag');
+    await page.locator('#propose-submit').click();
+    await expect(page.locator('.toast')).toContainText('Forslag #1 lagt til');
+    const card = page.locator('.variant-card', { hasText: 'Bytt første ord' });
+    await expect(card.locator('.variant-card-meta')).toContainText('venter');
+    await expect(card.locator('.variant-card-meta')).toContainText('linje 1');
+    await expect(card.locator('.variant-card-meta')).toContainText('av Alice');
+    await expect(card.locator('.variant-card-meta')).toContainText('akkurat nå');
+    await expect(page.locator('.doc-sidebar .proposal-filter option[value="all"]')).toHaveText('Alle (1)');
+    await expect(page.locator('#bottom-proposals-btn')).toHaveText('1 forslag');
+});
+
+test('the proposal page is in Norwegian and the header toggle switches back to English', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}`);
+    await page.locator('.variant-card', { hasText: 'Bytt første ord' }).click();
+    await expect(page.locator('#back-to-doc-btn')).toHaveText('← Tilbake til dokumentet');
+    await expect(page.locator('#vote-card')).toContainText('Stemmer');
+    await expect(page.locator('.vote-btn[data-value="-1"]')).toContainText('Mot');
+    await expect(page.locator('.vote-btn[data-value="0"]')).toContainText('Avstår');
+    await expect(page.locator('#preview-context-btn')).toHaveText('Vis 3 linjer rundt');
+    await expect(page.locator('#preview-goto-btn')).toHaveText('Gå til dokumentet ↗');
+    await page.locator('#lang-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#lang-toggle')).toHaveText('NO');
+    await expect(page.locator('#back-to-doc-btn')).toHaveText('← Back to document');
+    await expect(page.locator('#app-nav')).toContainText('Documents');
+    expect(await page.evaluate(() => localStorage.getItem('vt_lang'))).toBe('en');
+});

@@ -999,6 +999,7 @@ test('GET /api/auth/me — returns config with voting defaults → 200', async (
     assert.equal(typeof r.data.config.toast_dismiss_seconds, 'number');
     assert.equal(typeof r.data.config.voting_countdown_default_minutes, 'number');
     assert.ok(Array.isArray(r.data.config.tutorial_videos), 'tutorial_videos lists the files under public/video/ (empty until published)');
+    assert.equal(r.data.config.default_lang, 'en', 'DEFAULT_LANG unset → English');
 });
 
 test('GET /api/auth/config — the same settings without a session, for the login page → 200', async () => {

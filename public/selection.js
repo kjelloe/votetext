@@ -18,7 +18,7 @@ let selGlobalsWired = false;
 function selectionToolbarEl() {
     let bar = document.getElementById('selection-toolbar');
     if (bar) return bar;
-    bar = el('div', { id: 'selection-toolbar', class: 'selection-toolbar hidden', role: 'toolbar', 'aria-label': 'Selection actions' });
+    bar = el('div', { id: 'selection-toolbar', class: 'selection-toolbar hidden', role: 'toolbar', 'aria-label': t('Selection actions') });
     const keepSelection = e => { e.preventDefault(); selToolbarPressedUntil = Date.now() + 500; };
     bar.addEventListener('pointerdown', keepSelection);
     bar.addEventListener('mousedown', keepSelection);
@@ -104,11 +104,11 @@ function selectionToolbarHtml(selection) {
     const forkable = forkableProposalsIn(selection);
     let variantBtn = '';
     if (forkable.length === 1) {
-        variantBtn = `<button class="btn btn-ghost btn-sm" id="sel-variant-btn" data-action="variant" data-variant-id="${esc(forkable[0].id)}" title="Same lines as #${esc(forkable[0].proposal_num)}, different wording">Variant of #${esc(forkable[0].proposal_num)}</button>`;
+        variantBtn = `<button class="btn btn-ghost btn-sm" id="sel-variant-btn" data-action="variant" data-variant-id="${esc(forkable[0].id)}" title="${t('Same lines as #{n}, different wording', { n: esc(forkable[0].proposal_num) })}">${t('Variant of #{n}', { n: esc(forkable[0].proposal_num) })}</button>`;
     } else if (forkable.length > 1) {
-        variantBtn = `<button class="btn btn-ghost btn-sm" id="sel-variant-btn" data-action="choose" title="Propose a different wording for one of ${esc(forkable.length)} proposals on these lines">Variant…</button>`;
+        variantBtn = `<button class="btn btn-ghost btn-sm" id="sel-variant-btn" data-action="choose" title="${t('Propose a different wording for one of {n} proposals on these lines', { n: esc(forkable.length) })}">${t('Variant…')}</button>`;
     }
-    return `<button class="btn btn-primary btn-sm" id="sel-propose-btn" data-action="propose">Propose</button>${variantBtn}`;
+    return `<button class="btn btn-primary btn-sm" id="sel-propose-btn" data-action="propose">${t('Propose')}</button>${variantBtn}`;
 }
 
 // Mirrors canFork on the proposal page: pending/conflict proposals, proposer+ while open,
@@ -152,19 +152,19 @@ async function openForkFromSelection(variantId) {
         const data = await api('GET', `/variants/${variantId}`);
         openForkModal(data.variant, selCtx && selCtx.onCreated);
     } catch (err) {
-        showToast(err.message || 'Could not load the proposal');
+        showToast(err.message || t('Could not load the proposal'));
     }
 }
 
 function openVariantChooser(selection) {
     const forkable = forkableProposalsIn(selection);
     openModal(`
-        <p class="text-muted mb-1">A variant keeps the proposal's lines and only changes the wording. For different lines, use <strong>Propose</strong> instead.</p>
+        <p class="text-muted mb-1">${t('A variant keeps the proposal\'s lines and only changes the wording. For different lines, use <strong>Propose</strong> instead.')}</p>
         <div class="sel-variant-choices">
-            ${forkable.map(v => `<button class="btn btn-ghost sel-variant-choice" data-variant-id="${esc(v.id)}">Variant of #${esc(v.proposal_num)} <span class="text-muted">${esc(v.title || v.operation)}</span></button>`).join('')}
+            ${forkable.map(v => `<button class="btn btn-ghost sel-variant-choice" data-variant-id="${esc(v.id)}">${t('Variant of #{n}', { n: esc(v.proposal_num) })} <span class="text-muted">${esc(v.title || t(v.operation))}</span></button>`).join('')}
         </div>
-        <div class="form-actions"><button class="btn btn-ghost modal-cancel">Cancel</button></div>
-    `, 'Which proposal?');
+        <div class="form-actions"><button class="btn btn-ghost modal-cancel">${t('Cancel')}</button></div>
+    `, t('Which proposal?'));
     document.getElementById('modal-content').addEventListener('click', e => {
         const btn = e.target.closest('.sel-variant-choice');
         if (!btn) return;
@@ -176,23 +176,23 @@ function openVariantChooser(selection) {
 /* ===== Fork modal (moved from viewVariant in app.js 2026-10-29; also opened from the toolbar) ===== */
 // onCreated: given on the document page (stay put, refresh, toast); absent on the proposal page (navigate)
 function openForkModal(v, onCreated) {
-    const defaultTitle = `Your variant of ${v.title || v.operation}`;
+    const defaultTitle = t('Your variant of {title}', { title: v.title || t(v.operation) });
     const parent = `<div class="fork-parent">
-            <div class="fork-parent-head">Variant of ${v.proposal_num ? `#${esc(v.proposal_num)} ` : ''}${esc(v.title || v.operation)}</div>
+            <div class="fork-parent-head">${t('Variant of {title}', { title: `${v.proposal_num ? `#${esc(v.proposal_num)} ` : ''}${esc(v.title || t(v.operation))}` })}</div>
             <pre>${esc(v.new_text || '')}</pre>
-            <div class="text-muted fork-parent-note">Same lines, your wording. Both go to the vote.</div>
+            <div class="text-muted fork-parent-note">${t('Same lines, your wording. Both go to the vote.')}</div>
         </div>`;
     openModal(`
         ${parent}
-        <div class="form-group"><label>Title</label><input type="text" id="fork-title" value="${esc(defaultTitle)}"></div>
-        <div class="form-group"><label>Proposed text</label><textarea id="fork-text" class="comment-form" rows="4"></textarea></div>
-        <div class="form-group"><label>Rationale</label><textarea id="fork-rationale" class="comment-form" rows="2" placeholder="Why does this variant differ?"></textarea></div>
+        <div class="form-group"><label>${t('Title')}</label><input type="text" id="fork-title" value="${esc(defaultTitle)}"></div>
+        <div class="form-group"><label>${t('Proposed text')}</label><textarea id="fork-text" class="comment-form" rows="4"></textarea></div>
+        <div class="form-group"><label>${t('Rationale')}</label><textarea id="fork-rationale" class="comment-form" rows="2" placeholder="${t('Why does this variant differ?')}"></textarea></div>
         <p id="fork-err" class="error-msg" style="display:none"></p>
         <div class="form-actions">
-            <button id="fork-submit-btn" class="btn btn-primary">Submit fork</button>
-            <button class="btn btn-ghost modal-cancel">Cancel</button>
+            <button id="fork-submit-btn" class="btn btn-primary">${t('Submit fork')}</button>
+            <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
         </div>
-    `, 'Fork proposal');
+    `, t('Fork proposal'));
     document.getElementById('fork-text').value = v.new_text;
     if (v.char_start != null && v.char_end != null) markSelectedLines(v);
     document.getElementById('fork-submit-btn').addEventListener('click', async () => {

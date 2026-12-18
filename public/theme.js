@@ -6,5 +6,7 @@
     try {
         var t = localStorage.getItem('vt_theme');
         if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('vt_lang');
+        if (l === 'no' || l === 'en') document.documentElement.lang = l;
     } catch (e) {}
 })();

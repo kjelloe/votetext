@@ -1027,6 +1027,28 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 
 ---
 
+## UC-33: Choose the interface language
+
+**Actor:** Any visitor, signed in or not.
+**Entry point:** The `NO` / `EN` button in the header, left of the theme toggle (shows the language that is *not* active).
+
+### Main flow
+
+1. The server sends `config.default_lang` (`DEFAULT_LANG` in `.env`: `en` unless set to `no`) with `/auth/me` and the public `/auth/config`.
+2. Without a stored choice the interface follows that default. `theme.js` copies a stored choice onto `<html lang>` before first paint; `app.js` sets `state.lang` once the config has loaded.
+3. Clicking the button stores the other language in `localStorage.vt_lang`, rewrites the static header labels (`data-i18n`), updates `<html lang>` and re-renders the current view through `runRoute()`.
+4. Every rendered string goes through `t(key, vars)` in `app.js`: the key is the English text, `public/i18n.js` holds the Norwegian (Bokmål) entries, a missing entry falls back to English. Status codes are looked up by their English word (`dynamicKeys`).
+
+### Rules
+
+- Phase L.1 (2026-12-18) covers the header, the proposing flow (sidebar, phone bar, selection toolbar, propose/fork modals, toast, proposal card), the proposal page controls and vote buttons, relative times and status badges. L.2–L.5 in `specs/localization-plan.md` cover the rest of the client, server messages, the login email, the videos and the Norwegian production default.
+- Server error texts arrive in English and are translated on the client by the same lookup (L.3 fills the dictionary).
+- No per-account setting: the choice lives in the browser, like the theme.
+
+**Tests:** the dictionary contract in `tests/frontend.test.js` (every `t()` key and `data-i18n` key has an entry, no entry unused, placeholders match, script order), `default_lang` in group J, `tests/e2e/norwegian.spec.js`.
+
+---
+
 ## UC-27: Close a document
 
 **Actor:** Document admin (the owner, or site superadmin).
