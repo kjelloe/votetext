@@ -278,6 +278,19 @@ test('GET /documents/:id/lines — page 1 returns lines with correct char offset
     assert.equal(lines[2].char_offset_start, 23);
 });
 
+test('GET /documents/:id/lines?line=N — answers with the page that holds line N; unknown line → 404', async () => {
+    const r = await req('GET', `/documents/${docId}/lines?line=1`, { cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    assert.equal(r.data.page, 1);
+    assert.ok(r.data.lines.some(l => l.line_num === 1), 'the page contains the line');
+    const last = db.prepare('SELECT MAX(line_num) AS n, MAX(page_num) AS p FROM document_lines WHERE document_id = ?').get(docId);
+    const r2 = await req('GET', `/documents/${docId}/lines?line=${last.n}`, { cookie: sessionCookie });
+    assert.equal(r2.data.page, last.p, 'the last line is on the last page');
+    const r3 = await req('GET', `/documents/${docId}/lines?line=99999`, { cookie: sessionCookie });
+    assert.equal(r3.status, 404);
+    assert.equal(r3.data.error, 'Line not found');
+});
+
 test('GET /documents/:id/lines — page 2 returns remaining lines', async () => {
     const r = await req('GET', `/documents/${docId}/lines?page=2`, { cookie: sessionCookie });
     assert.equal(r.status, 200);

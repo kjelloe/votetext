@@ -109,6 +109,8 @@ const I18N = {
         'No proposals yet.': 'Ingen forslag ennå.',
         '↗ p.{n}': '↗ s.{n}',
         'Go to page': 'Gå til siden',
+        'Copy link to this line': 'Kopier lenke til denne linjen',
+        'Link to line {n} copied': 'Lenke til linje {n} er kopiert',
         '← Prev': '← Forrige',
         'Next →': 'Neste →',
 
@@ -577,6 +579,7 @@ const I18N = {
         "Document must be in voting or final_voting status": "Dokumentet må være i avstemning eller endelig avstemning",
         "Document must be in voting status to edit conflict order": "Dokumentet må være i avstemning for å endre konfliktrekkefølgen",
         "Document not found": "Fant ikke dokumentet",
+    "Line not found": "Fant ikke linjen",
         "Email and code required": "E-post og kode må fylles ut",
         "Forking is only allowed on open, voting, or final_voting documents": "Varianter kan bare lages i åpne dokumenter, under avstemning eller endelig avstemning",
         "Hidden comments cannot be edited": "Skjulte kommentarer kan ikke redigeres",

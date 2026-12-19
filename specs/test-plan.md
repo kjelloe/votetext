@@ -34,6 +34,7 @@
 | B2 | Char offsets are contiguous and cover full text length | `char_offset_end` of last line equals `total_chars` − 1 |
 | B3 | Page breaks occur at correct line intervals | Lines per page matches `settings.lines_per_page` |
 | B4 | GET `/documents/:id/lines?page=2` | Returns lines for page 2 only |
+| B4b | GET `/documents/:id/lines?line=N` | 200 with `page` = the page holding line N and that page's lines; the last line maps to the last page; unknown N → 404 `Line not found` |
 | B5 | POST `/documents` with text exceeding `MAX_DOCUMENT_CHARS` | 400 |
 | B6 | POST `/documents` without title | 400 |
 | B7 | POST `/documents` without text | 400 |
@@ -639,7 +640,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Playwright E2E Suite
 
-> Tests live in `tests/e2e/*.spec.js` (116 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
+> Tests live in `tests/e2e/*.spec.js` (123 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
 > Requires system libs (`sudo npx playwright install-deps`) the first time; uses Firefox.
 > The suite manages its own server lifecycle and isolated DB — does not touch `votetext.db`.
 > Specs create their own documents via the API (`tests/e2e/helpers.js`) so they stay order-independent.
@@ -654,6 +655,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | `profile.spec.js` | US-1 | Profile completion modal: Save and continue stores the name; Skip proceeds (display name blanked in the DB first — see plan Q1) |
 | `navigation.spec.js` | US-2 | Doc list → open doc → line highlights → filter select All (1) / This page → card click → detail → back button → Show 3 lines around (7 dimmed-context lines, Proposed view keeps them) → Go to document; on a 3-lines-per-page document the surrounding lines come from the neighbouring pages |
 | `norwegian.spec.js` | UC-33 | `vt_lang=no` → html lang, header labels, Forslag/Foreslå, selection toolbar, propose modal (Stryk, placeholders), Send inn forslag → toast «Forslag #1 lagt til», card meta (venter, linje 1, av Alice, nå nettopp); proposal page (Tilbake, Stemmer, Mot/Avstår, Vis 3 linjer rundt) → header toggle back to English, stored; L.2: document list (Dokumenter, linjer, av Alice), document header (Innstillinger, Eksporter, Om dokumentet), comments (Eldste, placeholder, Publiser kommentar → «akkurat nå»), activity (Aktivitet, «kommenterte»); signed out: the login card is Norwegian and the toggle works before signing in; L.3: `#/variants/999999` → «Fant ikke forslaget», the propose option reads Stryk while the comment button reads Slett, the choice survives a reload; a 201-character title → the pattern-translated «tittel er for lang (maks 200 tegn)», Export menu and share modal labels; the supervisor review page (Løs konflikter, Linje, Skjul uten stemmer, badge «avstemning») |
+| `linkline.spec.js` | UC-34 | `#/documents/:id/line/7` → line 7 marked and in the viewport → pointer-down in the text clears; the theme toggle keeps the mark, a select in the view clears it; clicking a line number → toast «Link to line 4 copied» + mark; a line on page 3 of a paged document → «Page 3 of 3»; unknown line → document + toast «Line not found»; signed out: anonymous-view document → marked, login button shown; private document → login card → code → back to the line link, access message |
 | `comment.spec.js` | US-3 | Post comment (author + "just now") → indented reply → edit own comment (edited marker asserted, UC-20) → delete own reply |
 | `proposal.spec.js` | US-4, US-5 | Programmatic text selection → propose modal → submit → stays on the document with card + amber line + toast "Proposal #1 added" → toast **Open** → proposal page; submit disabled without selection; edit title/rationale; withdraw with confirm; Edit and Withdraw gone once voting starts |
 | `vote.spec.js` | US-6 | Cast For → change to Against → click again retracts → Abstain; sidebar tally reflects votes |

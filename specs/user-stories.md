@@ -51,6 +51,7 @@ The stories assume a document has already been created and is in **Open** status
 7. User hovers a proposal card and clicks the **↗ p.N** link that appears — the page jumps to the relevant line.
 8. User clicks the proposal card to open the full proposal detail page.
 9. User clicks the browser **Back** button (or the **← Document** link) to return to the document, scrolled back to the proposal's line.
+10. To point a colleague at a passage, the user clicks the line number: a link to that line is copied, and whoever opens it lands on the right page with the line marked until they start reading on their own.
 
 ---
 
@@ -227,7 +228,7 @@ The stories assume a document has already been created and is in **Open** status
 
 ## Coverage map
 
-> All 14 stories have Playwright coverage as of 2026-12-18 (116 tests in `tests/e2e/`: US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
+> All 14 stories have Playwright coverage as of 2026-12-18 (123 tests in `tests/e2e/`: US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
 
 | Story | Playwright priority | Video segment |
 |-------|--------------------|-|

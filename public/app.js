@@ -8,6 +8,8 @@ const state = {
     lang: 'en',          // interface language: localStorage vt_lang, else config.default_lang (Phase L)
     docCache: {},        // docId → document
     pendingVariantJump: null,  // { docId, page, lineStart } — consumed once by viewDocument
+    afterLogin: null,          // hash to return to after signing in (a shared link opened cold)
+    linkedLineClear: null,     // the one-shot listener that removes the shared-line mark
     commentSort: 'chrono',     // sort mode for comment thread on variant page
     commentAuthorId: null,     // user_id of the variant proposer (for Author's filter)
     lastActivityTime: null,    // ISO timestamp of newest activity event seen
@@ -312,6 +314,7 @@ const routes = [
     [/^#\/admin\/users$/, () => viewUserAdmin()],
     [/^#\/feedback$/, () => viewFeedback()],
     [/^#\/documents\/(\d+)$/, params => viewDocument(params[1])],
+    [/^#\/documents\/(\d+)\/line\/(\d+)$/, params => viewDocument(params[1], parseInt(params[2]))],
     [/^#\/variants\/(\d+)$/, params => viewVariant(params[1])],
     [/^#\/activity$/, viewActivity],
     [/^#\/profile$/, () => viewProfile()],
@@ -327,7 +330,11 @@ async function router() {
         const m = hash.match(pattern);
         if (m) {
             setMain(el('div', { class: 'loading-spinner' }, t('Loading…')));
-            try { await handler(m); } catch (err) { setMain(`<div class="page-container"><div class="alert alert-error">${esc(err.message)}</div></div>`); }
+            try { await handler(m); } catch (err) {
+                // A shared link opened without a session: sign in, then come back here
+                if (!state.user && (err.status === 401 || err.status === 403)) { state.afterLogin = hash; location.hash = '#/login'; return; }
+                setMain(`<div class="page-container"><div class="alert alert-error">${esc(err.message)}</div></div>`);
+            }
             return;
         }
     }
@@ -386,7 +393,7 @@ async function viewDocumentList() {
 }
 
 /* ===== View: Document ===== */
-async function viewDocument(docId) {
+async function viewDocument(docId, linkedLine = null) {
     const [docData, variantData] = await Promise.all([
         api('GET', `/documents/${docId}`),
         api('GET', `/documents/${docId}/variants`).catch(() => ({ variants: [] })),
@@ -827,6 +834,45 @@ async function viewDocument(docId) {
         state.pendingVariantJump = null;
         await navigatePage(jump.page, jump.lineStart);
     }
+
+    // A shared link to a line (UC-34): open its page, scroll to it and mark it until the reader acts
+    clearLinkedLine();
+    if (linkedLine) {
+        try {
+            const ld = await api('GET', `/documents/${docId}/lines?line=${linkedLine}`);
+            await navigatePage(ld.page, linkedLine);
+            markLinkedLine(linkedLine);
+        } catch (err) { showToast(err.message); }
+    }
+    // Clicking a line number copies a link to that line and marks it
+    linesContainer.addEventListener('click', e => {
+        const num = e.target.closest('.line-num');
+        if (!num) return;
+        const n = num.parentElement.dataset.lineNum;
+        const url = `${location.origin}${location.pathname}#/documents/${docId}/line/${n}`;
+        if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+        markLinkedLine(n);
+        showToast(t('Link to line {n} copied', { n }), null, 4);
+    });
+}
+
+function markLinkedLine(lineNum) {
+    clearLinkedLine();
+    const target = document.querySelector(`.doc-line[data-line-num="${lineNum}"]`);
+    if (!target) return;
+    target.classList.add('line-linked');
+    // The mark stays until the reader starts a selection in the text or presses a control in the view
+    state.linkedLineClear = e => {
+        if (!e.target.closest('#app-main')) return;
+        if (!e.target.closest('#doc-lines-container, button, a, select, input, textarea, .variant-card')) return;
+        clearLinkedLine();
+    };
+    document.addEventListener('pointerdown', state.linkedLineClear, true);
+}
+
+function clearLinkedLine() {
+    document.querySelectorAll('.line-linked').forEach(x => x.classList.remove('line-linked'));
+    if (state.linkedLineClear) { document.removeEventListener('pointerdown', state.linkedLineClear, true); state.linkedLineClear = null; }
 }
 
 // Basic markdown look for a stored line: # to #### headings, **bold**/__bold__,
@@ -908,7 +954,7 @@ function renderLines(container, lines, variants) {
             v.char_end > line.char_offset_start
         );
         const lineEl = el('div', { class: 'doc-line', 'data-line-num': String(line.line_num) });
-        const numEl = el('span', { class: 'line-num' }, String(line.line_num));
+        const numEl = el('span', { class: 'line-num', title: t('Copy link to this line') }, String(line.line_num));
 
         const firstVariant = overlapping[0];
         let textClass = 'line-text';

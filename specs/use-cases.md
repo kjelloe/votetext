@@ -1051,6 +1051,28 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 
 ---
 
+## UC-34: Link to a line
+
+**Actor:** Any reader of a document; the person who follows the link may be signed in or, on a document with anonymous viewing, a visitor.
+**Entry point:** Clicking a line number in the document view; or opening a link of the form `#/documents/:id/line/:n`.
+
+### Main flow
+
+1. The reader clicks the line number in the left margin. The link `…/#/documents/:id/line/:n` is copied to the clipboard, the line is marked, and a toast says *Link to line N copied*.
+2. Someone opens the link. The app loads the document, asks the server which page holds line N (`GET /documents/:id/lines?line=N` answers with that page's lines and its number), switches to the page, scrolls the line into view and marks it (amber background, left bar).
+3. The mark stays while the reader scrolls or switches theme or language. It disappears on the first pointer-down in the text (the start of a selection) or on a control in the view (button, link, select, input, proposal card).
+
+### Rules
+
+- Access is the document's: a signed-in member sees it with their level, a visitor only when `allow_anonymous_view` is on and the document is not a draft.
+- A link opened without a session on a private document goes to the login card and returns to the same link after signing in (`state.afterLogin`); a member without access then sees the usual access message.
+- An unknown line shows the document and a toast *Line not found* (404 from the server).
+- No new route on the server and no new data; the line route is client-side.
+
+**Tests:** `GET /documents/:id/lines?line=N` in group B (`tests/api.test.js`); `tests/e2e/linkline.spec.js` (mark, clearing by selection and by a control, copy on click, another page, unknown line, anonymous viewing, login and return).
+
+---
+
 ## UC-27: Close a document
 
 **Actor:** Document admin (the owner, or site superadmin).

@@ -67,6 +67,7 @@ There is **no bundler, no transpiler, no framework**. The frontend is a single H
 - Variant relationships: `based_on`, `overlaps`, `conflicts`, `supersedes`
 - Withdraw your own proposals
 - **Norwegian and English interface** — a `NO`/`EN` button in the header switches the language (stored in the browser like the theme); `DEFAULT_LANG` sets the default per deployment; the whole client, the server messages and the login email are translated (`specs/localization-plan.md`)
+- **Link to a line** — clicking a line number copies `…#/documents/:id/line/:n`; the link opens the right page, scrolls to the line and marks it until the reader selects text or presses a control; works for anonymous viewing and returns to the link after a login
 - **Proposal detail page** — heading shows "Proposal #N"; ← Prev / Next → arrows navigate between proposals in document order with tooltips; Back to document scrolls to the proposal's location; line context preview (Original/Proposed toggle) shows affected lines with inline highlights, *Show N lines around* widens it to the surrounding lines (`PROPOSAL_CONTEXT_LINES`, default 3) with a *Go to document* jump
 - **Share proposal** — Share button on every proposal opens a modal with a direct link and Copy button; proposer can toggle "Allow anyone to view" to enable anonymous access via the link; anonymous visitors see a simplified view (title, rationale, diff + login prompt)
 
@@ -181,7 +182,7 @@ All data lives in a single SQLite file (`data/votetext.db`). The schema is defin
 | `DELETE` | `/api/documents/:id` | Delete document (owner/admin only) |
 | `POST`   | `/api/documents/:id/status` | Change document status |
 | `GET`    | `/api/documents/:id/lines` | Get paginated document lines |
-| `GET`    | `/api/documents/:id/lines?page=N` | Get lines for specific page |
+| `GET`    | `/api/documents/:id/lines?page=N` | Get lines for a page; `?line=N` answers with the page that holds line N (UC-34) |
 | `GET`    | `/api/documents/:id/text` | Full reconstructed document text (for copy/export); `?format=paged` returns it as paged markdown that re-imports to the same pages |
 | `POST`   | `/api/documents/:id/copy-data` | Copy proposals/votes/comments from source `:id` into a target doc (owner of both) |
 | `PATCH`  | `/api/documents/:id/doc-vote` | Record overall document vote tallies (supervisor+, `final_voting` only) |
@@ -530,7 +531,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Configurable majority thresholds (UC-17) — simple / absolute / ⅔ / ¾; per-document default in settings with per-proposal override during the vote
 - [x] Fork a variant (UC-16) — propose a new variant based on an existing one via the `based_on` relation
 - [x] Supervisor access role (UC-19) — between voter and editor; runs the voting process (review, conflicts, tallies, voting-cycle transitions, invites up to own level) without document-editing rights
-- [x] Playwright e2e suite (`npm run test:e2e`) — 116 tests covering all 14 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Playwright e2e suite (`npm run test:e2e`) — 123 tests covering all 14 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
 - [x] Access hardening + guard rails (2026-07-11) — single `resolveAccessLevel()` decision for every access check (closed a read hole in `/lines`/`/text`/`/variants`), superadmin acts as document admin everywhere, drafts never readable via `default_access`; read-access matrix tests (Group Y), pure-helper unit tests (`src/lib/text.js`), OTP/session expiry tests, backend↔frontend threshold sync contract
 - [x] Resolved text readable by all participants (US-10 alignment, 2026-07-11) — viewer+ on `resolved`/`archived` docs; final-voting preview stays supervisor+
 - [x] Comment editing UI (UC-20, 2026-07-11) — inline author edit within the window, "edited" marker, reply-grace window and "parent comment was edited" hint, previous text kept in the activity log

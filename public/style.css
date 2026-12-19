@@ -397,6 +397,8 @@ select {
     border-bottom: 1px solid var(--color-line-sep);
 }
 .doc-line:hover { background: var(--color-hover); }
+.doc-line:hover .line-num { color: var(--color-primary); }
+.doc-line.line-linked { background: var(--tint-warning-soft); box-shadow: inset 3px 0 0 var(--tint-warning-fg); }
 
 .line-num {
     min-width: 52px;
@@ -406,6 +408,7 @@ select {
     user-select: none;
     font-size: 0.75rem;
     flex-shrink: 0;
+    cursor: pointer;
 }
 .line-text {
     padding: 0.1rem 1rem 0.1rem 0;

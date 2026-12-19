@@ -393,7 +393,13 @@ router.get('/:id/lines', (req, res, next) => {
 
         if (resolveAccessLevel(doc, settings, req) === null) return res.status(403).json({ error: 'Access denied' });
 
-        const page = Math.max(1, parseInt(req.query.page || '1'));
+        // ?line=N answers with the page that holds line N (a shared link to a line, UC-34)
+        let page = Math.max(1, parseInt(req.query.page || '1'));
+        if (req.query.line !== undefined) {
+            const hit = getOne('SELECT page_num FROM document_lines WHERE document_id = ? AND line_num = ?', [doc.id, parseInt(req.query.line)]);
+            if (!hit) return res.status(404).json({ error: 'Line not found' });
+            page = hit.page_num;
+        }
         const lines = getAll('SELECT * FROM document_lines WHERE document_id = ? AND page_num = ? ORDER BY line_num', [doc.id, page]);
         res.json({ lines, page, total_pages: doc.total_pages });
     } catch (err) {

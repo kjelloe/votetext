@@ -75,7 +75,8 @@ async function viewLogin() {
             startSession();
             // New accounts get the email prefix as their name — treat that as "not chosen yet"
             const unset = !state.user.display_name || state.user.display_name === state.user.email.split('@')[0];
-            location.hash = '#/documents';
+            location.hash = state.afterLogin || '#/documents';
+            state.afterLogin = null;
             if (unset) showProfileModal(() => {});
         } catch (err) {
             otpErr.textContent = err.message; otpErr.style.display = '';
