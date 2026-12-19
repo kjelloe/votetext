@@ -53,7 +53,7 @@ if [ -n "${DEPLOY_BACKUP_DIR:-}" ]; then
 elif remote "test -d '$APP/backups'"; then
     BK_DIR="$APP/backups"
 else
-    BK_DIR="\$HOME/backups"
+    BK_DIR="$(remote 'echo "$HOME"')/backups"
 fi
 if remote "id -u votetext >/dev/null 2>&1 && [ \"\$(id -un)\" != votetext ] && [ \"\$(stat -c %U '$BK_DIR' 2>/dev/null)\" = votetext ]"; then
     AS_SVC="sudo -n -u votetext"
