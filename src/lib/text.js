@@ -171,4 +171,10 @@ function exportPagedText(lines, totalPages) {
     return parts.join('\n');
 }
 
-module.exports = { applyVariantsToText, passesThreshold, VALID_THRESHOLDS, decideOutcomes, escapeHtml, importText, importPagedText, exportPagedText };
+// A display name as an anonymous reader sees it: the first letter and five asterisks, whatever the length
+function maskName(name) {
+    const s = String(name == null ? '' : name).trim();
+    return s ? `${s[0]}*****` : '';
+}
+
+module.exports = { applyVariantsToText, passesThreshold, VALID_THRESHOLDS, decideOutcomes, escapeHtml, importText, importPagedText, exportPagedText, maskName };

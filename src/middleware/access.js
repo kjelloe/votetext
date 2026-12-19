@@ -1,6 +1,7 @@
 'use strict';
 
 const { getOne } = require('../db');
+const { maskName } = require('../lib/text');
 
 const ACCESS_LEVELS = ['viewer', 'commenter', 'proposer', 'voter', 'supervisor', 'editor', 'admin'];
 
@@ -108,4 +109,18 @@ function redactActivity(rows) {
     });
 }
 
-module.exports = { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL, MANAGEMENT_ACTIONS_SQL };
+// Readers without a session see who took part only as initials: proposer, comment author and relation
+// author names are masked and the proposer's organisation dropped (UC-35). The document owner's name is not
+// touched — it is shown in the document panel, not here. Signed-in readers always get the real names.
+const MASKED_NAME_KEYS = ['proposer_name', 'author_name', 'created_by_name'];
+function maskAuthors(rows, req) {
+    if (req.user) return rows;
+    return rows.map(row => {
+        const out = { ...row };
+        for (const k of MASKED_NAME_KEYS) if (k in out) out[k] = maskName(out[k]);
+        if ('proposer_org' in out) out.proposer_org = null;
+        return out;
+    });
+}
+
+module.exports = { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, maskAuthors, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL, MANAGEMENT_ACTIONS_SQL };

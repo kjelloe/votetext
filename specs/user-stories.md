@@ -247,11 +247,11 @@ A **visitor** is not signed in and reads a document that allows anonymous viewin
 **Actor:** Visitor (no account yet) on a document with anonymous viewing
 **Goal:** Read the programme draft, then take part
 
-1. The visitor opens a document link (or a line link, US-2) from a message or a web page without logging in. The text and the proposals open read-only; the header shows **Log in**, no **Export** menu, and the sidebar no **Propose** button.
+1. The visitor opens a document link (or a line link, US-2) from a message or a web page without logging in. The text and the proposals open read-only; the header shows **Log in**, no **Export** menu, and the sidebar no **Propose** button. Proposer and commenter names show as an initial and asterisks (*by A\*\*\*\*\**) with the tooltip *Log in to see who proposed this*; the owner's name in Document info is shown.
 2. They read, follow the amber marks to the proposals, and open one; the vote card says *Log in to vote*.
 3. Back on the document they press **Propose a change** in the sidebar header (the bottom bar on a phone).
 4. The login card opens with the hint that proposing needs a login or a profile and that the code creates it. They enter their email and the code from the mail.
-5. The browser returns to the same document. **Export** is now in the header; **Propose** appears once the document's default access or an invitation allows it. The visitor button is gone.
+5. The browser returns to the same document. Names are now written out; **Export** is now in the header; **Propose** appears once the document's default access or an invitation allows it. The visitor button is gone.
 
 ---
 
@@ -317,7 +317,7 @@ A **visitor** is not signed in and reads a document that allows anonymous viewin
 
 ## Coverage map
 
-> All 20 stories have Playwright coverage as of 2026-12-19 (128 tests in `tests/e2e/`; the Spec files column names the files per story; US-16–US-20 were written on 2026-12-19 for flows the specs already covered: US-15 in `anonymous.spec.js` + the phone bar in `mobile.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
+> All 20 stories have Playwright coverage as of 2026-12-19 (129 tests in `tests/e2e/`; the Spec files column names the files per story; US-16–US-20 were written on 2026-12-19 for flows the specs already covered: US-15 in `anonymous.spec.js` + the phone bar in `mobile.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
 
 | Story | Playwright priority | Video segment | Spec files (`tests/e2e/*.spec.js`) |
 |-------|--------------------|-|-|

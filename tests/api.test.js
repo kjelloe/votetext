@@ -2441,6 +2441,28 @@ test('Y8b: signed-in user without a record on an allow_anonymous_view document â
     assert.equal(closedR.status, 403);
 });
 
+test('Y8c: anonymous readers see proposer, commenter and relation names masked; signed-in readers see them (UC-35)', async () => {
+    const cR = await req('POST', `/variants/${yVarId}/comments`, { body: { text: 'Y8c comment' }, cookie: sessionCookie });
+    assert.equal(cR.status, 201);
+    const MASK = /^\S\*{5}$/;
+    const list = await req('GET', `/documents/${yDocId}/variants`);
+    assert.equal(list.status, 200);
+    const row = list.data.variants.find(v => v.id === yVarId);
+    assert.match(row.proposer_name, MASK);
+    assert.equal(row.proposer_org, null);
+    const one = await req('GET', `/variants/${yVarId}`);
+    assert.match(one.data.variant.proposer_name, MASK);
+    const comments = await req('GET', `/variants/${yVarId}/comments`);
+    assert.equal(comments.status, 200);
+    assert.ok(comments.data.comments.length >= 1);
+    for (const c of comments.data.comments) assert.match(c.author_name, MASK);
+    const member = await req('GET', `/documents/${yDocId}/variants`, { cookie: yMemberCookie });
+    const memberRow = member.data.variants.find(v => v.id === yVarId);
+    assert.doesNotMatch(memberRow.proposer_name, MASK);
+    const memberComments = await req('GET', `/variants/${yVarId}/comments`, { cookie: yMemberCookie });
+    for (const c of memberComments.data.comments) assert.doesNotMatch(c.author_name, MASK);
+});
+
 test('Y9: superadmin acts as document admin everywhere', async () => {
     const dR = await req('GET', `/documents/${yDocId}`, { cookie: ySadminCookie });
     assert.equal(dR.status, 200);

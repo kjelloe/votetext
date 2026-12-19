@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const { db, getOne, getAll, run, transaction, logActivity } = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { resolveAccessLevel, meetsLevel } = require('../middleware/access');
+const { resolveAccessLevel, meetsLevel, maskAuthors } = require('../middleware/access');
 const { checkText } = require('../lib/limits');
 const { proposalCooldown, commentCooldown } = require('../lib/cooldown');
 
@@ -81,7 +81,7 @@ router.get('/:id', (req, res, next) => {
         if (closedFor(doc, req)) return res.status(403).json(CLOSED);
         if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
 
-        res.json({ variant });
+        res.json({ variant: maskAuthors([variant], req)[0] });
     } catch (err) {
         next(err);
     }
@@ -438,7 +438,7 @@ router.get('/:id/relations', (req, res, next) => {
                AND (? = 1 OR (v1.is_hidden = 0 AND v2.is_hidden = 0))`,
             [variant.id, variant.id, seesHidden ? 1 : 0]
         );
-        res.json({ relations });
+        res.json({ relations: maskAuthors(relations, req) });
     } catch (err) {
         next(err);
     }
@@ -501,7 +501,7 @@ router.get('/:id/comments', (req, res, next) => {
         const top = all.filter(c => !c.parent_comment_id);
         const replies = all.filter(c => c.parent_comment_id);
         const threaded = top.map(c => ({ ...c, replies: replies.filter(r => r.parent_comment_id === c.id) }));
-        res.json({ comments: threaded });
+        res.json({ comments: maskAuthors(threaded, req).map(c => ({ ...c, replies: maskAuthors(c.replies, req) })) });
     } catch (err) {
         next(err);
     }

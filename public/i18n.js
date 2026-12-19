@@ -89,6 +89,8 @@ const I18N = {
         'Proposals': 'Forslag',
         'Propose': 'Foreslå',
         'Propose a change': 'Foreslå en endring',
+        'Log in to see who proposed this': 'Logg inn for å se hvem som foreslo dette',
+        'Log in to see who wrote this': 'Logg inn for å se hvem som skrev dette',
         '{n} proposal': '{n} forslag',
         '{n} proposals': '{n} forslag',
         'Proposal #{n} added': 'Forslag #{n} lagt til',

@@ -521,7 +521,7 @@ After all individual proposals are voted on, the assembly votes on the document 
 
 When `allow_anonymous_share = 1`:
 - `GET /api/variants/:id` succeeds for anonymous (unauthenticated) requests even if the document does not allow anonymous viewing.
-- The frontend detects the anonymous-with-no-doc-access scenario and renders a **simplified view**: proposal title, rationale, and diff only — no vote card, no comment section.
+- The frontend detects the anonymous-with-no-doc-access scenario and renders a **simplified view**: proposal title, rationale, and diff only — no vote card, no comment section. The proposer's name is masked as for every anonymous reader (UC-35 § Names shown to visitors).
 - A **"Log in"** link invites the visitor to register/log in to access the full document.
 
 When `allow_anonymous_share = 0` (default): anonymous access to a non-public document returns 403 as usual.
@@ -1201,6 +1201,10 @@ Files are built in the browser from `GET /documents/:id/variants` and `GET /docu
 
 A signed-in user without an access record falls back to `default_access`; when that is unset, a document with `allow_anonymous_view` gives them `viewer`, so signing in never shows less than the visitor saw — and no more: `resolveAccessLevel()` marks the fallback (`req.visitorView`), the document payload is trimmed as for a visitor (no `resolved_text`, `owner_organization` or full settings), and the per-document activity feed and the resolved text answer 403 as they would to a visitor. A `default_access` of `viewer` is a membership and gets the full reader payload. Drafts are unchanged (editor+ record required). The rule lives in `resolveAccessLevel()` only.
 
+### Names shown to visitors
+
+A reader without a session sees who took part only as an initial: proposer names on the cards and the proposal page, comment and reply authors, and the author of a relation (fork) are replaced by the first letter and five asterisks (`sverre sal` → `s*****`, the same length for every name), and the proposer's organisation is dropped. The masking is done on the server (`maskAuthors()` in `middleware/access.js`, `maskName()` in `lib/text.js`) on the proposal list, the proposal, its relations and its comments — the same rule for a proposal opened through its own anonymous share link (UC-17). The document owner's name in the document panel stays. A signed-in reader, with or without an access record, sees the real names: the point is to make people sign up with an email. Hovering a masked name shows *Log in to see who proposed this* / *Log in to see who wrote this*. Hidden comments keep their empty author. *(Owner's decision 2026-12-19, after a member asked that visitors should not see who proposes and comments.)*
+
 ### Notes
 
 - In `voting`, `final_voting`, `resolved` and `archived` the button is not shown: a new member could not propose there either.
@@ -1208,7 +1212,7 @@ A signed-in user without an access record falls back to `default_access`; when t
 - The hint is cleared as soon as the router leaves `#/login` without a login, so the header **Log in** shows the plain subtitle afterwards.
 - Norwegian: *Foreslå en endring*; the login hint is translated the same way (`public/i18n.js`).
 
-**Tests:** Y8b (`tests/api.test.js`: viewer fallback, trimmed payload, 403 on activity and resolved text, `default_access: viewer` gives the full payload, anonymous viewing off gives 403), `tests/e2e/anonymous.spec.js` (visitor path and return, Norwegian, hint cleared, no button while voting), the phone bar in `tests/e2e/mobile.spec.js`.
+**Tests:** Y8b (`tests/api.test.js`: viewer fallback, trimmed payload, 403 on activity and resolved text, `default_access: viewer` gives the full payload, anonymous viewing off gives 403), Y8c (masked names on the list, the proposal and the comments for anonymous; real names for a member), `maskName` in `tests/unit.test.js`, `tests/e2e/anonymous.spec.js` (visitor path and return, Norwegian, hint cleared, no button while voting, masked names with tooltips and real names after signing in), the phone bar in `tests/e2e/mobile.spec.js`.
 
 ---
 

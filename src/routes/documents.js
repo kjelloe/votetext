@@ -5,7 +5,7 @@ const { db, getOne, getAll, run, transaction, logActivity, applyVotingSchedules 
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { checkText, pickSettings } = require('../lib/limits');
 const { proposalCooldown } = require('../lib/cooldown');
-const { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL, MANAGEMENT_ACTIONS_SQL } = require('../middleware/access');
+const { requireDocumentAccess, resolveAccessLevel, meetsLevel, redactActivity, maskAuthors, ACCESS_LEVELS, VISIBLE_DOCUMENT_IDS_SQL, MANAGEMENT_ACTIONS_SQL } = require('../middleware/access');
 const { applyVariantsToText, decideOutcomes, escapeHtml, VALID_THRESHOLDS, importText, importPagedText, exportPagedText } = require('../lib/text');
 const { sendMail, budgetLeft } = require('../lib/mail');
 
@@ -617,7 +617,7 @@ router.get('/:id/variants', (req, res, next) => {
         );
         const lines = getAll('SELECT line_num, page_num, char_offset_start, char_offset_end FROM document_lines WHERE document_id = ? ORDER BY char_offset_start', [doc.id]);
         for (const v of variants) Object.assign(v, lineRange(lines, v.char_start, v.char_end));
-        res.json({ variants, comment_heat });
+        res.json({ variants: maskAuthors(variants, req), comment_heat });
     } catch (err) {
         next(err);
     }

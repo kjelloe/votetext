@@ -1010,7 +1010,7 @@ function renderVariantCard(v, overlaps = [], totalComments = 0, heatConfig = { o
     const lineRange = v.line_start != null
         ? (v.line_start === v.line_end ? t('line {n}', { n: esc(v.line_start) }) : t('lines {a}–{b}', { a: esc(v.line_start), b: esc(v.line_end) }))
         : '';
-    const authorTip = esc([v.proposer_name, v.proposer_org].filter(Boolean).join(' · '));
+    const authorTip = state.user ? esc([v.proposer_name, v.proposer_org].filter(Boolean).join(' · ')) : esc(t('Log in to see who proposed this'));
     const author = `<span class="author-tip" title="${authorTip}">${t('by {name}', { name: esc(v.proposer_name) })}</span>`;
     const meta = [statusBadge(v.status), lineRange, author, timeAgo(v.created_at)].filter(Boolean).join(' · ');
     const overlapNums = overlaps.map(o => `#${o.num}`).join(', ');
@@ -1246,7 +1246,7 @@ async function viewVariant(variantId) {
             ${v.title ? `<p style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">${esc(v.title)}</p>` : ''}
             <p class="text-muted mb-2">
                 ${esc(t(v.operation))} · ${v.operation === 'insert' ? t('char {n}', { n: esc(v.char_start) }) : t('chars {a}–{b}', { a: esc(v.char_start), b: esc(v.char_end) })} ·
-                ${t('proposed by {name}', { name: `<strong>${esc(v.proposer_name)}</strong>` })} · ${timeAgo(v.created_at)}
+                ${t('proposed by {name}', { name: `<strong${state.user ? '' : ` class="author-tip" title="${esc(t('Log in to see who proposed this'))}"`}>${esc(v.proposer_name)}</strong>` })} · ${timeAgo(v.created_at)}
             </p>
             ${relationLine ? `<p class="text-muted mb-2" id="variant-relations">${relationLine}</p>` : ''}
             ${v.rationale ? `<p style="border-left:3px solid var(--color-border);padding:.5rem .75rem;font-style:italic;margin-bottom:.5rem">${esc(v.rationale)}</p>` : ''}
@@ -1631,7 +1631,7 @@ function renderCommentThread(comments, variantId, sortMode = 'chrono', authorId 
         const parentEditedLater = isReply && parentEditedAt && parentEditedAt > c.created_at;
         return `<div class="${cls}" id="comment-${esc(c.id)}">
             <div class="comment-header">
-                <span class="comment-author">${esc(c.author_name)}</span>
+                <span class="comment-author"${state.user ? '' : ` title="${esc(t('Log in to see who wrote this'))}"`}>${esc(c.author_name)}</span>
                 <span class="comment-time">${timeAgo(c.created_at)}${c.edited_at ? ` <span title="${esc(c.edited_at)}">· ${t('edited {when}', { when: timeAgo(c.edited_at) })}</span>` : ''}</span>
             </div>
             <div class="comment-text">${esc(c.text)}</div>

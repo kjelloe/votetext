@@ -4,7 +4,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { applyVariantsToText, passesThreshold, VALID_THRESHOLDS, decideOutcomes, escapeHtml, importText, importPagedText, exportPagedText } = require('../src/lib/text');
+const { applyVariantsToText, passesThreshold, VALID_THRESHOLDS, decideOutcomes, escapeHtml, importText, importPagedText, exportPagedText, maskName } = require('../src/lib/text');
 
 // ── applyVariantsToText ───────────────────────────────────────────────────────
 
@@ -210,6 +210,17 @@ test('outcomes: an insert inside a passing range overlaps it; an insert at its e
     assert.deepEqual(inside.overlaps, [[1, 2]]);
     const edge = decideOutcomes([V(1, 0, 10, 3, 1), V(2, 10, 10, 3, 1), V(3, 0, 0, 3, 1)], 'simple');
     assert.deepEqual(edge.overlaps, []);
+});
+
+// ── maskName ──────────────────────────────────────────────────────────────────
+
+test('maskName: first letter and five asterisks whatever the length; empty stays empty', () => {
+    assert.equal(maskName('sverre sal'), 's*****');
+    assert.equal(maskName('Ål'), 'Å*****');
+    assert.equal(maskName('  Alice E2E  '), 'A*****');
+    assert.equal(maskName(''), '');
+    assert.equal(maskName(null), '');
+    assert.equal(maskName(undefined), '');
 });
 
 // ── escapeHtml ────────────────────────────────────────────────────────────────
