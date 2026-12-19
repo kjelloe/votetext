@@ -114,6 +114,12 @@ test('POST /auth/request-otp — invalid email → 400', async () => {
     assert.equal(r.status, 400);
 });
 
+test('POST /auth/request-otp — lang: "no" is accepted and still stores a code (the mail text itself is covered by the otpMail unit test)', async () => {
+    const r = await req('POST', '/auth/request-otp', { body: { email: 'lang-test@example.com', lang: 'no' } });
+    assert.equal(r.status, 200);
+    assert.ok(db.prepare('SELECT 1 FROM otp_codes WHERE email = ?').get('lang-test@example.com'), 'code stored');
+});
+
 test('POST /auth/request-otp — valid email → 200, OTP saved', async () => {
     const r = await req('POST', '/auth/request-otp', { body: { email: 'alice@test.com' } });
     assert.equal(r.status, 200);

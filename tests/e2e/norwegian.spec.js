@@ -128,3 +128,36 @@ test.describe('signed out', () => {
         await expect(page.locator('#login-btn')).toHaveText('Log in');
     });
 });
+
+test('L.3: a server message with a number is translated through a pattern, and the share and export labels are Norwegian', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}`);
+    await page.locator('#doc-lines-container .line-text').first().waitFor();
+    await page.locator('#doc-export-btn').click();
+    await expect(page.locator('#doc-export-menu')).toContainText('Alle forslag (CSV)');
+    await expect(page.locator('#doc-export-menu')).toContainText('Mine forslag (CSV)');
+    await page.keyboard.press('Escape');
+    await selectFirstWords(page, 5);
+    await page.locator('#sel-propose-btn').click();
+    await page.locator('#new-text').fill('x');
+    await page.locator('#var-title').fill('t'.repeat(201));
+    await page.locator('#propose-submit').click();
+    await expect(page.locator('#propose-err')).toHaveText('tittel er for lang (maks 200 tegn)');
+    await page.locator('.modal-cancel').click();
+    await page.locator('.variant-card', { hasText: 'Bytt første ord' }).click();
+    await page.locator('#share-variant-btn').click();
+    await expect(page.locator('#modal-content')).toContainText('Delingslenke');
+    await expect(page.locator('#share-copy-btn')).toHaveText('Kopier');
+});
+
+test('L.2: the supervisor review page is Norwegian', async ({ page }) => {
+    const reviewDoc = await createDoc('Norsk gjennomgang', 'En linje å stemme over.\nEn linje til.');
+    const { apireq, aliceCookie, setStatus } = require('./helpers');
+    await apireq('POST', `/documents/${reviewDoc}/variants`, { body: { char_start: 0, char_end: 2, operation: 'replace', new_text: 'Én', title: 'Norsk forslag' }, cookie: aliceCookie() });
+    await setStatus(reviewDoc, 'voting');
+    await page.goto(`/#/documents/${reviewDoc}/review`);
+    await expect(page.locator('.review-toolbar')).toContainText('Forslag');
+    await expect(page.locator('.review-toolbar a[href$="/conflicts"]')).toHaveText('Løs konflikter');
+    await expect(page.locator('#rsort-line')).toHaveText('Linje');
+    await expect(page.locator('.review-toolbar')).toContainText('Skjul uten stemmer');
+    await expect(page.locator('.doc-text-header .status-badge')).toHaveText('avstemning');
+});

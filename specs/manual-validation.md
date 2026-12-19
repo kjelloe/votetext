@@ -216,6 +216,8 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 
 - [ ] After `npm run tutorial:publish` and a deploy: the login page shows "New here? Tutorial (English) ↗" and the footer the same link; the video plays in the browser and seeking works (Range requests); no link appears on a server without `public/video/*.mp4`
 - [ ] With the Oslo video published too: both links appear, labelled Tutorial (English) and Tutorial · Oslo (English)
+- [ ] **Norwegian interface in the videos (2026-12-19):** the short guide and "Tutorial · Oslo (norsk)" show Norwegian buttons and labels throughout (Foreslå, Send inn forslag, Gjennomgang, Endelig avstemning); the English videos are unchanged
+- [ ] **Norwegian login email on production (Resend):** with the login card in Norwegian, request a code → the mail arrives with the subject «Innloggingskoden din til VoteText» and a Norwegian body; in English the old subject
 - [ ] After the Norwegian takes: `npm run tutorial -- all --scenario oslo --lang no --burn` (from 2026-12-18 this records the Norwegian interface, `--ui` defaults to `--lang`), publish, deploy — a third link "Tutorial · Oslo (norsk)" appears, plays with Norwegian voice and Norwegian burnt-in subtitles, and the chapter markers show the Norwegian chapter titles
 
 ## Short guide, proposal context and Norwegian interface (2026-12-16 – 2026-12-18)

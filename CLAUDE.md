@@ -56,7 +56,7 @@ src/middleware/
     access.js       — resolveAccessLevel/meetsLevel (the ONLY access decision — all checks delegate here) + requireDocumentAccess(minLevel)
     errors.js       — catch-all JSON error handler
 src/routes/
-    auth.js         — OTP flow: request → verify → session cookie; profile update
+    auth.js         — OTP flow: request (body `lang` picks the mail language via otpMail()) → verify → session cookie; profile update; clientConfig() incl. default_lang and tutorial_videos
     documents.js    — CRUD + text import + nested /variants /access /activity routes
     variants.js     — variant CRUD + relations + /comments + /vote /votes
     comments.js     — PATCH/DELETE /api/comments/:id + moderation /hide /unhide
@@ -181,6 +181,8 @@ Any transition to `resolved` goes through `resolveBlocker()` in `documents.js`: 
 Uses the **Resend SDK** (`resend` npm package, CJS-compatible). Set `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` in `.env`. Domain `kjell.solutions` is verified in Resend (eu-west-1).
 
 All mail goes through `sendMail({ to, subject, text, html })` in `src/lib/mail.js` — never call the SDK from a route. The client is created on first send, so the app loads without a key; `sendMail` throws when the key is missing or Resend returns an error. Escape user-supplied values in HTML bodies with `escapeHtml()` from `src/lib/text.js`.
+
+The login code mail is built by `otpMail(code, minutes, lang)` in `routes/auth.js` and follows the `lang` the client sends on `request-otp` (Norwegian for `no`, English otherwise).
 
 In `NODE_ENV !== 'production'`, email failures are non-fatal — the OTP is saved to the DB and logged to the console. Dev/test flows work without an API key. In production the server refuses to start without `RESEND_API_KEY`.
 

@@ -1,6 +1,6 @@
 # Phase L — Norwegian and English UI (localization plan)
 
-**Written 2026-12-16.** Triggered by the first member suggestion through the Feedback page: a Norwegian member asked for Norwegian labels in the proposing dialogs. The owner chose the whole app over the proposing flow alone. Nothing below is built yet; the phases are in the order to build them, each leaving the suite green and the app deployable.
+**Written 2026-12-16.** Triggered by the first member suggestion through the Feedback page: a Norwegian member asked for Norwegian labels in the proposing dialogs. The owner chose the whole app over the proposing flow alone. L.1–L.4 were built 2026-12-18/19 (status on each phase heading); L.5 is the owner's one-line production setting. The phases are in the order they were built, each leaving the suite green and the app deployable.
 
 Sizing comes from a read-only sweep of `public/` and `src/` on 2026-12-16: about 330 user-visible client strings (app.js ≈130, review.js ≈140, auth.js ≈30, selection.js ≈15, index.html ≈14) and about 210 `error:` literals in `src/` (roughly 150 distinct) that reach the UI as `err.message`. One email template. Six date renderings. The CSV export header is already Norwegian (UC-31).
 

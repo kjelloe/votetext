@@ -1044,7 +1044,7 @@ Each modal is announced as a dialog with its title (`role="dialog"`, `aria-modal
 ### Rules
 
 - Phase L.1 and L.2 (2026-12-18) cover the whole client: header, login card and profile, document list, document page (header buttons, Export menu, info, voting banner, pagination, proposals sidebar, phone bar), selection toolbar, propose/fork/edit/share modals, proposal page (controls, votes, comments, diff, context preview, relations), activity feed (action phrases), the supervisor views (review, conflicts, final voting, resolved text and print, moderation, user admin, settings, manage access, new document, edit text, Feedback page) and the suggestion form. Dates use `nb-NO`/`en-GB`. L.3 (2026-12-19) adds the server messages and the login email. Still English: the markdown feedback download (developer-facing), stored data such as the `(fork)` suffix, the CSV header (already Norwegian by design).
-- Server error texts arrive in English and are translated on the client by the same lookup (L.3 fills the dictionary).
+- Server error texts arrive in English and are translated on the client by the same lookup (L.3, 2026-12-19: ~110 entries plus 19 patterns for messages with numbers or names); the login email follows `lang` on the OTP request.
 - No per-account setting: the choice lives in the browser, like the theme.
 
 **Tests:** the dictionary contract in `tests/frontend.test.js` (every `t()` key, `data-i18n` key and server error text has an entry, dynamic server messages have a pattern, no entry unused, placeholders match, script order), `default_lang` in group J, `otpMail` in `tests/unit.test.js`, `tests/e2e/norwegian.spec.js` and the phone test in `mobile.spec.js`.
