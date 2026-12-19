@@ -137,9 +137,10 @@ write_files:
           # matches express.json({ limit: '2mb' }) — nginx defaults to 1m
           client_max_body_size 2m;
 
-          # second layer in front of the app's own per-address sign-in limits
-          location /api/auth/ {
-              limit_req zone=votetext_auth burst=20 nodelay;
+          # second layer in front of the app's own per-address sign-in limits — only the two code endpoints,
+          # never /api/auth/me or /config, which every page load calls (a meeting room shares one address)
+          location ~ ^/api/auth/(request-otp|verify-otp)$ {
+              limit_req zone=votetext_auth burst=50 nodelay;
               proxy_pass         http://127.0.0.1:3000;
               proxy_http_version 1.1;
               proxy_set_header   Host              $host;

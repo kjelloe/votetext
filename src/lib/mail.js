@@ -9,7 +9,7 @@ let client = null;
 
 // Process-wide send budget: sign-in codes and invites together. Protects the
 // sender reputation and the Resend quota against floods; resets every hour.
-const MAIL_BUDGET_PER_HOUR = 300;
+const MAIL_BUDGET_PER_HOUR = parseInt(process.env.MAIL_BUDGET_PER_HOUR || '1000');
 let sent = [];
 
 class MailBudgetError extends Error {}

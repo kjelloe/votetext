@@ -312,7 +312,11 @@ All variables are optional in development. Production requires `SESSION_SECRET` 
 | `OTP_LENGTH` | `6` | OTP code digits |
 | `OTP_EXPIRY_MINUTES` | `10` | OTP validity window |
 | `OTP_MAX_ATTEMPTS` | `5` | OTP requests per email per 15 min, and wrong codes before the outstanding code is invalidated |
-| `RATE_LIMIT_MAX` | `100` | Sign-in requests (code requests and code checks) per client address per window |
+| `RATE_LIMIT_MAX` | `1000` | Sign-in requests (code requests and code checks) per client address per window — a meeting room shares one address |
+| `OTP_CODES_PER_IP` | `300` | Login codes requested per client address per 15 minutes |
+| `OTP_WRONG_CODES_PER_IP` | `300` | Wrong codes per client address per 15 minutes (each account is also limited by `OTP_MAX_ATTEMPTS`) |
+| `MAIL_BUDGET_PER_HOUR` | `1000` | Emails the server sends per hour in total (codes and invites) |
+| `INVITE_EMAILS_PER_HOUR` | `300` | Invitations to new addresses per inviter and per client address per hour |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Length of that window in milliseconds |
 | `SIGNUP_MODE` | `open` | `invited` = only existing accounts and `SIGNUP_ALLOWLIST` entries receive a code |
 | `SIGNUP_ALLOWLIST` | — | Comma-separated emails or `@domains` allowed to sign in when `SIGNUP_MODE=invited` |

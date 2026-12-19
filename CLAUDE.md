@@ -146,6 +146,8 @@ Site roles (`users.role`): `user` (default, takes part in documents it is invite
 
 Owner of a document always has `admin`. Check `requireDocumentAccess('proposer')` etc. as route middleware. `supervisor` manages the voting process (review, conflicts, tallies, voting-cycle status transitions, new invites up to own level) and moderation (hide/unhide variants and comments — UC-18) but cannot edit the document, see drafts, or modify existing access records — see ARCHITECTURE.md § Access Control.
 
+Per-address sign-in limits, the mail budget and the invite limit are sized for a meeting room that shares one address (`OTP_CODES_PER_IP`, `OTP_WRONG_CODES_PER_IP`, `RATE_LIMIT_MAX`, `MAIL_BUDGET_PER_HOUR`, `INVITE_EMAILS_PER_HOUR` — Phase W in `plan-update.md`); the per-email limits protect the individual account. Tests pin `OTP_WRONG_CODES_PER_IP=20` so AA22 stays meaningful.
+
 Variant sub-routes (`/vote`, `/comments`, `/relations`) cannot use the middleware directly because the document ID is derived from the variant, not the URL. They load the document with `getDoc(variant.document_id)` — never an inline `SELECT … FROM documents`, which is how the draft rule was once skipped — and use `checkDocAccess(doc, req, minLevel)` in `variants.js` instead — pass `'commenter'` for POST /comments, `'voter'` for POST /vote, omit `minLevel` for reads. It is a thin wrapper over `resolveAccessLevel`/`meetsLevel` from `middleware/access.js` — never write a new inline access check; delegate to those. Site `superadmin` resolves to document admin everywhere; drafts require an explicit editor+ record (`default_access` never applies).
 
 ---

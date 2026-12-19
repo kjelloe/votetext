@@ -4,6 +4,7 @@
 process.env.DATABASE_PATH = './data/test_votetext.db';
 process.env.PORT = '3099';
 process.env.NODE_ENV = 'test';
+process.env.OTP_WRONG_CODES_PER_IP = '20';   // AA22 proves the per-address protection at a small number; production defaults to 300 (Phase W.1)
 process.env.SESSION_LIFETIME_HOURS = '1';
 process.env.OTP_EXPIRY_MINUTES = '10';
 process.env.RATE_LIMIT_MAX = '100000';
@@ -773,6 +774,23 @@ test('DELETE /comments/:id — document admin deletes another user\'s comment �
 });
 
 // ── ACTIVITY MINE FILTER (I2) ─────────────────────────────────────────────────
+
+test('GET /activity?since=<iso> — only rows newer than the client\'s newest, up to 100; a bad value is ignored (Phase W.5)', async () => {
+    const all = await req('GET', '/activity', { cookie: sessionCookie });
+    assert.equal(all.status, 200);
+    assert.ok(all.data.activity.length >= 2, 'the shared state has produced activity');
+    const newest = all.data.activity[0].created_at;
+    const second = all.data.activity[1].created_at;
+    const none = await req('GET', `/activity?since=${encodeURIComponent(newest)}`, { cookie: sessionCookie });
+    assert.equal(none.status, 200);
+    assert.deepStrictEqual(none.data.activity, [], 'nothing is newer than the newest');
+    const some = await req('GET', `/activity?since=${encodeURIComponent(second)}`, { cookie: sessionCookie });
+    assert.ok(some.data.activity.length >= 1);
+    for (const e of some.data.activity) assert.ok(e.created_at > second, 'every row is newer than since');
+    const bad = await req('GET', '/activity?since=yesterday', { cookie: sessionCookie });
+    assert.equal(bad.status, 200);
+    assert.equal(bad.data.activity.length, all.data.activity.length, 'a malformed since is ignored and the normal page is returned');
+});
 
 test('GET /activity?mine=true — returns only own actions', async () => {
     const all = await req('GET', '/activity', { cookie: sessionCookie });

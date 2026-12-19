@@ -15,9 +15,11 @@ const router = Router();
 
 // In-memory rate limiting: key → [timestamps]. Lost on restart, which is
 // acceptable at this scale; stale keys are pruned every window.
+// Per-address limits are sized for a meeting room, where hundreds of members share one address (Phase W.1);
+// the per-email limits below are what protect an individual account.
 const WINDOW_MS = 15 * 60 * 1000;
-const IP_FAILED_VERIFY_MAX = 20;
-const IP_CODE_REQUESTS_MAX = 10;   // code requests per client address per WINDOW_MS
+const IP_FAILED_VERIFY_MAX = parseInt(process.env.OTP_WRONG_CODES_PER_IP || '300');
+const IP_CODE_REQUESTS_MAX = parseInt(process.env.OTP_CODES_PER_IP || '300');   // code requests per client address per WINDOW_MS
 const otpLog = new Map();          // code requests per email
 const failedVerifies = new Map();  // wrong codes per email while a code is outstanding
 const failedByIp = new Map();      // wrong codes per client address
@@ -53,7 +55,7 @@ function isRateLimited(email) {
 
 // RATE_LIMIT_MAX sign-in requests per client address per RATE_LIMIT_WINDOW_MS
 function ipLimit(req, res, next) {
-    const max = parseInt(process.env.RATE_LIMIT_MAX || '100');
+    const max = parseInt(process.env.RATE_LIMIT_MAX || '1000');
     const windowMs = parseInt(process.env.RATE_LIMIT_WINDOW_MS || '60000');
     if (record(authByIp, req.ip, windowMs) > max) {
         return res.status(429).json({ error: 'Too many requests. Wait a moment and try again.' });

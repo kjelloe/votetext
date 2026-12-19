@@ -13,7 +13,7 @@ const router = Router();
 
 // In-memory invite-email rate limiting: inviter id → [timestamps]
 const inviteLog = new Map();
-const INVITE_EMAILS_PER_HOUR = 20;
+const INVITE_EMAILS_PER_HOUR = parseInt(process.env.INVITE_EMAILS_PER_HOUR || '300');   // per inviter and per client address (Phase W.1)
 
 const inviteByIp = new Map();
 const createLog = new Map();
@@ -166,6 +166,19 @@ function splitDocumentText(text, settings, keepUnnumbered) {
     const maxPages = Math.min(parseInt(process.env.MAX_PAGES || '200'), 200);
     if (totalPages > maxPages) return { error: `Document too long: ${totalPages} pages (max ${maxPages} pages)` };
     return { lineItems, totalPages, storedText, importInfo };
+}
+
+// The first and last line a character range touches (a line touches it when it starts before the range ends and
+// ends after the range starts) — the same rule the old SQL subqueries used; null when no line does
+function lineRange(lines, charStart, charEnd) {
+    let lo = 0, hi = lines.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (lines[mid].char_offset_end > charStart) hi = mid; else lo = mid + 1; }
+    const first = lo;
+    lo = 0; hi = lines.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (lines[mid].char_offset_start < charEnd) lo = mid + 1; else hi = mid; }
+    const last = lo - 1;
+    if (first >= lines.length || last < first) return { line_start: null, line_end: null, page_start: null, page_end: null };
+    return { line_start: lines[first].line_num, line_end: lines[last].line_num, page_start: lines[first].page_num, page_end: lines[last].page_num };
 }
 
 const INSERT_LINE_SQL = 'INSERT INTO document_lines (document_id, page_num, line_num, original_text, char_offset_start, char_offset_end) VALUES (?, ?, ?, ?, ?, ?)';
@@ -588,20 +601,21 @@ router.get('/:id/variants', (req, res, next) => {
         };
         if (doc.status === 'archived' && !meetsLevel(level, 'supervisor', req)) return res.json({ variants: [], comment_heat, closed: true });
 
+        // proposal_num counts every variant of the document in id order (withdrawn and hidden ones keep their slot);
+        // line/page ranges come from one read of the lines and a binary search, not four subqueries per proposal (Phase W.3)
         const variants = getAll(
             `SELECT v.*, u.display_name as proposer_name, u.organization as proposer_org,
-                (SELECT MIN(dl.line_num) FROM document_lines dl WHERE dl.document_id = v.document_id AND dl.char_offset_start < v.char_end AND dl.char_offset_end > v.char_start) as line_start,
-                (SELECT MAX(dl.line_num) FROM document_lines dl WHERE dl.document_id = v.document_id AND dl.char_offset_start < v.char_end AND dl.char_offset_end > v.char_start) as line_end,
-                (SELECT MIN(dl.page_num) FROM document_lines dl WHERE dl.document_id = v.document_id AND dl.char_offset_start < v.char_end AND dl.char_offset_end > v.char_start) as page_start,
-                (SELECT MAX(dl.page_num) FROM document_lines dl WHERE dl.document_id = v.document_id AND dl.char_offset_start < v.char_end AND dl.char_offset_end > v.char_start) as page_end,
+                pn.proposal_num,
                 (SELECT COUNT(*) FROM comments c WHERE c.variant_id = v.id AND c.is_hidden = 0) as comment_count,
-                (SELECT COUNT(*) FROM variants x WHERE x.document_id = v.document_id AND x.id <= v.id) as proposal_num,
                 (SELECT vt.vote_value FROM votes vt WHERE vt.variant_id = v.id AND vt.user_id = ?) as my_vote
              FROM variants v JOIN users u ON u.id = v.proposed_by
+             JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS proposal_num FROM variants WHERE document_id = ?) pn ON pn.id = v.id
              WHERE v.document_id = ? AND v.is_hidden = 0 AND v.status != 'withdrawn'
              ORDER BY v.char_start ASC, v.created_at ASC`,
-            [req.user ? req.user.id : null, doc.id]
+            [req.user ? req.user.id : null, doc.id, doc.id]
         );
+        const lines = getAll('SELECT line_num, page_num, char_offset_start, char_offset_end FROM document_lines WHERE document_id = ? ORDER BY char_offset_start', [doc.id]);
+        for (const v of variants) Object.assign(v, lineRange(lines, v.char_start, v.char_end));
         res.json({ variants, comment_heat });
     } catch (err) {
         next(err);

@@ -155,7 +155,10 @@ function showToast(msg, link, dismissSeconds) {
 async function pollActivity() {
     if (!state.user) return;
     try {
-        const data = await api('GET', '/activity');
+        // After the first fetch only the rows newer than the newest seen are asked for (up to 100), so a busy
+        // meeting cannot push an event past the poll (Phase W.5)
+        const since = state.lastActivityTime;
+        const data = await api('GET', since ? `/activity?since=${encodeURIComponent(since)}` : '/activity');
         const events = data.activity || [];
         if (!events.length) return;
         const newest = events[0].created_at;
@@ -174,7 +177,11 @@ async function pollActivity() {
             }
         }
         state.lastActivityTime = newest;
-        if (state.activitySeenTime) { state.activityUnread = events.filter(e => e.created_at > state.activitySeenTime && e.user_id !== state.user.id).length; updateHeader(); }
+        if (state.activitySeenTime) {
+            const unseen = events.filter(e => e.created_at > state.activitySeenTime && e.user_id !== state.user.id).length;
+            state.activityUnread = since ? (state.activityUnread || 0) + unseen : unseen;
+            updateHeader();
+        }
     } catch {}
 }
 
@@ -410,10 +417,12 @@ async function viewDocument(docId, linkedLine = null) {
     const overlapMap = {};
     function rebuildOverlaps() {
         for (const k of Object.keys(overlapMap)) delete overlapMap[k];
+        // variants arrive sorted by char_start, so the inner loop can stop at the first one starting after a ends (Phase W.6)
         for (let i = 0; i < variants.length; i++) {
             const a = variants[i];
             for (let j = i + 1; j < variants.length; j++) {
                 const b = variants[j];
+                if (b.char_start >= a.char_end && b.char_start > a.char_start) break;
                 if (a.char_start < b.char_end && a.char_end > b.char_start) {
                     (overlapMap[a.id] = overlapMap[a.id] || []).push({ id: b.id, num: b.proposal_num });
                     (overlapMap[b.id] = overlapMap[b.id] || []).push({ id: a.id, num: a.proposal_num });

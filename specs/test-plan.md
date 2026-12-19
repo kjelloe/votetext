@@ -155,6 +155,7 @@
 | I2 | GET `/activity?mine=true` — filtered feed | 200, only actions performed by the requesting user |
 | I3 | GET `/documents/:id/activity` | 200, `document_created` action present |
 | I4 | Pagination: `?page=2` | 200, second page of results |
+| I5 | `GET /activity?since=<iso>` (the poll, Phase W.5) | 200, only rows newer than `since`, up to 100; `since` equal to the newest row → `[]`; a malformed value is ignored and the normal page is returned |
 
 ---
 
