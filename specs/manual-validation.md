@@ -22,7 +22,7 @@ The app was unbootable in real browsers between the app.js split and 2026-07-09
 
 ## UC-15 — Resolved text
 
-- [ ] `final_voting` doc → Review → **Resolved text** → preview shows approved variants applied, line numbers correct
+- [ ] `final_voting` doc → Review → **Voting walkthrough** → **Resolved text** (also on the document page for supervisors) → preview shows approved variants applied, line numbers correct
 - [x] **Mark as Resolved** → confirm → status becomes `resolved`; PASSED or FAILED banner with timestamp *(covered by `resolved.spec.js`)*
 - [x] **Export Markdown** downloads a correct `.md`; **Print HTML** opens a clean printable tab *(covered by `resolved.spec.js`)*
 - [ ] **Fork as new document** → new draft; contains resolved text if PASSED, original text if FAILED
@@ -230,7 +230,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] **Norwegian interface (UC-33), member path:** click **NO** in the header → header links, document list, document page (buttons, Export menu, info, pagination), proposals sidebar (filter and order menus, empty state), selection toolbar, propose modal, toast, card meta (venter, linje 1, av …, akkurat nå), proposal page (Tilbake til dokumentet, Stemmer, For/Mot/Avstår, Vis 3 linjer rundt, comments, share, diff), activity feed phrases, profile modal; a server message (open `#/variants/999999` → «Fant ikke forslaget»; post twice quickly → the cooldown message in Norwegian with the seconds); reload keeps Norwegian; **EN** switches back
 - [ ] **Norwegian interface, supervisor path:** as the owner in Norwegian: Settings, Manage access (levels as Leser … Møteleder), Change status, new document, Edit text, Review (sort buttons, thresholds «Simpelt flertall»), Conflicts, Final voting (tallies, audit trail dates in nb-NO), Resolved text and its print view («Generert:»), Moderation, Users, Feedback page; the login email arrives in Norwegian when the login card was Norwegian
 - [ ] **Norwegian interface, phone:** the NO/EN button fits in the header; the bottom bar reads "N forslag · Foreslå"; the propose sheet is Norwegian
-- [ ] **Visitors (UC-35):** private window on an open document with anonymous viewing → no **Export** in the header, **Propose a change** in the sidebar (bottom bar on a phone) → the login card reads "To propose changes, log in or create a profile …" → code with a new address → back on the same document, **Export** visible, no visitor button; in Norwegian the button reads «Foreslå en endring»; a member list document without `default_access` now opens for any signed-in user as a viewer instead of "Access denied"
+- [ ] **Visitors (UC-35):** private window on an open document with anonymous viewing → no **Export** in the header, **Propose a change** in the sidebar (bottom bar on a phone) → the login card reads "To propose changes, log in or create a profile …" → code with a new address → back on the same document, **Export** visible, no visitor button; in Norwegian the button reads «Foreslå en endring»; a document without `default_access` now opens for any signed-in user as a viewer (trimmed like a visitor: no activity tab data, no resolved text) instead of "Access denied"; press **Propose a change**, go back, press **Log in** in the header → plain subtitle
 - [ ] **Norwegian by default (L.5, later):** with `DEFAULT_LANG=no` on the server a fresh browser (no `vt_lang`) opens in Norwegian and the login page shows `<html lang="no">`
 
 ## Security review (2026-11-18)
@@ -274,7 +274,10 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | K.4 discard guard (phone) | | | |
 | Design pass (phone + desktop) | | | |
 | Dark mode (phone + desktop + print) | | | |
+| UC-34 link to a line (phone + desktop) | | | |
 | UC-35 visitors (phone + desktop) | | | |
+| Meeting readiness (Phase W) on the live VM | | | |
+| Norwegian by default (L.5) | | | |
 | Tutorial video links | | | |
 | Security review 2026-11-18 | | | |
 | Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |

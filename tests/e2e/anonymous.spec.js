@@ -49,3 +49,22 @@ test('a visitor with Norwegian stored sees the button and the login hint in Norw
     await page.locator('#propose-login-btn').click();
     await expect(page.locator('.login-card .subtitle')).toHaveText(/logge inn eller opprette en profil/);
 });
+
+test('the hint is gone once the visitor leaves the login card; the header Log in shows the plain subtitle', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}`);
+    await page.locator('#propose-login-btn').click();
+    await expect(page).toHaveURL(/#\/login$/);
+    await page.goBack();
+    await expect(page.locator('#propose-login-btn')).toBeVisible();
+    await page.locator('#login-btn').click();
+    await expect(page.locator('.login-card .subtitle')).toHaveText('Enter your email to get a login code');
+});
+
+test('no Propose a change while the document is voting', async ({ page }) => {
+    const votingId = await createDoc('Anonymous voting doc', TEXT, ['open', 'voting']);
+    await apireq('PATCH', `/documents/${votingId}`, { body: { settings: { allow_anonymous_view: true } }, cookie: aliceCookie() });
+    await page.goto(`/#/documents/${votingId}`);
+    await expect(page.locator('#doc-lines-container .line-text').first()).toBeVisible();
+    await expect(page.locator('#propose-login-btn')).toHaveCount(0);
+    await expect(page.locator('#propose-btn')).toHaveCount(0);
+});

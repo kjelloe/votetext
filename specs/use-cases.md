@@ -217,7 +217,7 @@ At the top of the modal a **Default access** selector sets the role granted to a
 
 When a user with no explicit access record requests any document endpoint:
 - If `default_access` is set to a valid level, that level is used as the effective access for this request.
-- If not set (invite-only), the request is denied with 403.
+- If not set, the request is denied with 403 — unless the document allows anonymous viewing, in which case the user gets `viewer` with the visitor's trimmed payload (UC-35).
 - Explicitly blocked users are always denied regardless of the default.
 - `default_access` never applies to `draft` documents (see UC-14).
 - A non-draft document with a `default_access` level appears in every signed-in member's document list (with that level shown) and global activity feed, without an invitation; a member blocked on it does not see it. *(Changed 2026-12-15 — until then such documents were reachable only through their link, decided 2026-10-02 for small invited groups; with self-sign-up members had no way to find them. The list's empty state says documents also appear when an owner opens one to all members.)*
@@ -1199,14 +1199,16 @@ Files are built in the browser from `GET /documents/:id/variants` and `GET /docu
 
 ### Access rule
 
-A signed-in user without an access record falls back to `default_access`; when that is unset, a document with `allow_anonymous_view` gives them `viewer`, so signing in never shows less than the visitor saw. Drafts are unchanged (editor+ record required). The rule lives in `resolveAccessLevel()` only.
+A signed-in user without an access record falls back to `default_access`; when that is unset, a document with `allow_anonymous_view` gives them `viewer`, so signing in never shows less than the visitor saw — and no more: `resolveAccessLevel()` marks the fallback (`req.visitorView`), the document payload is trimmed as for a visitor (no `resolved_text`, `owner_organization` or full settings), and the per-document activity feed and the resolved text answer 403 as they would to a visitor. A `default_access` of `viewer` is a membership and gets the full reader payload. Drafts are unchanged (editor+ record required). The rule lives in `resolveAccessLevel()` only.
 
 ### Notes
 
 - In `voting`, `final_voting`, `resolved` and `archived` the button is not shown: a new member could not propose there either.
+- The button cannot know whether the document will let the new member propose: without a `default_access` of `proposer` or `voter`, or an invitation, the returning reader is a viewer and still sees no **Propose**. The hint therefore promises only that proposing needs a login or a profile. Showing the button only when `default_access` allows proposing would need that value in the visitor payload — an owner's call.
+- The hint is cleared as soon as the router leaves `#/login` without a login, so the header **Log in** shows the plain subtitle afterwards.
 - Norwegian: *Foreslå en endring*; the login hint is translated the same way (`public/i18n.js`).
 
-**Tests:** Y8b (`tests/api.test.js`), `tests/e2e/anonymous.spec.js`, the phone bar in `tests/e2e/mobile.spec.js`.
+**Tests:** Y8b (`tests/api.test.js`: viewer fallback, trimmed payload, 403 on activity and resolved text, `default_access: viewer` gives the full payload, anonymous viewing off gives 403), `tests/e2e/anonymous.spec.js` (visitor path and return, Norwegian, hint cleared, no button while voting), the phone bar in `tests/e2e/mobile.spec.js`.
 
 ---
 

@@ -12,7 +12,9 @@ const ACCESS_LEVELS = ['viewer', 'commenter', 'proposer', 'voter', 'supervisor',
 // Rules: owner and superadmin → 'admin'. Blocked → null. Drafts require an
 // explicit editor+ record (default_access and anonymous never apply). Users
 // without a record fall back to settings.default_access, else to 'viewer' when the
-// document allows anonymous viewing (a signed-in reader never sees less than a visitor).
+// document allows anonymous viewing (a signed-in reader never sees less than a visitor —
+// and no more either: req.visitorView marks the fallback so the document routes trim the
+// payload as for anonymous and keep the activity feed and resolved text to members).
 // Anonymous users get 'viewer' on non-draft docs with allow_anonymous_view.
 function resolveAccessLevel(doc, settings, req) {
     const userId = req.user ? req.user.id : null;
@@ -32,7 +34,9 @@ function resolveAccessLevel(doc, settings, req) {
     if (!access) {
         const defaultLevel = settings.default_access;
         if (defaultLevel && ACCESS_LEVELS.includes(defaultLevel)) return defaultLevel;
-        return settings.allow_anonymous_view ? 'viewer' : null;
+        if (!settings.allow_anonymous_view) return null;
+        req.visitorView = true;
+        return 'viewer';
     }
     return access.access_level;
 }

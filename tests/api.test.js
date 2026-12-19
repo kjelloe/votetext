@@ -2426,6 +2426,16 @@ test('Y8b: signed-in user without a record on an allow_anonymous_view document â
     assert.equal(dR.data.document.my_access_level, 'viewer');
     const propR = await req('POST', `/documents/${id}/variants`, { body: { title: 'x', char_start: 0, char_end: 6, original_text: 'Public', new_text: 'Open' }, cookie });
     assert.equal(propR.status, 403, 'viewer by anonymous fallback must not propose');
+    assert.equal(dR.data.document.owner_organization, undefined, 'fallback reader gets the visitor payload');
+    assert.equal(dR.data.document.settings.default_access, undefined);
+    const actR = await req('GET', `/documents/${id}/activity`, { cookie });
+    assert.equal(actR.status, 403, 'fallback reader gets no activity feed');
+    const resR = await req('GET', `/documents/${id}/resolved-text`, { cookie });
+    assert.equal(resR.status, 403, 'fallback reader gets no resolved text');
+    await req('PATCH', `/documents/${id}`, { body: { settings: { default_access: 'viewer' } }, cookie: sessionCookie });
+    const memberR = await req('GET', `/documents/${id}`, { cookie });
+    assert.equal(memberR.data.document.owner_organization !== undefined, true, 'default_access viewer is a member: full payload');
+    await req('PATCH', `/documents/${id}`, { body: { settings: { default_access: null } }, cookie: sessionCookie });
     await req('PATCH', `/documents/${id}`, { body: { settings: { allow_anonymous_view: false } }, cookie: sessionCookie });
     const closedR = await req('GET', `/documents/${id}`, { cookie });
     assert.equal(closedR.status, 403);

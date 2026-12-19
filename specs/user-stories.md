@@ -13,14 +13,27 @@ The stories assume a document has already been created and is in **Open** status
 
 ## Roles in these stories
 
-| Role | What they can do |
+Site roles (`users.role`, UC-22):
+
+| Site role | What they can do |
 |------|-----------------|
-| **Participant** | Any authenticated user — read documents, see proposals |
+| **User** | Default — takes part in the documents they are invited to or that are open to all members |
+| **Creator** | May also start documents and copy data between them |
+| **Superadmin** | Administers the site: user admin, Feedback page, admin on every document |
+
+Document access levels, lowest to highest (the owner is always admin; Norwegian labels run Leser … Møteleder):
+
+| Level | What they can do |
+|------|-----------------|
+| **Viewer** | Read the text and the proposals |
 | **Commenter** | Post and edit comments on proposals |
-| **Proposer** | Propose text changes; also vote |
+| **Proposer** | Propose text changes and variants |
 | **Voter** | Cast and change votes |
-| **Supervisor** | Manage the voting process — resolve conflicts, record tallies, finalise the result |
-| **Creator** | Site role granted by the superadmin — may also start documents and copy data between them; every other role above is per document (UC-22) |
+| **Supervisor** (Møteleder) | Run the voting process — review, conflicts, tallies, status changes, invites up to their own level — and moderate (hide/unhide proposals and comments, UC-18); cannot edit the text or see drafts |
+| **Editor** | Also edit a draft's text and settings |
+| **Admin** | Also manage access records, export the text as markdown, delete the document |
+
+A **visitor** is not signed in and reads a document that allows anonymous viewing (US-15).
 
 ---
 
@@ -31,8 +44,8 @@ The stories assume a document has already been created and is in **Open** status
 
 1. User opens the app URL; the login page appears with an email field (and, when the server ships them, links to the tutorial videos — UC-26).
 2. User types their email address and clicks **Send code**.
-3. User opens their email, copies the one-time code, pastes it into the code field, and clicks **Verify**.
-4. *(First-time only)* A profile completion modal appears. User types their display name and organisation, then clicks **Save and continue** — or clicks **Skip** to fill it in later.
+3. User opens their email, copies the 6-digit code and types or pastes it into the code field; the page signs them in as soon as the sixth digit is entered (**Verify** does the same when pressed).
+4. *(First-time only)* A profile completion modal appears. User types their display name and organisation, then clicks **Save and continue** — or clicks **Skip for now** to fill it in later.
 5. User lands on the document list. Their name appears in the navigation header.
 
 ---
@@ -50,7 +63,7 @@ The stories assume a document has already been created and is in **Open** status
 6. User picks **This page** in the filter above the list to see only the proposals that overlap the current page, and an order (**Most voted**, **Newest** …) if document order is not what they want; both are remembered on this device. On a phone the list opens as a sheet from the sticky **N proposals** bar.
 7. User hovers a proposal card and clicks the **↗ p.N** link that appears — the page jumps to the relevant line.
 8. User clicks the proposal card to open the full proposal detail page.
-9. User clicks the browser **Back** button (or the **← Document** link) to return to the document, scrolled back to the proposal's line.
+9. User clicks the browser **Back** button (or the **← Back to document** button) to return to the document, scrolled back to the proposal's line.
 10. To point a colleague at a passage, the user clicks the line number: a link to that line is copied, and whoever opens it lands on the right page with the line marked until they start reading on their own.
 11. A visitor on a document that allows anonymous viewing reads it the same way, without the Export menu; **Propose a change** in the sidebar (the bottom bar on a phone) explains that proposing needs a login or a profile and brings them back to the document after the code (UC-35).
 
@@ -126,10 +139,11 @@ The stories assume a document has already been created and is in **Open** status
 **Goal:** Let someone without an account read a specific proposal
 
 1. User opens their proposal detail page and clicks **Share**.
-2. A modal appears with a direct link to the proposal. User clicks **Copy link** — the modal closes and a confirmation toast appears.
-3. User sees an **Allow anyone to view** checkbox in the modal. They tick it to enable unauthenticated access via this link.
+2. A **Share proposal** modal appears with a direct link. User clicks **Copy** next to it — the modal closes and a *Link copied!* toast appears.
+3. As the proposal's author, the user also sees an **Allow anyone to view this proposal without logging in** checkbox. They tick it to enable unauthenticated access via this link.
 4. User sends the link by email or message.
 5. Recipient opens the link in a browser without logging in. They see the proposal title, rationale, and diff, plus an invitation to log in to vote or comment.
+6. A recipient of a link to a whole document that allows anonymous viewing reads it as a visitor: see US-15.
 
 ---
 
@@ -177,6 +191,7 @@ The stories assume a document has already been created and is in **Open** status
 3. User clicks it. The resolved-text view opens, showing the document with all approved proposals applied, with line numbers.
 4. A green **PASSED** or red **FAILED** banner displays the resolution timestamp.
 5. User clicks **Export Markdown** to download the text as a `.md` file, or **Print HTML** to open a clean printable version in a new tab.
+6. On a closed (**Archived**) document, readers below supervisor land straight on the resolved text with a closed notice; proposals, discussion and votes are no longer shown (UC-27).
 
 ---
 
@@ -227,23 +242,102 @@ The stories assume a document has already been created and is in **Open** status
 
 ---
 
+## US-15 — A visitor arrives through a document link and signs up to propose
+
+**Actor:** Visitor (no account yet) on a document with anonymous viewing
+**Goal:** Read the programme draft, then take part
+
+1. The visitor opens a document link (or a line link, US-2) from a message or a web page without logging in. The text and the proposals open read-only; the header shows **Log in**, no **Export** menu, and the sidebar no **Propose** button.
+2. They read, follow the amber marks to the proposals, and open one; the vote card says *Log in to vote*.
+3. Back on the document they press **Propose a change** in the sidebar header (the bottom bar on a phone).
+4. The login card opens with the hint that proposing needs a login or a profile and that the code creates it. They enter their email and the code from the mail.
+5. The browser returns to the same document. **Export** is now in the header; **Propose** appears once the document's default access or an invitation allows it. The visitor button is gone.
+
+---
+
+## US-16 — Close and reopen a document
+
+**Actor:** Document owner or supervisor; a voter as the reader
+**Goal:** Finish a cycle cleanly, or run another round on the same text
+
+1. After **Mark as Resolved** the owner opens **Change status** and picks **archived**. The document is closed (UC-27).
+2. A voter who opens it now lands straight on the resolved text with the closed notice; proposals, discussion and votes are no longer shown (US-10 step 6).
+3. Later the owner moves a **Voting** document back to **Open**. The status dialog asks what to do with the recorded tallies: **Clear them — proposals can be edited again** or **Keep them — tallied proposals are locked against editing** (UC-28).
+4. They keep the tallies. On a tallied proposal the author sees *Locked: a recorded tally was kept when voting was reopened* instead of **Edit**.
+
+---
+
+## US-17 — Moderate a proposal or comment
+
+**Actor:** Supervisor (or editor/admin)
+**Goal:** Take an abusive or off-topic contribution out of sight without deleting the record
+
+1. On the proposal page the supervisor presses **Hide** in the comment's row and confirms *Hide this comment for all participants?*.
+2. A voter now sees *Comment hidden by moderator* in its place; the supervisor sees the text and an **Unhide** button.
+3. For a whole proposal the supervisor presses **Hide** in the proposal header and confirms. The proposal disappears from the list and the text marks for participants (UC-18).
+4. **Moderation** in the sidebar lists everything hidden on the document; **Unhide** restores it.
+
+---
+
+## US-18 — Invite people and set their level
+
+**Actor:** Document owner (admin) or supervisor
+**Goal:** Get the right people in at the right level before the document opens
+
+1. In the sidebar the owner presses **Manage access**. The list shows every record with its level and a **Default access** selector for members without a record.
+2. They type an email under **Invite user**, pick a level and press **Invite**; the person gets a mail. A supervisor can invite up to their own level (UC-19).
+3. They change a member's level from the row's selector, **Block** a disruptive member (and **Unblock** later), or **Remove** a record.
+4. Setting **Default access** to proposer opens the document to every member: it appears in each member's list without an invitation (UC-5, UC-13).
+
+---
+
+## US-19 — Create a document
+
+**Actor:** Creator (site role)
+**Goal:** Turn the programme draft into a document members can work on
+
+1. On the document list a creator sees **+ New document**; a plain user sees the notice *You can take part in documents you are invited to. Ask the site administrator for permission to create documents.* (UC-22).
+2. They give a title, paste the text or choose a `.txt`/`.md` file. Numbered lines are detected and the numbers stripped; a source with page markers is imported page by page (**Auto (page breaks in file)**, UC-23).
+3. They press **Create document**. It opens as a **Draft**, visible only to editors, where the text can still be edited until the line numbers match the printed source (US-11).
+4. **Copy** on an existing document prefills the same modal with its text and settings (UC-8); **Change status** later schedules the voting countdown (**Schedule**), and **Settings** holds **Delete document**.
+
+---
+
+## US-20 — Propose a variant of another proposal
+
+**Actor:** Proposer
+**Goal:** Offer a different wording for lines someone has already proposed on
+
+1. The proposer selects text that an existing proposal already covers. The floating toolbar offers **Propose** and **Variant of #N** (or **Variant…** when several proposals share the lines, with a chooser).
+2. They press **Variant of #N**. The fork modal opens prefilled with the original's text and the title *Variant of #N …*; they edit the wording and press **Submit fork** (UC-16).
+3. The new proposal appears with *forked as* / *based on* links between the two, so voters can compare the wordings side by side.
+4. The same is possible from the proposal page with the **Fork** button.
+
+---
+
 ## Coverage map
 
-> All 14 stories have Playwright coverage as of 2026-12-19 (126 tests in `tests/e2e/`: the visitor path of UC-35 in `anonymous.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
+> All 20 stories have Playwright coverage as of 2026-12-19 (128 tests in `tests/e2e/`; the Spec files column names the files per story; US-16–US-20 were written on 2026-12-19 for flows the specs already covered: US-15 in `anonymous.spec.js` + the phone bar in `mobile.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
 
-| Story | Playwright priority | Video segment |
-|-------|--------------------|-|
-| US-1  Sign in | Critical — prerequisite for all | Opening: "Getting started" |
-| US-2  Read a document | Critical — first thing most users do | "Finding your document" |
-| US-3  Comment | High — most common engagement | "Joining the discussion" |
-| US-4  Propose a change | High — core proposer flow | "Proposing a change" |
-| US-5  Edit / withdraw | Medium — needed for completeness | "Refining your proposal" |
-| US-6  Vote | High — all voters, every session | "Casting your vote" |
-| US-7  Share | Low — occasional | "Sharing a proposal" |
-| US-8  Resolve conflicts | High — supervisor, every vote | "Preparing the final vote" |
-| US-9  Final vote | High — supervisor, every vote | "Running the vote" |
-| US-10 Read result | Medium — post-vote audience | "Reading the result" |
-| US-11 Prepare a draft | Medium — owner, once per document | — |
-| US-12 Export proposals | Medium — committee hand-over | — |
-| US-13 Suggest an improvement | Low — occasional | — |
-| US-14 Use VoteText in Norwegian | High — the Oslo members' language; English stays the test default | Short guide and the Oslo tutorial re-rendered over the Norwegian interface (`--ui no`) |
+| Story | Playwright priority | Video segment | Spec files (`tests/e2e/*.spec.js`) |
+|-------|--------------------|-|-|
+| US-1  Sign in | Critical — prerequisite for all | Opening: "Getting started" | crossfile, profile |
+| US-2  Read a document | Critical — first thing most users do | "Finding your document" | navigation, browse, linkline, anonymous |
+| US-3  Comment | High — most common engagement | "Joining the discussion" | comment |
+| US-4  Propose a change | High — core proposer flow | "Proposing a change" | proposal, selection, mobile |
+| US-5  Edit / withdraw | Medium — needed for completeness | "Refining your proposal" | proposal |
+| US-6  Vote | High — all voters, every session | "Casting your vote" | vote |
+| US-7  Share | Low — occasional | "Sharing a proposal" | share |
+| US-8  Resolve conflicts | High — supervisor, every vote | "Preparing the final vote" | review-flow, supervisor |
+| US-9  Final vote | High — supervisor, every vote | "Running the vote" | final-voting, supervisor |
+| US-10 Read result | Medium — post-vote audience | "Reading the result" | resolved, lifecycle |
+| US-11 Prepare a draft | Medium — owner, once per document | — | lifecycle, markdown, paged |
+| US-12 Export proposals | Medium — committee hand-over | — | export |
+| US-13 Suggest an improvement | Low — occasional | — | feedback, mobile |
+| US-14 Use VoteText in Norwegian | High — the Oslo members' language; English stays the test default | Short guide and the Oslo tutorial re-rendered over the Norwegian interface (`--ui no`) | norwegian, mobile |
+| US-15 Visitor signs up to propose | Medium — every new member of an open programme | "Joining in" | anonymous, mobile |
+| US-16 Close and reopen a document | Medium — owner, end of every cycle | — | lifecycle |
+| US-17 Moderate a proposal or comment | Low — rare, but urgent when needed | — | moderation |
+| US-18 Invite people and set their level | High — owner/supervisor before every document | — | access, supervisor |
+| US-19 Create a document | High — creator, once per document | "Getting the text in" | document, paged, roles |
+| US-20 Propose a variant of another proposal | Medium — proposer, when wording competes | "Proposing a change" | fork, selection, mobile |

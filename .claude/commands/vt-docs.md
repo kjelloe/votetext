@@ -14,6 +14,7 @@ Update all documentation artifacts after a VoteText feature is completed. Work t
 
 ## 3. ARCHITECTURE.md
 - Update the hash-router table (Frontend Architecture section) if new routes were added
+- Update the numbered access rules in § Access Control and the "Default access" subsection whenever `resolveAccessLevel()` or a route that reads `req.visitorView` changes; the same rule text lives in `CLAUDE.md` § Access control hierarchy and `specs/use-cases.md` UC-5 — change all three
 - Update the API routes listing if new endpoints were added
 - Add or extend a feature section describing the implementation (pattern, endpoints used, data flow)
 - Update any stale route or status lifecycle diagrams

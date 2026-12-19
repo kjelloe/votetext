@@ -9,6 +9,7 @@ const state = {
     docCache: {},        // docId → document
     pendingVariantJump: null,  // { docId, page, lineStart } — consumed once by viewDocument
     afterLogin: null,          // hash to return to after signing in (a shared link opened cold)
+    loginReason: null,         // 'propose' switches the login card's subtitle to the sign-up hint (UC-35)
     linkedLineClear: null,     // the one-shot listener that removes the shared-line mark
     commentSort: 'chrono',     // sort mode for comment thread on variant page
     commentAuthorId: null,     // user_id of the variant proposer (for Author's filter)
@@ -330,6 +331,7 @@ const routes = [
 async function router() {
     if (state.votingBannerInterval) { clearInterval(state.votingBannerInterval); state.votingBannerInterval = null; }
     const hash = location.hash || '#/login';
+    if (hash !== '#/login') state.loginReason = null;
     for (const a of document.querySelectorAll('#app-nav .nav-link')) {
         if (hash.startsWith(`#/${a.dataset.route}`)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }

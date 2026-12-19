@@ -248,7 +248,7 @@ router.get('/:id', (req, res, next) => {
 
         const firstTextPage = getOne('SELECT MIN(page_num) as p FROM document_lines WHERE document_id = ?', [doc.id]).p || 1;
         const document = { ...doc, settings, my_access_level: myAccessLevel, first_text_page: firstTextPage };
-        if (!req.user) {
+        if (!req.user || req.visitorView) {
             delete document.resolved_text;
             delete document.owner_organization;
             document.settings = { lines_per_page: settings.lines_per_page, majority_threshold: settings.majority_threshold, allow_anonymous_view: settings.allow_anonymous_view, skip_empty_pages: settings.skip_empty_pages };
@@ -480,6 +480,7 @@ router.put('/:id/text', requireAuth, requireDocumentAccess('editor'), (req, res,
 router.get('/:id/resolved-text', requireAuth, requireDocumentAccess('viewer'), (req, res, next) => {
     try {
         const doc = req.document;
+        if (req.visitorView) return res.status(403).json({ error: 'Access denied' });
         if (!['final_voting', 'resolved', 'archived'].includes(doc.status)) {
             return res.status(422).json({ error: 'Resolved text not available for this document status' });
         }
@@ -702,6 +703,7 @@ router.get('/:id/moderation', requireAuth, requireDocumentAccess('supervisor'), 
 // GET /api/documents/:id/activity
 router.get('/:id/activity', requireAuth, requireDocumentAccess('viewer'), (req, res, next) => {
     try {
+        if (req.visitorView) return res.status(403).json({ error: 'Access denied' });
         const page = Math.max(1, parseInt(req.query.page || '1'));
         const limit = 20;
         const full = meetsLevel(req.userAccessLevel, 'supervisor', req);
