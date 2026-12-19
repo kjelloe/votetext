@@ -6,7 +6,7 @@ async function viewLogin() {
     form.innerHTML = `
         <div class="login-card">
             <h1>VoteText</h1>
-            <p class="subtitle">${esc(t('Enter your email to get a login code'))}</p>
+            <p class="subtitle">${esc(state.loginReason === 'propose' ? t('To propose changes, log in or create a profile: enter your email to get a login code') : t('Enter your email to get a login code'))}</p>
             ${state.config && state.config.tutorial_videos && state.config.tutorial_videos.length ? `<p class="login-tutorial">${esc(t('New here?'))} ${state.config.tutorial_videos.map(v => `<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.label)} ↗</a>`).join(' · ')}</p>` : ''}
             <div id="step-email">
                 <div class="form-group">
@@ -76,7 +76,7 @@ async function viewLogin() {
             // New accounts get the email prefix as their name — treat that as "not chosen yet"
             const unset = !state.user.display_name || state.user.display_name === state.user.email.split('@')[0];
             location.hash = state.afterLogin || '#/documents';
-            state.afterLogin = null;
+            state.afterLogin = null; state.loginReason = null;
             if (unset) showProfileModal(() => {});
         } catch (err) {
             otpErr.textContent = err.message; otpErr.style.display = '';

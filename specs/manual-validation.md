@@ -220,7 +220,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] **Norwegian login email on production (Resend):** with the login card in Norwegian, request a code → the mail arrives with the subject «Innloggingskoden din til VoteText» and a Norwegian body; in English the old subject
 - [ ] After the Norwegian takes: `npm run tutorial -- all --scenario oslo --lang no --burn` (from 2026-12-18 this records the Norwegian interface, `--ui` defaults to `--lang`), publish, deploy — a third link "Tutorial · Oslo (norsk)" appears, plays with Norwegian voice and Norwegian burnt-in subtitles, and the chapter markers show the Norwegian chapter titles
 
-## Short guide, proposal context and Norwegian interface (2026-12-16 – 2026-12-18)
+## Short guide, proposal context, Norwegian interface and visitors (2026-12-16 – 2026-12-19)
 
 - [ ] **Short guide (UC-26):** after `npm run tutorial -- howto --scenario oslo --lang no --burn` (re-rendered 2026-12-18 over the Norwegian interface), publish and deploy — the login card and the footer list "Slik foreslår du en endring · Oslo (norsk)" *first*, before the long tutorials; it plays with the owner's voice and Norwegian subtitles (about 1 min 40 s)
 - [ ] **TUTORIAL_HIDE:** with `TUTORIAL_HIDE=votetext-tutorial-en.subtitled.mp4` in the production `.env` and a restart, the generic English tutorial is gone from both places while the file is still served at its URL; removing the line and restarting brings it back
@@ -230,6 +230,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] **Norwegian interface (UC-33), member path:** click **NO** in the header → header links, document list, document page (buttons, Export menu, info, pagination), proposals sidebar (filter and order menus, empty state), selection toolbar, propose modal, toast, card meta (venter, linje 1, av …, akkurat nå), proposal page (Tilbake til dokumentet, Stemmer, For/Mot/Avstår, Vis 3 linjer rundt, comments, share, diff), activity feed phrases, profile modal; a server message (open `#/variants/999999` → «Fant ikke forslaget»; post twice quickly → the cooldown message in Norwegian with the seconds); reload keeps Norwegian; **EN** switches back
 - [ ] **Norwegian interface, supervisor path:** as the owner in Norwegian: Settings, Manage access (levels as Leser … Møteleder), Change status, new document, Edit text, Review (sort buttons, thresholds «Simpelt flertall»), Conflicts, Final voting (tallies, audit trail dates in nb-NO), Resolved text and its print view («Generert:»), Moderation, Users, Feedback page; the login email arrives in Norwegian when the login card was Norwegian
 - [ ] **Norwegian interface, phone:** the NO/EN button fits in the header; the bottom bar reads "N forslag · Foreslå"; the propose sheet is Norwegian
+- [ ] **Visitors (UC-35):** private window on an open document with anonymous viewing → no **Export** in the header, **Propose a change** in the sidebar (bottom bar on a phone) → the login card reads "To propose changes, log in or create a profile …" → code with a new address → back on the same document, **Export** visible, no visitor button; in Norwegian the button reads «Foreslå en endring»; a member list document without `default_access` now opens for any signed-in user as a viewer instead of "Access denied"
 - [ ] **Norwegian by default (L.5, later):** with `DEFAULT_LANG=no` on the server a fresh browser (no `vt_lang`) opens in Norwegian and the login page shows `<html lang="no">`
 
 ## Security review (2026-11-18)
@@ -273,6 +274,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | K.4 discard guard (phone) | | | |
 | Design pass (phone + desktop) | | | |
 | Dark mode (phone + desktop + print) | | | |
+| UC-35 visitors (phone + desktop) | | | |
 | Tutorial video links | | | |
 | Security review 2026-11-18 | | | |
 | Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |

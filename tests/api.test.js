@@ -2416,6 +2416,21 @@ test('Y8: anonymous with allow_anonymous_view → viewer reads only, never eleva
     assert.equal(voteR.status, 401, 'anonymous vote must be rejected');
 });
 
+test('Y8b: signed-in user without a record on an allow_anonymous_view document → viewer, never less than a visitor', async () => {
+    const d = await req('POST', '/documents', { body: { title: 'Public no default', text: 'Public line.', settings: { allow_anonymous_view: true } }, cookie: sessionCookie });
+    const id = d.data.document.id;
+    await req('POST', `/documents/${id}/status`, { body: { status: 'open' }, cookie: sessionCookie });
+    const cookie = await loginAs('ynorecord@test.com');
+    const dR = await req('GET', `/documents/${id}`, { cookie });
+    assert.equal(dR.status, 200);
+    assert.equal(dR.data.document.my_access_level, 'viewer');
+    const propR = await req('POST', `/documents/${id}/variants`, { body: { title: 'x', char_start: 0, char_end: 6, original_text: 'Public', new_text: 'Open' }, cookie });
+    assert.equal(propR.status, 403, 'viewer by anonymous fallback must not propose');
+    await req('PATCH', `/documents/${id}`, { body: { settings: { allow_anonymous_view: false } }, cookie: sessionCookie });
+    const closedR = await req('GET', `/documents/${id}`, { cookie });
+    assert.equal(closedR.status, 403);
+});
+
 test('Y9: superadmin acts as document admin everywhere', async () => {
     const dR = await req('GET', `/documents/${yDocId}`, { cookie: ySadminCookie });
     assert.equal(dR.status, 200);

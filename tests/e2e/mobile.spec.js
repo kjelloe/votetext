@@ -5,7 +5,7 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { createDoc, createVariant, AUTH_DIR } = require('./helpers');
+const { apireq, aliceCookie, createDoc, createVariant, AUTH_DIR } = require('./helpers');
 
 test.use({ storageState: path.join(AUTH_DIR, 'alice.json') });
 
@@ -159,4 +159,18 @@ test('phone: with Norwegian stored, the bottom bar and the Propose button are No
     await toggle.tap();
     await expect(page.locator('#bottom-propose-btn')).toHaveText('Propose');
     await expect(page.locator('#bottom-proposals-btn')).toHaveText('0 proposals');
+});
+
+test.describe('phone: signed out', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test('phone: a visitor gets Propose a change in the bottom bar and no Export menu', async ({ page }) => {
+        const docId = await createDoc('Visitor phone', TEXT);
+        await apireq('PATCH', `/documents/${docId}`, { body: { settings: { allow_anonymous_view: true } }, cookie: aliceCookie() });
+        await page.goto(`/#/documents/${docId}`);
+        await expect(page.locator('#bottom-propose-login-btn')).toHaveText('Propose a change');
+        await expect(page.locator('#doc-export-btn')).toHaveCount(0);
+        await page.locator('#bottom-propose-login-btn').tap();
+        await expect(page).toHaveURL(/#\/login$/);
+    });
 });

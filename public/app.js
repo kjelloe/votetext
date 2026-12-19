@@ -412,6 +412,7 @@ async function viewDocument(docId, linkedLine = null) {
     const heatConfig = variantData.comment_heat || { orange: 10, red: 25 };
     const variants = rawVariants;
     const canPropose = hasLevel(doc, ['voting', 'final_voting'].includes(doc.status) ? 'supervisor' : 'proposer') && !['resolved', 'archived'].includes(doc.status);
+    const proposeNeedsLogin = !state.user && doc.status === 'open';
 
     // Overlap map: variantId → [{id, num}] for all pairs whose char ranges intersect (rebuilt after a new proposal)
     const overlapMap = {};
@@ -460,14 +461,14 @@ async function viewDocument(docId, linkedLine = null) {
                 ${hasLevel(doc, 'editor') && doc.status === 'draft' ? `<button class="btn btn-ghost btn-sm" id="doc-edit-text-btn">${t('Edit text')}</button>` : ''}
                 ${doc.owner_id === (state.user && state.user.id) && canCreateDocuments() ? `<button class="btn btn-ghost btn-sm" id="doc-copy-btn">${t('Copy')}</button>` : ''}
                 ${hasLevel(doc, 'supervisor') ? `<button class="btn btn-ghost btn-sm" id="doc-status-btn">${t('Change status')}</button>` : ''}
-                <span class="menu-anchor">
+                ${state.user ? `<span class="menu-anchor">
                     <button class="btn btn-ghost btn-sm" id="doc-export-btn" aria-haspopup="menu" aria-expanded="false">${t('Export')}</button>
                     <div class="menu-overlay hidden" id="doc-export-menu" role="menu">
                         <button class="menu-item" role="menuitem" data-export="all">${t('All proposals (CSV)')}</button>
-                        ${state.user ? `<button class="menu-item" role="menuitem" data-export="mine">${t('My proposals (CSV)')}</button>` : ''}
+                        <button class="menu-item" role="menuitem" data-export="mine">${t('My proposals (CSV)')}</button>
                         ${hasLevel(doc, 'admin') ? `<button class="menu-item" role="menuitem" data-export="markdown">${t('Text as markdown')}</button>` : ''}
                     </div>
-                </span>
+                </span>` : ''}
             </div>
         </div>
         <div class="doc-text-body" id="doc-lines-container"></div>
@@ -555,7 +556,7 @@ async function viewDocument(docId, linkedLine = null) {
     varSection.innerHTML = `
         <div class="sidebar-header">
             <span>${t('Proposals')}</span>
-            ${canPropose ? `<button class="btn btn-primary btn-sm" id="propose-btn">${t('Propose')}</button>` : ''}
+            ${canPropose ? `<button class="btn btn-primary btn-sm" id="propose-btn">${t('Propose')}</button>` : proposeNeedsLogin ? `<button class="btn btn-primary btn-sm propose-login-btn" id="propose-login-btn">${t('Propose a change')}</button>` : ''}
         </div>
         <div class="proposal-controls-holder"></div>
         <div class="sidebar-body" id="variants-list"></div>
@@ -563,7 +564,7 @@ async function viewDocument(docId, linkedLine = null) {
 
     // Phone-only sticky bar: the sidebar stacks below the whole text on narrow screens
     const bottomBar = el('div', { class: 'doc-bottom-bar', id: 'doc-bottom-bar' });
-    bottomBar.innerHTML = `<button class="btn btn-ghost" id="bottom-proposals-btn">${variants.length === 1 ? t('{n} proposal', { n: 1 }) : t('{n} proposals', { n: esc(variants.length) })}</button>${canPropose ? `<button class="btn btn-primary" id="bottom-propose-btn">${t('Propose')}</button>` : ''}`;
+    bottomBar.innerHTML = `<button class="btn btn-ghost" id="bottom-proposals-btn">${variants.length === 1 ? t('{n} proposal', { n: 1 }) : t('{n} proposals', { n: esc(variants.length) })}</button>${canPropose ? `<button class="btn btn-primary" id="bottom-propose-btn">${t('Propose')}</button>` : proposeNeedsLogin ? `<button class="btn btn-primary propose-login-btn" id="bottom-propose-login-btn">${t('Propose a change')}</button>` : ''}`;
 
     sidebar.append(metaSection, varSection);
     wrap.append(textPanel, sidebar, bottomBar);
@@ -738,20 +739,22 @@ async function viewDocument(docId, linkedLine = null) {
         }
     });
 
-    // Export menu: proposals as CSV in the committee's column form, the text as markdown for admins
+    // Export menu (signed-in readers only): proposals as CSV in the committee's column form, the text as markdown for admins
+    if (state.menuListener) { document.removeEventListener('click', state.menuListener); document.removeEventListener('keydown', state.menuListener); state.menuListener = null; }
     const exportBtn = textPanel.querySelector('#doc-export-btn');
     const exportMenu = textPanel.querySelector('#doc-export-menu');
     const closeExportMenu = () => { exportMenu.classList.add('hidden'); exportBtn.setAttribute('aria-expanded', 'false'); };
-    exportBtn.addEventListener('click', (e) => {
+    if (exportBtn) exportBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const open = exportMenu.classList.toggle('hidden');
         exportBtn.setAttribute('aria-expanded', String(!open));
     });
-    if (state.menuListener) { document.removeEventListener('click', state.menuListener); document.removeEventListener('keydown', state.menuListener); }
-    state.menuListener = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !exportMenu.contains(e.target)) closeExportMenu(); };
-    document.addEventListener('click', state.menuListener);
-    document.addEventListener('keydown', state.menuListener);
-    exportMenu.addEventListener('click', async (e) => {
+    if (exportBtn) {
+        state.menuListener = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !exportMenu.contains(e.target)) closeExportMenu(); };
+        document.addEventListener('click', state.menuListener);
+        document.addEventListener('keydown', state.menuListener);
+    }
+    if (exportMenu) exportMenu.addEventListener('click', async (e) => {
         const item = e.target.closest('[data-export]');
         if (!item) return;
         closeExportMenu();
@@ -826,6 +829,8 @@ async function viewDocument(docId, linkedLine = null) {
     if (proposeBtn) wireSelectionToolbar({ doc, linesContainer, variants, getSelection: () => pendingSelection, onCreated: onProposalCreated });
     const bottomProposeBtn = bottomBar.querySelector('#bottom-propose-btn');
     if (bottomProposeBtn) bottomProposeBtn.addEventListener('click', () => openProposeModal(doc, pendingSelection, onProposalCreated));
+    // Visitors: the same spot carries a button that explains the login and brings them back here afterwards
+    for (const btn of wrap.querySelectorAll('.propose-login-btn')) btn.addEventListener('click', () => { state.afterLogin = location.hash; state.loginReason = 'propose'; location.hash = '#/login'; });
 
     // Phone: the proposal list as a sheet with the same filter and order controls
     bottomBar.querySelector('#bottom-proposals-btn').addEventListener('click', () => {

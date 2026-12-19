@@ -88,6 +88,7 @@ const I18N = {
         // document page: proposals sidebar, phone bar, toast
         'Proposals': 'Forslag',
         'Propose': 'Foreslå',
+        'Propose a change': 'Foreslå en endring',
         '{n} proposal': '{n} forslag',
         '{n} proposals': '{n} forslag',
         'Proposal #{n} added': 'Forslag #{n} lagt til',
@@ -299,6 +300,7 @@ const I18N = {
 
         // auth.js and index.html — L.2
         "Enter your email to get a login code": "Skriv inn e-postadressen din for å få en innloggingskode",
+        "To propose changes, log in or create a profile: enter your email to get a login code": "For å foreslå endringer må du logge inn eller opprette en profil: skriv inn e-postadressen din for å få en innloggingskode",
         "New here?": "Ny her?",
         "Email address": "E-postadresse",
         "Send code": "Send kode",

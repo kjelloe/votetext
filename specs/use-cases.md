@@ -1152,7 +1152,7 @@ The stored text is plain; the reader only dresses it. A line starting with `#` t
 
 ## UC-31: Export proposals and text
 
-**Actor:** Anyone who can open the document; the markdown export needs document admin (owner, superadmin).
+**Actor:** Any signed-in reader who can open the document; the markdown export needs document admin (owner, superadmin). Visitors (anonymous viewing) get no Export menu — the proposals stay readable on the page, but not as a file (UC-35).
 **Entry point:** **Export** in the document header, right of **Change status**, opens an inline menu.
 
 ### Main flow
@@ -1162,7 +1162,7 @@ The stored text is plain; the reader only dresses it. A line starting with `#` t
 
 Files are built in the browser from `GET /documents/:id/variants` and `GET /documents/:id/text`; the menu closes on Escape or a click elsewhere. Cells starting with `=`, `+`, `-`, `@` are prefixed with `'` (formula injection).
 
-**Tests:** `tests/e2e/export.spec.js`.
+**Tests:** `tests/e2e/export.spec.js`; the visitor case in `tests/e2e/anonymous.spec.js`.
 
 ---
 
@@ -1183,6 +1183,30 @@ Files are built in the browser from `GET /documents/:id/variants` and `GET /docu
 - Anonymous visitors see no button (401 on the route); users below superadmin get 403 on the list.
 
 **Tests:** AI1–AI3 (`tests/api.test.js`), `tests/e2e/feedback.spec.js`.
+
+---
+
+## UC-35: Visitor on a public document
+
+**Actor:** A visitor (not signed in) on a document with `allow_anonymous_view` on; the same person after signing in.
+**Entry point:** any document link while signed out (UC-34 line links included).
+
+### Main flow
+
+1. The visitor reads the text and the proposals as a `viewer`. The header shows no **Export** menu (UC-31), and the sidebar has no **Propose** button.
+2. While the document is **open**, the sidebar header (and the phone bottom bar) carries **Propose a change** instead. Pressing it remembers the document and opens the login card, whose subtitle reads *To propose changes, log in or create a profile: enter your email to get a login code* — the code creates the profile for a new address, there is no separate sign-up step.
+3. After the code the browser returns to the same document. The visitor is now a signed-in reader: **Export** appears, **Propose a change** is gone, and **Propose** appears only once their access level allows it (an access record or the document's `default_access`).
+
+### Access rule
+
+A signed-in user without an access record falls back to `default_access`; when that is unset, a document with `allow_anonymous_view` gives them `viewer`, so signing in never shows less than the visitor saw. Drafts are unchanged (editor+ record required). The rule lives in `resolveAccessLevel()` only.
+
+### Notes
+
+- In `voting`, `final_voting`, `resolved` and `archived` the button is not shown: a new member could not propose there either.
+- Norwegian: *Foreslå en endring*; the login hint is translated the same way (`public/i18n.js`).
+
+**Tests:** Y8b (`tests/api.test.js`), `tests/e2e/anonymous.spec.js`, the phone bar in `tests/e2e/mobile.spec.js`.
 
 ---
 

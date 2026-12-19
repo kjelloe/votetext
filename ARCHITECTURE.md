@@ -207,7 +207,7 @@ Since the 2026-07-11 hardening there is exactly **one** access decision in the c
 3. Blocked users (explicit record with `blocked = 1`) are denied regardless of default access
 4. Drafts require an explicit `editor`+ record — `default_access` and anonymous view never apply
 5. Users with an explicit access record use that level; level must meet the route's `minLevel`
-6. Users with **no** explicit record fall back to `settings.default_access` (if set and a valid level) — this applies uniformly, including variant sub-routes (vote/comment/etc.)
+6. Users with **no** explicit record fall back to `settings.default_access` (if set and a valid level), else to `viewer` when `settings.allow_anonymous_view` is on — a signed-in reader never sees less than a visitor (UC-35) — this applies uniformly, including variant sub-routes (vote/comment/etc.)
 
 History: before 2026-07-11 this logic existed in five divergent copies; `/lines`, `/text`, and `/variants` accepted **any** authenticated user (no record/blocked/draft checks), and `default_access` was ignored by variant sub-routes. Test-plan Group Y pins the matrix so refactors cannot reopen these holes.
 
