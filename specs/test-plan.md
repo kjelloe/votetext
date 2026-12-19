@@ -584,6 +584,13 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | AI2 | GET as a plain user; a superadmin sends one and lists | 403; 200, newest first, each row with `user_name`/`user_email`/`user_org` |
 | AI3 | Eleven suggestions from one user within an hour | ten 201s, then 429 |
 
+## Group AJ — Lockdown (scripts/lockdown.sh, 2026-12-19)
+
+| ID | Scenario | Expected |
+|----|----------|----------|
+| AJ1 | `MAINTENANCE_FILE` written with `Tilbake kl. 18:00 <b>x</b>`; GET `/api/documents` and `/api/auth/me` as superadmin; GET `/`; GET `/healthz`; file removed | 503 with `The site is down for maintenance` for both API calls; the page is 503 with `Retry-After: 600`, both languages, the message escaped (`&lt;b&gt;`); `/healthz` 200; after removal `/auth/me` 200 at once |
+| AJ2 | empty lock file | 503 notice without a `class="note"` block and without the `{{note}}` placeholder |
+
 ## Unit tests (`tests/unit.test.js`)
 
 > 42 tests: the pure helpers in `src/lib/text.js` plus the tutorial-script and tutorial-toolkit contracts (including the `tutorial/tts/` dev tools: scripts parse, shared `jobs.json` contract, never in the deploy's shipped items) — no DB, no server. Run as
@@ -626,7 +633,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Deploy tests
 
-> `tests/deploy.test.js` (8 tests, part of `npm test`; the seventh checks that the video upload follows the `git archive` upload, collects `public/video/*.mp4` without symlinks, and that the videos are gitignored while the folder's README is tracked; the eighth the audit's data-dir modes and the simple template's HTTPS redirect) and `tests/deploy/run-local.sh` (`npm run test:deploy`, needs network, ~1 minute).
+> `tests/deploy.test.js` (9 tests, part of `npm test`; the ninth checks that `scripts/backup-pull.sh` and `scripts/lockdown.sh` parse, read `deploy.env` like `deploy.sh`, only ever `sudo -n -u votetext`, are registered as `npm run backup:pull` / `npm run lockdown`, and that `public/maintenance.html` carries the `{{note}}` placeholder; the seventh checks that the video upload follows the `git archive` upload, collects `public/video/*.mp4` without symlinks, and that the videos are gitignored while the folder's README is tracked; the eighth the audit's data-dir modes and the simple template's HTTPS redirect) and `tests/deploy/run-local.sh` (`npm run test:deploy`, needs network, ~1 minute).
 
 | Scenario | Expected |
 |----------|----------|

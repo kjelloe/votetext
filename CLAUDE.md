@@ -25,6 +25,8 @@ npm start         # production start
 npm test          # integration + unit + frontend-contract + migration + deploy-contract tests (isolated DBs, no email needed)
 npm run test:e2e  # Playwright browser tests (Firefox desktop + a Chromium phone project for mobile.spec.js, own server on port 3001)
 npm run test:deploy # scripts/deploy.sh against a local stand-in server (never touches the real server)
+npm run backup:pull   # fresh backup on the server + copy of every backup to ~/votetext-backups — connects to production, only when the owner asks (passphrase-protected key: the owner runs it)
+npm run lockdown -- on|off|status # close/reopen the live site (MAINTENANCE file in the data dir → 503 + notice for everyone) — only when the owner asks
 npm run clean-db  # drop and reinitialise the database
 ./scripts/deploy.sh   # deploy the committed HEAD to production — only when the owner asks (settings in deploy.env)
 ./scripts/deploy.sh --check  # read-only hardening audit of the server — also only when asked (it connects to production)

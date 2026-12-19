@@ -319,6 +319,7 @@ All variables are optional in development. Production requires `SESSION_SECRET` 
 | `MAIL_BUDGET_PER_HOUR` | `1000` | Emails the server sends per hour in total (codes and invites) |
 | `INVITE_EMAILS_PER_HOUR` | `300` | Invitations to new addresses per inviter and per client address per hour |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Length of that window in milliseconds |
+| `MAINTENANCE_FILE` | `<data dir>/MAINTENANCE` | Lock file: while it exists the site answers 503 with the maintenance notice (`npm run lockdown`) |
 | `SIGNUP_MODE` | `open` | `invited` = only existing accounts and `SIGNUP_ALLOWLIST` entries receive a code |
 | `SIGNUP_ALLOWLIST` | — | Comma-separated emails or `@domains` allowed to sign in when `SIGNUP_MODE=invited` |
 | `RESEND_API_KEY` | — | Resend API key for OTP + invite email. Required in production; without it in development, codes are printed to the console |
@@ -459,7 +460,12 @@ Deploys are done with `scripts/deploy.sh`; the server settings live in `deploy.e
 ./scripts/deploy.sh --env        # also upload .env.prod as the server .env
 ./scripts/deploy.sh --check      # hardening audit: service user, sudo, permissions, backups, TLS, updates, firewall
 npm run test:deploy          # exercises the script end to end against a local stand-in server (needs network)
+npm run backup:pull          # take a fresh backup on the server and copy every backup to ~/votetext-backups (offsite copy)
+npm run lockdown -- on "Back at 18:00"   # close the site: every page is the maintenance notice, every API call 503
+npm run lockdown -- off      # reopen; `status` shows the lock and what the public URL answers
 ```
+
+`backup:pull` and `lockdown` read the same `deploy.env`. The lock is a `MAINTENANCE` file in the server's data directory that the app checks on every request, so it takes effect at once, needs no restart, survives deploys and locks out superadmins too; `/healthz` keeps answering. Lift it before a deploy. Both scripts work on the simple and the hardened layout (there they act as the service user).
 
 On the server it installs dependencies (only when `package-lock.json` changed), stops the service, backs up the database to `~/backups/votetext-predeploy-*.db` (`/opt/votetext/backups/` with a service user), swaps the code, runs `scripts/migrate.js` (or `init-db.js` on an empty server), starts the service and polls `GET /healthz`. If that health check fails, the previous code, `.env` and database are restored and the old version is started again.
 

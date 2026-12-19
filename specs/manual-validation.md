@@ -231,6 +231,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] **Norwegian interface, supervisor path:** as the owner in Norwegian: Settings, Manage access (levels as Leser … Møteleder), Change status, new document, Edit text, Review (sort buttons, thresholds «Simpelt flertall»), Conflicts, Final voting (tallies, audit trail dates in nb-NO), Resolved text and its print view («Generert:»), Moderation, Users, Feedback page; the login email arrives in Norwegian when the login card was Norwegian
 - [ ] **Norwegian interface, phone:** the NO/EN button fits in the header; the bottom bar reads "N forslag · Foreslå"; the propose sheet is Norwegian
 - [ ] **Visitors (UC-35):** private window on an open document with anonymous viewing → no **Export** in the header, **Propose a change** in the sidebar (bottom bar on a phone) → the login card reads "To propose changes, log in or create a profile …" → code with a new address → back on the same document, **Export** visible, no visitor button; in Norwegian the button reads «Foreslå en endring»; proposer names on the cards and the proposal page and comment authors read «s\*\*\*\*\*» with a login tooltip, the owner's name in Document info is written out, and the names appear after signing in; a document without `default_access` now opens for any signed-in user as a viewer (trimmed like a visitor: no activity tab data, no resolved text) instead of "Access denied"; press **Propose a change**, go back, press **Log in** in the header → plain subtitle
+- [ ] **Lockdown:** `npm run lockdown -- on "Test"` → within a few seconds the live site shows the maintenance notice in both languages with «Test» under it, an open tab switches to it by itself within half a minute, `curl -I <url>/api/auth/me` answers 503, `/healthz` 200; `npm run lockdown -- status` reports locked with the message; `npm run lockdown -- off` → the site is back; `npm run backup:pull` → a fresh `votetext-manual-<stamp>.db` on the server and every backup in `~/votetext-backups` with «integrity ok»
 - [ ] **Norwegian by default (L.5, later):** with `DEFAULT_LANG=no` on the server a fresh browser (no `vt_lang`) opens in Norwegian and the login page shows `<html lang="no">`
 
 ## Security review (2026-11-18)
@@ -278,6 +279,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | UC-35 visitors (phone + desktop) | | | |
 | Meeting readiness (Phase W) on the live VM | | | |
 | Norwegian by default (L.5) | | | |
+| Lockdown and backup pull (live) | | | |
 | Tutorial video links | | | |
 | Security review 2026-11-18 | | | |
 | Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="300">
+    <meta name="color-scheme" content="light dark">
+    <title>VoteText — vedlikehold / maintenance</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: light-dark(#f6f8fb, #0b1220); color: light-dark(#0f172a, #e5e9f2); }
+        main { max-width: 32rem; margin: 2rem; padding: 2rem; border-radius: 12px; background: light-dark(#ffffff, #121b2e); box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08); text-align: center; }
+        h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+        p { margin: .5rem 0; line-height: 1.5; color: light-dark(#475569, #b6c0d4); }
+        .note { margin-top: 1rem; padding: .75rem 1rem; border-radius: 8px; background: light-dark(#fff7e6, #3a2d10); color: light-dark(#7a4a00, #f4c87a); white-space: pre-wrap; }
+        .brand { font-weight: 700; letter-spacing: .02em; color: light-dark(#2563eb, #60a5fa); margin-bottom: 1rem; }
+        hr { border: 0; border-top: 1px solid light-dark(#e2e8f0, #223050); margin: 1.25rem 0; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="brand">VoteText</div>
+        <h1>Nettstedet er nede for vedlikehold</h1>
+        <p>Vi er snart tilbake. Siden lastes på nytt av seg selv om noen minutter.</p>
+        <hr>
+        <h1 lang="en">The site is down for maintenance</h1>
+        <p lang="en">We will be back shortly. This page reloads by itself in a few minutes.</p>
+        {{note}}
+    </main>
+</body>
+</html>

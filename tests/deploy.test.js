@@ -118,3 +118,19 @@ test('the --check audit warns about a data directory other accounts can read, an
     const script = fileBlock(simple, '/home/<DEPLOY_USER>/first-deploy.sh');
     assert.match(script, /certbot --nginx[\s\S]*?--redirect[\s\S]*?-m <YOUR_EMAIL>/, 'the simple template must redirect HTTP to HTTPS like the hardened one');
 });
+
+test('backup-pull.sh and lockdown.sh parse, read deploy.env like deploy.sh, and only ever sudo as the service user', () => {
+    for (const name of ['scripts/backup-pull.sh', 'scripts/lockdown.sh']) {
+        const script = read(name);
+        assert.equal(bashOk(script), null, `${name} parses`);
+        assert.ok(script.includes('done < "$ROOT/deploy.env"'), `${name} reads deploy.env`);
+        const sudos = [...script.matchAll(/\bsudo\b[^"'\n]*/g)].map(m => m[0].trim());
+        assert.ok(sudos.length >= 1, `${name} has the service-user form`);
+        for (const s of sudos) assert.match(s, /^sudo -n -u votetext$/, `${name}: "${s}" must be sudo -n -u votetext (covered by the hardened sudoers)`);
+        assert.ok(!/\bsudo\b(?! -n -u votetext)/.test(script), `${name}: no other sudo form`);
+    }
+    const pkg = JSON.parse(read('package.json'));
+    assert.equal(pkg.scripts['backup:pull'], 'bash scripts/backup-pull.sh');
+    assert.equal(pkg.scripts.lockdown, 'bash scripts/lockdown.sh');
+    assert.ok(read('public/maintenance.html').includes('{{note}}'), 'maintenance page has the message placeholder');
+});

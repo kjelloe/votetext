@@ -5,10 +5,12 @@ const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const path = require('path');
+const fs = require('fs');
 
 const { getOne, purgeExpired } = require('./db');
 const { optionalAuth } = require('./middleware/auth');
 const { errorHandler } = require('./middleware/errors');
+const { escapeHtml } = require('./lib/text');
 
 const authRoutes = require('./routes/auth');
 const documentsRoutes = require('./routes/documents');
@@ -35,6 +37,20 @@ app.use((req, res, next) => {
     res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     if (process.env.NODE_ENV === 'production') res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     next();
+});
+
+// Lockdown (scripts/lockdown.sh): while the MAINTENANCE file exists in the data directory every page
+// is the maintenance notice and every API call a 503 — for everyone. /healthz keeps answering.
+const MAINTENANCE_FILE = process.env.MAINTENANCE_FILE || path.join(path.dirname(path.resolve(process.env.DATABASE_PATH || './data/votetext.db')), 'MAINTENANCE');
+const MAINTENANCE_PAGE = fs.readFileSync(path.join(__dirname, '..', 'public', 'maintenance.html'), 'utf8');
+app.use((req, res, next) => {
+    if (req.path === '/healthz') return next();
+    let note;
+    try { note = fs.readFileSync(MAINTENANCE_FILE, 'utf8').trim(); } catch { return next(); }
+    res.set('Retry-After', '600');
+    res.set('Cache-Control', 'no-store');
+    if (req.path.startsWith('/api/')) return res.status(503).json({ error: 'The site is down for maintenance' });
+    res.status(503).type('html').send(MAINTENANCE_PAGE.replace('{{note}}', note ? `<p class="note">${escapeHtml(note)}</p>` : ''));
 });
 
 app.use(cors({

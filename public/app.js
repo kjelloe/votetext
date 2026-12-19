@@ -93,6 +93,7 @@ async function api(method, path, body = null) {
     const res = await fetch('/api' + path, opts);
     if (res.status === 204) return null;
     const data = await res.json();
+    if (res.status === 503 && data.error === 'The site is down for maintenance') { location.reload(); return new Promise(() => {}); }
     if (res.status === 401 && state.user) {
         state.user = null;
         updateHeader();

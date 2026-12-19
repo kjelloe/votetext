@@ -2,6 +2,7 @@
 
 // Must be set before any project module is required — dotenv will not override existing env vars
 process.env.DATABASE_PATH = './data/test_votetext.db';
+process.env.MAINTENANCE_FILE = './data/test_MAINTENANCE';
 process.env.PORT = '3099';
 process.env.NODE_ENV = 'test';
 process.env.OTP_WRONG_CODES_PER_IP = '20';   // AA22 proves the per-address protection at a small number; production defaults to 300 (Phase W.1)
@@ -3868,4 +3869,48 @@ test('AI3: at most 10 suggestions per hour per user', async () => {
     }
     const r = await req('POST', '/suggestions', { body: { title: 'Idea 11', text: 'One too many' }, cookie: user });
     assert.equal(r.status, 429);
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AJ. Lockdown — the MAINTENANCE file closes the site for everyone (scripts/lockdown.sh)
+// ═══════════════════════════════════════════════════════════════════════════
+
+test('AJ1: with the maintenance file present every API call is 503 with the maintenance error, pages are the notice with the escaped message, /healthz still answers', async () => {
+    const fsMod = require('fs');
+    fsMod.writeFileSync(process.env.MAINTENANCE_FILE, 'Tilbake kl. 18:00 <b>x</b>\n');
+    try {
+        const r = await req('GET', '/documents', { cookie: sessionCookie });
+        assert.equal(r.status, 503);
+        assert.equal(r.data.error, 'The site is down for maintenance');
+        const me = await req('GET', '/auth/me', { cookie: sessionCookie });
+        assert.equal(me.status, 503, 'superadmins are locked out too');
+        const page = await fetch(BASE.replace(/\/api$/, '/') + '#/documents');
+        assert.equal(page.status, 503);
+        assert.equal(page.headers.get('retry-after'), '600');
+        const html = await page.text();
+        assert.match(html, /The site is down for maintenance/);
+        assert.match(html, /Nettstedet er nede for vedlikehold/);
+        assert.match(html, /Tilbake kl\. 18:00 &lt;b&gt;x&lt;\/b&gt;/);
+        assert.ok(!html.includes('<b>x</b>'), 'message is escaped');
+        const health = await fetch(BASE.replace(/\/api$/, '/healthz'));
+        assert.equal(health.status, 200);
+    } finally {
+        fsMod.rmSync(process.env.MAINTENANCE_FILE, { force: true });
+    }
+    const back = await req('GET', '/auth/me', { cookie: sessionCookie });
+    assert.equal(back.status, 200, 'removing the file reopens the site at once');
+});
+
+test('AJ2: an empty maintenance file shows the notice without a message block', async () => {
+    const fsMod = require('fs');
+    fsMod.writeFileSync(process.env.MAINTENANCE_FILE, '');
+    try {
+        const page = await fetch(BASE.replace(/\/api$/, '/'));
+        assert.equal(page.status, 503);
+        const html = await page.text();
+        assert.ok(!html.includes('class="note"'));
+        assert.ok(!html.includes('{{note}}'), 'placeholder replaced');
+    } finally {
+        fsMod.rmSync(process.env.MAINTENANCE_FILE, { force: true });
+    }
 });
