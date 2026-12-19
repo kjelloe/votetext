@@ -39,6 +39,11 @@ done
 
 SSH_OPTS=(-p "$SSH_PORT" -o ConnectTimeout=10)
 [ -n "$SSH_KEY" ] && [ -f "$SSH_KEY" ] && SSH_OPTS+=(-i "$SSH_KEY")
+# One SSH connection per run: the first call opens a master (the key passphrase is asked once), every later
+# ssh/rsync call rides on it; the master is closed when the script ends.
+SSH_CTL="${TMPDIR:-/tmp}/votetext-ssh-$$"
+SSH_OPTS+=(-o ControlMaster=auto -o ControlPath="$SSH_CTL" -o ControlPersist=300)
+trap 'ssh "${SSH_OPTS[@]}" -O exit "$HOST" 2>/dev/null || true' EXIT
 remote() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
 
 # Layout: the hardened server keeps backups under the app, owned by the service user

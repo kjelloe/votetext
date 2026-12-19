@@ -465,7 +465,7 @@ npm run lockdown -- on "Back at 18:00"   # close the site: every page is the mai
 npm run lockdown -- off      # reopen; `status` shows the lock and what the public URL answers
 ```
 
-`backup:pull` and `lockdown` read the same `deploy.env`. The lock is a `MAINTENANCE` file in the server's data directory that the app checks on every request, so it takes effect at once, needs no restart, survives deploys and locks out superadmins too; `/healthz` keeps answering. Lift it before a deploy. Both scripts work on the simple and the hardened layout (there they act as the service user).
+All three scripts open one SSH master connection per run, so a passphrase-protected key is asked for once, not once per command. `backup:pull` and `lockdown` read the same `deploy.env`. The lock is a `MAINTENANCE` file in the server's data directory that the app checks on every request, so it takes effect at once, needs no restart, survives deploys and locks out superadmins too; `/healthz` keeps answering. Lift it before a deploy. Both scripts work on the simple and the hardened layout (there they act as the service user).
 
 On the server it installs dependencies (only when `package-lock.json` changed), stops the service, backs up the database to `~/backups/votetext-predeploy-*.db` (`/opt/votetext/backups/` with a service user), swaps the code, runs `scripts/migrate.js` (or `init-db.js` on an empty server), starts the service and polls `GET /healthz`. If that health check fails, the previous code, `.env` and database are restored and the old version is started again.
 
