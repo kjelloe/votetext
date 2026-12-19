@@ -404,8 +404,8 @@
 | Y6 | Draft doc: viewer record → all reads + `/activity`; owner → all reads | viewer 403 everywhere; owner 200 |
 | Y7 | `default_access = viewer` set | no-record user 200 on all reads of open doc; blocked user still 403; draft ignores default (403 incl. `/activity`) |
 | Y8 | `allow_anonymous_view` on: anonymous reads + elevated ops | reads 200; POST `/hide` and POST `/vote` → 401 |
-| Y8c | anonymous reads of the proposal list, one proposal and its comments on an `allow_anonymous_view` document (UC-35 names) | `proposer_name`/`author_name` match `^\S\*{5}$`, `proposer_org` null; the same reads with a member cookie carry the real names |
 | Y8b | signed-in user without a record on an `allow_anonymous_view` document without `default_access` (UC-35) | GET 200 with `my_access_level: viewer` and the visitor payload (no `owner_organization`, no `settings.default_access`); POST variant → 403; `/activity` and `/resolved-text` → 403; `default_access: viewer` → full payload; `allow_anonymous_view` off → GET 403 |
+| Y8c | anonymous reads of the proposal list, one proposal, its relations (a fork plus a hand-made `overlaps` relation, which records its author) and its comments on an `allow_anonymous_view` document (UC-35 names) | `proposer_name`/`author_name`/`created_by_name` match `^\S\*{5}$`, `proposer_org` null; the same reads with a member cookie carry the real names |
 | Y9 | Superadmin without any access record | GET doc 200 with `my_access_level = 'admin'`; draft reads 200; hide/unhide 200; `/moderation` 200; PATCH doc 200 |
 | Y10 | Verify OTP whose `expires_at` is in the past | 401 |
 | Y11 | GET `/auth/me` after session `expires_at` set to past | 200 before, 401 after |
@@ -651,7 +651,7 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 
 ## Playwright E2E Suite
 
-> Tests live in `tests/e2e/*.spec.js` (129 tests). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
+> Tests live in `tests/e2e/*.spec.js` (129 tests in 31 files). Run with `npm run test:e2e`. Two Playwright projects: `firefox` (desktop, every spec except `mobile.spec.js`) and `mobile` (Chromium, 375 px, touch — `mobile.spec.js` only, since Firefox cannot emulate touch).
 > Requires system libs (`sudo npx playwright install-deps`) the first time; uses Firefox.
 > The suite manages its own server lifecycle and isolated DB — does not touch `votetext.db`.
 > Specs create their own documents via the API (`tests/e2e/helpers.js`) so they stay order-independent.

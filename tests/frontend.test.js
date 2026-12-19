@@ -381,3 +381,14 @@ test('propose controls mirror the server: proposer+ while open, supervisor+ duri
     assert.match(app, /const canPropose = hasLevel\(doc, \['voting', 'final_voting'\]\.includes\(doc\.status\) \? 'supervisor' : 'proposer'\) && !\['resolved', 'archived'\]\.includes\(doc\.status\)/);
     assert.match(route, /\['voting', 'final_voting'\]\.includes\(doc\.status\) && !meetsLevel\(req\.userAccessLevel, 'supervisor', req\)/, 'POST /documents/:id/variants enforces the same rule');
 });
+
+test('lockdown: api() reloads the page on the maintenance 503 with the exact server text, which the dictionary also carries', () => {
+    const app = fs.readFileSync(path.join(PUBLIC, 'app.js'), 'utf8');
+    const server = fs.readFileSync(path.join(__dirname, '..', 'src', 'server.js'), 'utf8');
+    const i18n = fs.readFileSync(path.join(PUBLIC, 'i18n.js'), 'utf8');
+    const TEXT = 'The site is down for maintenance';
+    assert.ok(server.includes(`error: '${TEXT}'`), 'server.js answers the lock with the text');
+    assert.match(app, new RegExp(`res\\.status === 503 && data\\.error === '${TEXT}'[^\\n]*location\\.reload\\(\\)`), 'api() reloads on it');
+    assert.ok(i18n.includes(`'${TEXT}':`), 'dictionary entry for the same text');
+    assert.ok(fs.readFileSync(path.join(PUBLIC, 'maintenance.html'), 'utf8').includes(TEXT), 'the notice page carries the English text too');
+});

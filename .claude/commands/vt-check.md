@@ -53,7 +53,7 @@ Flag tracked test artifacts and leftover `data/*.db-wal` / `-shm` files from tes
 
 **8. Deploy tooling**
 ```bash
-bash -n scripts/deploy.sh && echo ok
+for f in scripts/*.sh; do bash -n "$f" || echo "FAIL $f"; done; echo ok
 ls deploy.env .env.example 2>&1
 ```
 `deploy.env` must exist locally (gitignored) and `.env.example` must be tracked. `npm test` already runs the deploy contract tests; run `npm run test:deploy` after any change to `scripts/deploy.sh` (it needs network and takes about a minute). Never run `scripts/deploy.sh` or `--check` for real from this skill.

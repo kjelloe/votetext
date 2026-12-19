@@ -49,6 +49,10 @@ votetext/
 │   └── votetext.db         — SQLite database (gitignored)
 ├── scripts/
 │   ├── init-db.js          — creates DB from schema.sql
+│   ├── deploy.sh           — deploy the committed HEAD over SSH (tests, upload, backup, migrate, health check, rollback; --check audit)
+│   ├── backup-pull.sh      — fresh VACUUM INTO backup on the server, rsync to ~/votetext-backups, integrity check (npm run backup:pull)
+│   ├── lockdown.sh         — on|off|status: MAINTENANCE file in the data dir → 503 + notice for everyone (npm run lockdown)
+│   ├── grant-role.js       — grant creator/superadmin from the shell
 │   ├── migrate.js          — brings an existing database in line with schema.sql (schema-driven, one transaction)
 │   ├── seed.js             — seeds sample data for development
 │   └── seed-demo.js        — tutorial-video demo data: seeds a scenario from tutorial/scenarios/ (garden by default, oslo)
@@ -72,6 +76,7 @@ votetext/
 │       └── users.js        — superadmin user list + is_protected management
 ├── public/
 │   ├── index.html          — SPA shell
+│   ├── maintenance.html    — self-contained bilingual notice served with 503 while the lock file exists ({{note}} placeholder)
 │   ├── app.js              — client router + all-role views (< 2000 lines)
 │   ├── auth.js             — login, profile completion modal, profile page
 │   ├── review.js           — creator/supervisor/editor/admin views and modals: review, conflict resolution, final voting, resolved text, moderation, user admin, new document, settings, status
@@ -270,7 +275,7 @@ Routes are grouped by resource and mounted in `server.js`:
 /api/comments/*    → src/routes/comments.js   (PATCH edit — author, window + reply-grace, sets edited_at; DELETE; POST /:id/hide, /:id/unhide — moderation, supervisor+)
 /api/activity      → src/routes/activity.js
 /api/users/*       → src/routes/users.js      (superadmin only: GET / list, PATCH /:id/protection)
-/healthz           → src/server.js            (200 { ok: true } after a DB round-trip; used by scripts/deploy.sh)
+/healthz           → src/server.js            (200 { ok: true } after a DB round-trip; used by scripts/deploy.sh; the only path that still answers while the MAINTENANCE lock is on — every other /api/* call is then 503 { error: 'The site is down for maintenance' } and every page public/maintenance.html)
 ```
 
 Unknown `/api/*` paths return a JSON 404 rather than the SPA shell.
@@ -389,7 +394,7 @@ Boot is deferred to `DOMContentLoaded` so `auth.js`/`review.js` are guaranteed t
 - **`esc(str)`** — HTML-escapes all user-supplied values before inserting into innerHTML
 - **`el(tag, attrs, ...children)`** — creates DOM nodes programmatically for dynamic content
 - **Event delegation** — one listener on a container, not per-item
-- **Minimal client state** — `state.user`, `state.config` (server-delivered config: `toast_dismiss_seconds`, `voting_countdown_default_minutes`, `comment_edit_window_minutes`, `proposal_context_lines`, `default_lang`, `tutorial_videos`), `state.lang`, `state.docLines` (line cache per document), `state.docCache`, `state.pendingVariantJump` (back-to-doc scroll target), `state.commentSort` / `state.commentAuthorId` (comment sort mode + author id for variant page), `state.lastActivityTime` (newest activity event seen, for toast deduplication), `state.votingBannerInterval` (live countdown setInterval handle), `state.activityUnread` (unread badge count), `state.activitySeenTime` (ISO timestamp of last activity page visit, loaded from localStorage). The proposal list's filter and order live in `localStorage.vt_proposal_prefs`, not in `state`. Fresh fetch on every view render except review (variants mutated in-place after each action)
+- **Minimal client state** — `state.user`, `state.afterLogin` and `state.loginReason` (§ Session and modal hygiene), `state.config` (server-delivered config: `toast_dismiss_seconds`, `voting_countdown_default_minutes`, `comment_edit_window_minutes`, `proposal_context_lines`, `default_lang`, `tutorial_videos`), `state.lang`, `state.docLines` (line cache per document), `state.docCache`, `state.pendingVariantJump` (back-to-doc scroll target), `state.commentSort` / `state.commentAuthorId` (comment sort mode + author id for variant page), `state.lastActivityTime` (newest activity event seen, for toast deduplication), `state.votingBannerInterval` (live countdown setInterval handle), `state.activityUnread` (unread badge count), `state.activitySeenTime` (ISO timestamp of last activity page visit, loaded from localStorage). The proposal list's filter and order live in `localStorage.vt_proposal_prefs`, not in `state`. Fresh fetch on every view render except review (variants mutated in-place after each action)
 
 ### Proposals sidebar
 
@@ -457,7 +462,7 @@ See `specs/use-cases.md` for full user-facing flows.
 
 ### Session and modal hygiene A cold link that needs a login (`401`/`403` while signed out) and the visitor's **Propose a change** button store the target in `state.afterLogin` (the button also sets `state.loginReason = 'propose'`, which switches the login card's subtitle to the sign-up hint); both are cleared after the code is verified, and `loginReason` also when the router leaves `#/login` without a login.
 
-`api()` clears `state.user` and routes to `#/login` on any 401, so an expired session cannot leave the app looking signed in. `startSession()` (config, unread badge, 30-second activity polling) runs at boot and again after an in-tab login. `openModal()` replaces `#modal-content` with a fresh node, so listeners from a previous modal never fire for the next one; cancel buttons use the `.modal-cancel` class instead of inline handlers (the CSP forbids them). Text selection is captured on `selectionchange` (works for touch and for releases outside the text panel); element-anchored selections (triple-click) resolve to line boundaries. Since Phase K (2026-11-10) every modal is a dialog: `#modal-box` carries `role="dialog"`, `aria-modal` and `aria-labelledby` → `#modal-title`; `openModal()` remembers the opener and moves focus to the first field or button (on a coarse pointer to the sheet itself, so the on-screen keyboard does not open before the reader has seen it); one document-level `keydown` listener closes on Escape and wraps Tab/Shift+Tab inside the box; `closeModal()` returns focus to the opener, or to `#app-main` when the view was re-rendered. Escape and a click on the dim overlay go through `requestCloseModal()` (K.4, 2026-11-16), which asks *Discard what you typed?* when a text input or textarea differs from its value at open time — the ×, Cancel and submit paths close at once. `setMain()` toggles `body.has-bottom-bar` so the toast moves above the phone bar without `:has()`.
+`api()` clears `state.user` and routes to `#/login` on any 401, so an expired session cannot leave the app looking signed in; on a 503 carrying `The site is down for maintenance` it reloads the page and never resolves, so an open tab lands on the maintenance notice. `startSession()` (config, unread badge, 30-second activity polling) runs at boot and again after an in-tab login. `openModal()` replaces `#modal-content` with a fresh node, so listeners from a previous modal never fire for the next one; cancel buttons use the `.modal-cancel` class instead of inline handlers (the CSP forbids them). Text selection is captured on `selectionchange` (works for touch and for releases outside the text panel); element-anchored selections (triple-click) resolve to line boundaries. Since Phase K (2026-11-10) every modal is a dialog: `#modal-box` carries `role="dialog"`, `aria-modal` and `aria-labelledby` → `#modal-title`; `openModal()` remembers the opener and moves focus to the first field or button (on a coarse pointer to the sheet itself, so the on-screen keyboard does not open before the reader has seen it); one document-level `keydown` listener closes on Escape and wraps Tab/Shift+Tab inside the box; `closeModal()` returns focus to the opener, or to `#app-main` when the view was re-rendered. Escape and a click on the dim overlay go through `requestCloseModal()` (K.4, 2026-11-16), which asks *Discard what you typed?* when a text input or textarea differs from its value at open time — the ×, Cancel and submit paths close at once. `setMain()` toggles `body.has-bottom-bar` so the toast moves above the phone bar without `:has()`.
 
 ### Security headers
 

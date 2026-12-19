@@ -266,7 +266,7 @@ Text fields are capped server-side (`src/lib/limits.js`): title 200, description
 #### Operations
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/healthz` | `{ ok: true }` after a database round-trip — used by the deploy script |
+| `GET` | `/healthz` | `{ ok: true }` after a database round-trip — used by the deploy script; the only path exempt from the maintenance lock |
 
 ---
 
@@ -360,6 +360,8 @@ votetext/
 ├── scripts/
 │   ├── init-db.js          # Create database from schema.sql
 │   ├── migrate.js          # Bring an existing database in line with schema.sql (idempotent, one transaction)
+│   ├── backup-pull.sh      # Fresh backup on the server + rsync of every backup to ~/votetext-backups, integrity check (npm run backup:pull)
+│   ├── lockdown.sh         # Close/reopen the site: MAINTENANCE file → 503 + bilingual notice (npm run lockdown -- on|off|status)
 │   ├── deploy.sh           # Deploy over SSH: tests, upload, backup, migrate, health check, restore; --check audits the server
 │   ├── seed.js             # Optional: seed with sample data
 │   └── seed-demo.js        # Tutorial-video demo data: npm run seed-demo [scenario] (tutorial/scenarios/garden.js or oslo.js)
@@ -401,7 +403,8 @@ votetext/
 │   ├── deploy/run-local.sh # End-to-end run of deploy.sh against a stand-in server (npm run test:deploy)
 │   └── e2e/                # Playwright browser tests (own server + isolated DB)
 └── public/
-    ├── index.html          # Single-page application shell
+    ├── index.html          # Single-page application
+    ├── maintenance.html    # Self-contained bilingual notice served with 503 while the lockdown file exists shell
     ├── app.js              # Client-side logic (vanilla JS, < 2000 lines)
     ├── review.js           # Creator/supervisor/editor/admin views and modals: review, conflicts, final voting, resolved text, moderation, user admin, manage-access, new document, settings, status modal
     ├── selection.js        # Floating Propose / Variant toolbar on a text selection, fork modal, variant chooser
@@ -465,7 +468,7 @@ npm run lockdown -- on "Back at 18:00"   # close the site: every page is the mai
 npm run lockdown -- off      # reopen; `status` shows the lock and what the public URL answers
 ```
 
-All three scripts open one SSH master connection per run, so a passphrase-protected key is asked for once, not once per command. `backup:pull` and `lockdown` read the same `deploy.env`. The lock is a `MAINTENANCE` file in the server's data directory that the app checks on every request, so it takes effect at once, needs no restart, survives deploys and locks out superadmins too; `/healthz` keeps answering. Lift it before a deploy. Both scripts work on the simple and the hardened layout (there they act as the service user).
+`DEPLOY_BACKUP_DIR` and `BACKUP_LOCAL_DIR` in `deploy.env` override the server and local backup directories. All three scripts open one SSH master connection per run, so a passphrase-protected key is asked for once, not once per command. `backup:pull` and `lockdown` read the same `deploy.env`. The lock is a `MAINTENANCE` file in the server's data directory that the app checks on every request, so it takes effect at once, needs no restart, survives deploys and locks out superadmins too; `/healthz` keeps answering. Lift it before a deploy. Both scripts work on the simple and the hardened layout (there they act as the service user).
 
 On the server it installs dependencies (only when `package-lock.json` changed), stops the service, backs up the database to `~/backups/votetext-predeploy-*.db` (`/opt/votetext/backups/` with a service user), swaps the code, runs `scripts/migrate.js` (or `init-db.js` on an empty server), starts the service and polls `GET /healthz`. If that health check fails, the previous code, `.env` and database are restored and the old version is started again.
 
@@ -560,7 +563,7 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Security hardening (2026-10-21, live 2026-10-22) — site roles `user`/`creator`/`superadmin` (creating documents is a granted role), text caps and hourly quotas, proposal/fork/comment cooldowns, one live sign-in code per address with a per-address request limit and a mail budget, hidden proposals invisible to fork/withdraw/share, generic 500 text, nginx rate limit on `/api/auth/`
 - [x] **Ops:** `votetext-ops` — separate private repository for deployment/ops files (filled-in cloud-init, ssh/deploy scripts, prompt log, server-hardening guide)
 - [x] Automatic page detection on import (2026-10-23, UC-23) — `lines_per_page: "auto"` keeps the source page and line numbers of paged markdown from `pdf2md.py`; opened to creators the same day
-- [ ] Hardened server layout and offsite backups on the live VM (in-place conversion, guide in the ops repository)
+- [ ] Hardened server layout and offsite backups on the live VM (in-place conversion, guide in the ops repository) — a manual offsite copy exists since 2026-12-19 (`npm run backup:pull`); the nightly Storage Box cron is still open
 - [x] Proposing and browsing on phones (Phase M, 2026-10-29/30, UC-24/UC-25) — selection toolbar (`public/selection.js`, Chromium phone project in Playwright), bottom-sheet modals that follow the keyboard, stay on the document after submitting with a toast, proposal filter + order remembered per device with `my_vote` for *Not yet voted by me*, sticky bottom bar with the list as a sheet, Previous/Next in the chosen order
 - [x] Tutorial video production, all chapters (Phase V.3, 2026-11-16): `npm run tutorial -- all --burn` records the fourteen chapters against a fresh seed and joins them into one English video with chapter markers; `--phone` records chapter 6 on an iPhone viewport; Norwegian narration comes from the owner's own recordings (Kokoro has no Norwegian voice — `npm run tutorial -- 6 --lang no --list-beats` prints the text and file name per beat)
 - [x] Tutorial video shipped with the app (2026-11-17): `npm run tutorial:publish` puts the finished videos in `public/video/` (not committed), `scripts/deploy.sh` uploads them from the working tree next to the release, and the login page and footer link to every video present

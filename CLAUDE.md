@@ -49,7 +49,7 @@ Open work, decisions and their order live in `plan-update.md`.
 ## Architecture summary
 
 ```
-src/server.js       — Express entry point (does NOT call listen() when imported)
+src/server.js       — Express entry point (does NOT call listen() when imported); its first middleware is the MAINTENANCE lock (503 for everything but /healthz while the file exists — scripts/lockdown.sh)
 src/db.js           — single better-sqlite3 instance; getOne/getAll/run/transaction/logActivity
 src/lib/text.js     — pure helpers (applyVariantsToText, passesThreshold, decideOutcomes, escapeHtml, importText, importPagedText/exportPagedText for `lines_per_page: "auto"`); unit-tested; passesThreshold is mirrored in public/review.js and a contract test enforces sync
 src/lib/mail.js     — sendMail(): the only place that talks to Resend (client created on first send)
@@ -72,6 +72,7 @@ public/
     selection.js    — floating Propose / Variant toolbar on a text selection (wired from viewDocument), fork modal, variant chooser, selected-line marks while a sheet is open, visualViewport tracking for the phone bottom sheet (budget 600 lines)
     style.css       — one token block first, every colour token a light-dark() pair (--color-*, --tint-*-bg/fg/border/soft, --radius-*, --font-*), then components that use only those names (a frontend contract test rejects hex colours and white/black rgba below the block and a document status without a .status-* rule); mobile-first
     theme.js        — loaded from <head> (CSP: no inline scripts): sets data-theme and lang on <html> from localStorage vt_theme / vt_lang before first paint; the toggles live in app.js (applyTheme/wireThemeToggle, applyLang/wireLangToggle)
+    maintenance.html — self-contained bilingual notice for the lockdown ({{note}} placeholder, inline style only: CSP-safe, no scripts)
     i18n.js         — the Norwegian dictionary (I18N.no, keys = English source strings; I18N.en for context keys such as 'Delete (operation)'; patterns for server messages with numbers or names; dynamicKeys for words looked up from data); t(key, vars) itself is declared in app.js; a frontend contract test keeps every t() key, data-i18n key, server error text and entry in sync — specs/localization-plan.md
 ```
 
