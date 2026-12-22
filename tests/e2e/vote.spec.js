@@ -4,7 +4,7 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { createDoc, createVariant, AUTH_DIR } = require('./helpers');
+const { apireq, aliceCookie, createDoc, createVariant, AUTH_DIR } = require('./helpers');
 
 test.use({ storageState: path.join(AUTH_DIR, 'alice.json') });
 
@@ -50,4 +50,27 @@ test('sidebar card shows the running tally', async ({ page }) => {
     await page.goto(`/#/documents/${docId}`);
     const card = page.locator(`.variant-card[data-id="${varId}"]`);
     await expect(card.locator('.vote-mini-abstain')).toContainText('1');
+});
+
+// US-6 as the role the story names: a voter who does not own the document.
+test.describe('a plain voter, not the owner', () => {
+    test.use({ storageState: path.join(AUTH_DIR, 'bob.json') });
+
+    test.beforeAll(async () => {
+        await apireq('POST', `/documents/${docId}/access`, { body: { email: 'bob@e2e.test', access_level: 'voter' }, cookie: aliceCookie() });
+    });
+
+    test('casts For on the proposal page and sees ▲ 1 on the sidebar card', async ({ page }) => {
+        await page.goto(`/#/variants/${varId}`);
+        const forBtn = page.locator('.vote-btn[data-value="1"]');
+        await expect(forBtn).toContainText('0');
+        await forBtn.click();
+        await expect(forBtn).toContainText('1');
+        await expect(forBtn).toHaveClass(/active-for/);
+
+        await page.goto(`/#/documents/${docId}`);
+        const card = page.locator(`.variant-card[data-id="${varId}"]`);
+        await expect(card.locator('.vote-mini-for')).toContainText('1');
+        await expect(card.locator('.vote-mini-against')).toContainText('0');
+    });
 });

@@ -317,18 +317,18 @@ A **visitor** is not signed in and reads a document that allows anonymous viewin
 
 ## Coverage map
 
-> All 20 stories have Playwright coverage as of 2026-12-19 (134 tests in `tests/e2e/`; the voice studio of UC-36 is an operations page outside the stories, covered by `studio.spec.js` and `studio-record.spec.js`; the Spec files column names the files per story; US-16–US-20 were written on 2026-12-19 for flows the specs already covered: US-15 in `anonymous.spec.js` + the phone bar in `mobile.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
+> Every story has Playwright tests (140 tests in `tests/e2e/`, reviewed step by step on 2026-12-22: US-12, US-13, US-14 and US-20 are walked fully through the UI, the others partly — several steps are reached by URL or set up through the API; the remaining step gaps are listed under *Known limitations* in the Playwright section of `test-plan.md`; the voice studio of UC-36 is an operations page outside the stories, covered by `studio.spec.js` and `studio-record.spec.js`; the Spec files column names the files per story; US-16–US-20 were written on 2026-12-19 for flows the specs already covered: US-15 in `anonymous.spec.js` + the phone bar in `mobile.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
 
 | Story | Playwright priority | Video segment | Spec files (`tests/e2e/*.spec.js`) |
 |-------|--------------------|-|-|
-| US-1  Sign in | Critical — prerequisite for all | Opening: "Getting started" | crossfile, profile |
-| US-2  Read a document | Critical — first thing most users do | "Finding your document" | navigation, browse, linkline, anonymous |
+| US-1  Sign in | Critical — prerequisite for all | Opening: "Getting started" | crossfile, auth, profile |
+| US-2  Read a document | Critical — first thing most users do | "Finding your document" | navigation, browse, linkline, paged, anonymous |
 | US-3  Comment | High — most common engagement | "Joining the discussion" | comment |
 | US-4  Propose a change | High — core proposer flow | "Proposing a change" | proposal, selection, mobile |
 | US-5  Edit / withdraw | Medium — needed for completeness | "Refining your proposal" | proposal |
 | US-6  Vote | High — all voters, every session | "Casting your vote" | vote |
 | US-7  Share | Low — occasional | "Sharing a proposal" | share |
-| US-8  Resolve conflicts | High — supervisor, every vote | "Preparing the final vote" | review-flow, supervisor |
+| US-8  Resolve conflicts | High — supervisor, every vote | "Preparing the final vote" | review-flow (buttons + toolbar path), supervisor (keyboard ordering) |
 | US-9  Final vote | High — supervisor, every vote | "Running the vote" | final-voting, supervisor |
 | US-10 Read result | Medium — post-vote audience | "Reading the result" | resolved, lifecycle |
 | US-11 Prepare a draft | Medium — owner, once per document | — | lifecycle, markdown, paged |

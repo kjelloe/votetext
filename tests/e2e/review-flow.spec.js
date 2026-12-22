@@ -78,3 +78,73 @@ test('ordered group turns Ready green; clicking transitions to final voting', as
     await page.goto(`/#/documents/${docId}/review`);
     await expect(page.getByText(/final voting/i).first()).toBeVisible();
 });
+
+// US-8/US-9 by the buttons the supervisor really presses: Review in the document
+// toolbar, the three "out" states, Resolve conflicts, Ready for final voting,
+// Voting walkthrough, and the threshold dropdown changing the verdict live.
+test.describe('toolbar click path', () => {
+    let dId;
+
+    test.beforeAll(async () => {
+        dId = await createDoc('US-8 click path', 'Alpha words here.\nBeta words there.\nGamma words too.\nDelta last.');
+        await createVariant(dId, { char_start: 0, char_end: 5, new_text: 'A1', title: 'Click keep' });
+        await createVariant(dId, { char_start: 18, char_end: 22, new_text: 'B1', title: 'Click not applicable' });
+        await createVariant(dId, { char_start: 36, char_end: 41, new_text: 'G1', title: 'Click withdrawn' });
+        await setStatus(dId, 'voting');
+    });
+
+    test('Review → Not applicable / Withdrawn → Resolve conflicts → Ready → Voting walkthrough → thresholds', async ({ page }) => {
+        await page.goto(`/#/documents/${dId}`);
+        await page.getByRole('link', { name: 'Review', exact: true }).click();
+        await expect(page).toHaveURL(/\/review$/);
+
+        const keep = page.locator('.review-card', { hasText: 'Click keep' }).first();
+        await expect(keep.locator('.review-btn-voting')).toHaveClass(/review-btn-active/);
+
+        const na = page.locator('.review-card', { hasText: 'Click not applicable' }).first();
+        await na.locator('.review-btn', { hasText: 'Not applicable' }).click();
+        await expect(na.locator('.review-btn', { hasText: 'Not applicable' })).toHaveClass(/review-btn-active/);
+        await expect(na.locator('.review-btn-voting')).not.toHaveClass(/review-btn-active/);
+
+        const wd = page.locator('.review-card', { hasText: 'Click withdrawn' }).first();
+        await wd.locator('.review-btn', { hasText: 'Withdrawn' }).click();
+        await expect(wd.locator('.review-btn', { hasText: 'Withdrawn' })).toHaveClass(/review-btn-active/);
+
+        await page.getByRole('link', { name: 'Resolve conflicts', exact: true }).click();
+        await expect(page).toHaveURL(/\/conflicts$/);
+        const ready = page.locator('.conflict-ready-btn');
+        await expect(ready).toHaveClass(/btn-success/);
+        await ready.click();
+        await expect(page).toHaveURL(new RegExp(`#/documents/${dId}$`));
+
+        await page.getByRole('link', { name: 'Review', exact: true }).click();
+        await page.getByRole('link', { name: 'Voting walkthrough', exact: true }).click();
+        await expect(page).toHaveURL(/\/final-vote$/);
+        await expect(page.locator('#fv-progress')).toContainText('0 of 1');
+
+        const card = page.locator('.fv-card', { hasText: 'Click keep' }).first();
+        await card.locator('input[name="yes"]').fill('3');
+        await card.locator('input[name="no"]').fill('2');
+        await card.locator('input[name="abstain"]').fill('2');
+        await card.locator('.fv-save-btn').click();
+        await expect(card.locator('.fv-saved-indicator')).toBeVisible();
+        await expect(page.locator('#fv-progress')).toContainText('1 of 1');
+        const maj = card.locator('.fv-majority');
+        await expect(maj).toHaveClass(/fv-majority-pass/);
+        await expect(maj).toContainText('60% yes');
+
+        await card.locator('.fv-threshold-sel').selectOption('absolute');
+        await expect(maj).toHaveClass(/fv-majority-fail/);
+        await expect(maj).toContainText('43% yes');
+        await expect(maj).toContainText(/absolute/);
+
+        await card.locator('.fv-threshold-sel').selectOption('three_quarters');
+        await expect(maj).toHaveClass(/fv-majority-fail/);
+        await expect(maj).toContainText('¾');
+
+        await card.locator('.fv-threshold-sel').selectOption('simple');
+        await expect(maj).toHaveClass(/fv-majority-pass/);
+        await page.reload();
+        await expect(page.locator('.fv-card', { hasText: 'Click keep' }).first().locator('.fv-threshold-sel')).toHaveValue('simple');
+    });
+});
