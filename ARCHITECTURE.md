@@ -52,6 +52,8 @@ votetext/
 │   ├── deploy.sh           — deploy the committed HEAD over SSH (tests, upload, backup, migrate, health check, rollback; --check audit)
 │   ├── backup-pull.sh      — fresh VACUUM INTO backup on the server, rsync to ~/votetext-backups, integrity check (npm run backup:pull)
 │   ├── lockdown.sh         — on|off|status: MAINTENANCE file in the data dir → 503 + notice for everyone (npm run lockdown)
+│   ├── studio.sh           — on|off|status|pull: STUDIO token file in the data dir → the voice studio page; pull copies the takes home (npm run studio)
+│   ├── studio-beats.js     — renders src/studio/beats.json from the four script files (npm run studio:beats)
 │   ├── grant-role.js       — grant creator/superadmin from the shell
 │   ├── migrate.js          — brings an existing database in line with schema.sql (schema-driven, one transaction)
 │   ├── seed.js             — seeds sample data for development
@@ -62,6 +64,7 @@ votetext/
 │   ├── db.js               — single better-sqlite3 connection + query helpers
 │   ├── lib/
 │   │   ├── text.js         — pure helpers: applyVariantsToText, passesThreshold, decideOutcomes, escapeHtml, importText (unit-tested)
+│   │   ├── wav.js          — wavInfo() header check for uploaded takes, encodeWav() for fixtures (unit-tested)
 │   │   └── mail.js         — sendMail(): single Resend entry point, client created on first send
 │   ├── middleware/
 │   │   ├── auth.js         — optionalAuth / requireAuth / requireRole
@@ -73,7 +76,9 @@ votetext/
 │       ├── variants.js     — variant CRUD, relations, voting, comments
 │       ├── comments.js     — comment edit/delete + moderation hide/unhide (standalone path /api/comments/:id)
 │       ├── activity.js     — user activity feed
-│       └── users.js        — superadmin user list + is_protected management
+│       ├── users.js        — superadmin user list + is_protected management
+│       └── studio.js       — the voice studio: token check, page assets, beats, take upload/list/replay (UC-36)
+│   └── studio/             — the studio page itself (index.html, studio.js, studio.css, recorder-worklet.js, beats.json) — served only through routes/studio.js, never by the static middleware
 ├── public/
 │   ├── index.html          — SPA shell
 │   ├── maintenance.html    — self-contained bilingual notice served with 503 while the lock file exists ({{note}} placeholder)
@@ -275,6 +280,7 @@ Routes are grouped by resource and mounted in `server.js`:
 /api/comments/*    → src/routes/comments.js   (PATCH edit — author, window + reply-grace, sets edited_at; DELETE; POST /:id/hide, /:id/unhide — moderation, supervisor+)
 /api/activity      → src/routes/activity.js
 /api/users/*       → src/routes/users.js      (superadmin only: GET / list, PATCH /:id/protection)
+/studio/<token>/*  → src/routes/studio.js     (UC-36 voice studio: only while data/STUDIO holds the token; page assets, beats.json, takes.json, GET/PUT takes/<scenario>/<lang>/<file>; otherwise falls through like any unknown URL)
 /healthz           → src/server.js            (200 { ok: true } after a DB round-trip; used by scripts/deploy.sh; the only path that still answers while the MAINTENANCE lock is on — every other /api/* call is then 503 { error: 'The site is down for maintenance' } and every page public/maintenance.html)
 ```
 
@@ -479,6 +485,8 @@ All interpolated user values go through `esc()` before entering any innerHTML st
 ## Deployment
 
 **Lockdown and offsite backups (2026-12-19).** `scripts/lockdown.sh on|off|status` writes or removes `MAINTENANCE` in the server's data directory over SSH (as the service user on the hardened layout). `src/server.js` checks for that file on every request before any other middleware: when it exists, `/api/*` answers `503 { error: 'The site is down for maintenance' }` and every other path the self-contained bilingual `public/maintenance.html` (503, `Retry-After: 600`, `no-store`, an optional message from the file's content escaped into it, a meta refresh every five minutes); `/healthz` is exempt so monitoring and the deploy health check still see a live process. The client's `api()` reloads the page on that 503, so open tabs show the notice within a poll interval. `MAINTENANCE_FILE` overrides the path (tests use it). `scripts/backup-pull.sh` (`npm run backup:pull`) takes a fresh `VACUUM INTO` backup on the server, rsyncs the whole backup directory to `~/votetext-backups` (outside every repository) and runs `PRAGMA integrity_check` on the newest copy with better-sqlite3. Both read `deploy.env` exactly as `deploy.sh` does, and all three multiplex their SSH calls over one master connection (`ControlMaster=auto`, a per-run `ControlPath`, closed by an EXIT trap) so a passphrase-protected key is asked for once per run; `tests/deploy.test.js` checks that they parse and only ever `sudo -n -u votetext`.
+
+**Voice studio (2026-12-21, UC-36).** `scripts/studio.sh on [token]` writes a `STUDIO` file with a random token into the data directory the same way; while it exists, `src/routes/studio.js` serves `src/studio/` at `/studio/<token>/` (SHA-256 digests compared in constant time, so no length oracle; a wrong or missing token falls through to the SPA shell, uploads to 404). The studio responses override the site's `Permissions-Policy` to `microphone=(self)` and add `no-store` and `noindex`; the CSP is untouched, so the page uses an external script, an `AudioWorklet` module and Web Audio playback instead of `blob:` URLs. The page records one beat at a time, trims and pads the silence, resamples to 48 kHz and encodes 16-bit mono WAV itself, then `PUT`s it to `takes/<scenario>/<lang>/<file>`; the route accepts only file names from `src/studio/beats.json`, checks the header with `wavInfo()` (`src/lib/wav.js`), caps the body at 40 MB and the length at 0.3–300 s, and writes the samples behind a canonical 44-byte header under `data/studio/` (so the listing can read 1 KB per file). `scripts/studio.sh` reads the token file and the takes as the service user on the hardened layout. `beats.json` is rendered from the four script files by `scripts/studio-beats.js` because the server never has `specs/` or `tutorial/`; a unit test fails when it is stale. `scripts/studio.sh pull [scenario] [lang]` rsyncs the takes into the recorder's audio folder, where a recorded take wins over a synthesised one. The maintenance lock closes the studio too.
 
 **Link to a line (UC-34, 2026-12-19).** `#/documents/:id/line/:n` calls `viewDocument(id, n)`, which asks `GET /documents/:id/lines?line=n` for the page holding the line (the only server change: the lines route resolves `page_num` from `document_lines`, 404 `Line not found`), runs the existing `navigatePage(page, line)` scroll and adds `.line-linked` to the `.doc-line`; `markLinkedLine()` installs one capturing `pointerdown` listener that clears the mark on the first press inside the text or on a control within `#app-main` (header toggles do not clear). Clicking a `.line-num` copies the link to the clipboard, marks the line and toasts. A cold link without a session hits 401/403 in `router()`, which stores the hash in `state.afterLogin` and sends the visitor to the login card; `verify-otp` returns there.
 
@@ -745,7 +753,7 @@ All files share globals: `app.js` loads first and defines the helpers (`esc`, `e
 
 ```bash
 npm test          # api + unit + frontend-contract + migration tests (node:test)
-npm run test:e2e  # Playwright browser tests (Firefox desktop + Chromium phone project, own server on port 3001)
+npm run test:e2e  # Playwright browser tests (Firefox desktop + Chromium phone project + Chromium fake-microphone project for the voice studio, own server on port 3001)
 npm run init-db   # (re)create database from schema
 npm run seed      # seed dev data + print session cookie for browser login
 ```

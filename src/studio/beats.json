@@ -1,0 +1,1789 @@
+{
+  "howto": [
+    6
+  ],
+  "scenarios": {
+    "garden": {
+      "outDir": "",
+      "langs": {
+        "no": [
+          {
+            "number": 0,
+            "title": "Intro",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch00-1.wav",
+                "cue": "document list in Anna's profile — four documents with coloured status badges",
+                "text": "Dette er VoteText, et verktøy for grupper som skal bli enige om tekster sammen. Vedtekter, reglementer, retningslinjer, møtedokumenter: overalt hvor folk foreslår endringer i formuleringer, diskuterer dem og stemmer. I stedet for spor-endringer som flyr rundt på e-post, jobber alle i ett felles dokument, hvert forslag er synlig, og hver stemme telles. De neste minuttene følger vi en parsellhage gjennom en full revisjon av vedtektene sine, fra innlogging, via endringsforslag, til den endelige avstemningen og den vedtatte teksten.",
+                "words": 78
+              }
+            ]
+          },
+          {
+            "number": 1,
+            "title": "Logge inn",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch01-1.wav",
+                "cue": "clean browser at the app URL — the login page",
+                "text": "VoteText har ingen passord. Du logger inn med e-postadressen din.",
+                "words": 10
+              },
+              {
+                "index": 2,
+                "file": "ch01-2.wav",
+                "cue": "type erik@demo.votetext, click \"Send code\"",
+                "text": "Skriv inn adressen og be om en kode. I løpet av noen sekunder ligger en sekssifret kode i innboksen.",
+                "words": 19
+              },
+              {
+                "index": 3,
+                "file": "ch01-3.wav",
+                "cue": "enter the 6-digit code from the dev console — form submits itself",
+                "text": "Tast inn koden, og du er inne. Det er hele innloggingen.",
+                "words": 11
+              },
+              {
+                "index": 4,
+                "file": "ch01-4.wav",
+                "cue": "profile completion modal appears",
+                "text": "Første gang du logger inn, spør VoteText hvem du er. Navnet ditt er det de andre deltakerne ser ved siden av forslagene og stemmene dine, så velg noe de kjenner igjen.",
+                "words": 31
+              },
+              {
+                "index": 6,
+                "file": "ch01-6.wav",
+                "cue": "empty document list",
+                "text": "Og dette er hjem: dokumentlisten. Eriks liste er tom, dokumenter dukker opp her når noen inviterer deg, og det er akkurat det som skjer om et øyeblikk.",
+                "words": 27
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "title": "Opprette et dokument",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch02-1.wav",
+                "cue": "Anna's document list, click \"New document\"",
+                "text": "> Merk: Anna har nettstedrollen creator (gitt av superadmin), derfor ser hun New document; deltakere som Bjørn og Clara gjør det ikke. Nå den andre siden av historien. Anna leder hagekomiteen, og hun har en tekst gruppen må bli enige om.",
+                "words": 41
+              },
+              {
+                "index": 2,
+                "file": "ch02-2.wav",
+                "cue": "create modal — paste the \"Spring Planting Plan 2027\" text from Appendix A, type the title",
+                "text": "Å opprette et dokument er lim-inn-og-ferdig. Slipp inn en tekstfil eller lim inn innholdet, ren tekst eller markdown, gi det en tittel, og VoteText deler det opp i nummererte linjer og sider helt automatisk.",
+                "words": 34
+              },
+              {
+                "index": 3,
+                "file": "ch02-3.wav",
+                "cue": "click Create — the document opens in the viewer, status badge \"Draft\"",
+                "text": "Det nye dokumentet starter som et utkast. Utkast er private: bare Anna og eventuelle redaktører hun utpeker, kan se det. Det gir henne anledning til å sjekke at teksten kom riktig inn før gruppen kaster seg over den.",
+                "words": 38
+              },
+              {
+                "index": 4,
+                "file": "ch02-4.wav",
+                "cue": "click \"Change status\", choose Open",
+                "text": "Når teksten er klar, åpner hun dokumentet, og fra nå av kan inviterte medlemmer lese det og foreslå endringer.",
+                "words": 19
+              }
+            ]
+          },
+          {
+            "number": 3,
+            "title": "Invitere deltakere",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch03-1.wav",
+                "cue": "document sidebar, click \"Manage access\"",
+                "text": "Ingen ser et dokument uten å være invitert, tilgang gis per dokument, ikke for hele nettstedet.",
+                "words": 16
+              },
+              {
+                "index": 2,
+                "file": "ch03-2.wav",
+                "cue": "access modal — the role dropdown, type erik@demo.votetext, role \"proposer\", click Invite",
+                "text": "Anna inviterer Erik. Rollen avgjør hva han kan gjøre: en viewer bare leser, en commenter deltar i diskusjonen, en proposer kan foreslå endringer, og en voter gjør alt dette og stemmer. Dokumentet dukker nå opp i Eriks liste, og den som aldri har brukt VoteText før, får en e-post med invitasjon.",
+                "words": 51
+              },
+              {
+                "index": 3,
+                "file": "ch03-3.wav",
+                "cue": "point at the Default access selector",
+                "text": "For større grupper finnes en snarvei: default access gir alle innloggede brukere som åpner lenken til dokumentet, en grunnrolle, så du kan dele én lenke i stedet for å invitere hele nabolaget én og én.",
+                "words": 35
+              }
+            ]
+          },
+          {
+            "number": 4,
+            "title": "Finne og lese et dokument",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch04-1.wav",
+                "cue": "Bjørn's document list — click \"Community Garden Charter\" (Open badge)",
+                "text": "La oss følge Bjørn, som har parsell fjorten og meninger. Fra dokumentlisten åpner han hagens vedtekter.",
+                "words": 16
+              },
+              {
+                "index": 2,
+                "file": "ch04-2.wav",
+                "cue": "document view — text left, proposal sidebar right; scroll slowly",
+                "text": "Teksten ligger til venstre med nummererte linjer. Til høyre: alle endringene som er foreslått så langt.",
+                "words": 16
+              },
+              {
+                "index": 3,
+                "file": "ch04-3.wav",
+                "cue": "hover a blue-highlighted line — tooltip with proposal numbers",
+                "text": "Blåmarkerte linjer har allerede forslag knyttet til seg. Hold pekeren over en av dem, og du ser hvilke forslag som berører linjen.",
+                "words": 22
+              },
+              {
+                "index": 4,
+                "file": "ch04-4.wav",
+                "cue": "pick \"This page\" in the filter above the proposal list, then \"All\"; open the order selector and pick \"Most voted\", then back to \"Document order\"",
+                "text": "Sidepanelet følger deg mens du leser, det viser forslagene for siden du står på, eller hele dokumentet, i den rekkefølgen du vil: som skrevet, mest diskutert, flest stemmer eller nyest.",
+                "words": 30
+              },
+              {
+                "index": 5,
+                "file": "ch04-5.wav",
+                "cue": "hover a proposal card — click the ↗ link that appears: the page jumps to the line; then click the card itself",
+                "text": "Hold pekeren over et forslagskort og følg pilen for å hoppe til avsnittet det endrer, eller klikk på kortet for å åpne hele forslaget.",
+                "words": 24
+              }
+            ]
+          },
+          {
+            "number": 5,
+            "title": "Delta i diskusjonen",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch05-1.wav",
+                "cue": "proposal detail page — title, rationale, side-by-side diff",
+                "text": "Alle forslag har samme anatomi: en tittel, forslagsstillerens begrunnelse, og den nøyaktige tekstendringen, original til venstre, forslag til høyre. Ingen gjetting om hva forfatteren mente.",
+                "words": 25
+              },
+              {
+                "index": 2,
+                "file": "ch05-2.wav",
+                "cue": "scroll to the comments — the seeded thread with Bjørn's indented reply",
+                "text": "Under endringen: diskusjonen. Svar henger fast på kommentaren de besvarer, så trådene beholder formen.",
+                "words": 14
+              },
+              {
+                "index": 3,
+                "file": "ch05-3.wav",
+                "cue": "Clara types a comment, clicks \"Post comment\" — it appears with her name and \"just now\"",
+                "text": "Clara legger til sitt syn, synlig for alle i samme øyeblikk som hun publiserer.",
+                "words": 14
+              }
+            ]
+          },
+          {
+            "number": 6,
+            "title": "Foreslå en endring",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch06-1.wav",
+                "cue": "document view — select the guest rule sentence with the mouse; the floating \"Propose\" bar appears above the selection",
+                "text": "Nå selve hjertet i VoteText. Bjørn mener en setning bør endres, så han markerer den, og Forslagsknappen dukker opp rett på markeringen. På mobil ligger den rett under de markerte ordene.",
+                "words": 31
+              },
+              {
+                "index": 2,
+                "file": "ch06-2.wav",
+                "cue": "click \"Propose\" on the floating bar — modal showing the selected text, the operation selector and three fields",
+                "text": "Forslagsskjemaet ber om tre ting: en kort tittel, den nye formuleringen, og, det viktigste, hvorfor. En god begrunnelse er det som gjør et endringsønske til et argument gruppen kan veie.",
+                "words": 30
+              },
+              {
+                "index": 3,
+                "file": "ch06-3.wav",
+                "cue": "fill in title \"Let guests visit without an escort\", new text, rationale; click \"Submit proposal\" — the sheet closes, the lines turn blue, a toast \"Proposal #N added · Open\" appears; click \"Open\"",
+                "text": "Sendt inn. Bjørn står fortsatt i dokumentet: linjene er blåmarkerte, kortet ligger i listen, og en liten melding tilbyr forslagssiden. Han åpner den.",
+                "words": 23
+              },
+              {
+                "index": 4,
+                "file": "ch06-4.wav",
+                "cue": "on the proposal page, click \"Edit\", adjust the title, Save; then point at \"Withdraw\"",
+                "text": "Helt til avstemningen starter kan Bjørn finpusse formuleringen, eller trekke forslaget helt, hvis diskusjonen får ham på andre tanker.",
+                "words": 19
+              },
+              {
+                "index": 5,
+                "file": "ch06-5.wav",
+                "cue": "click \"← Back to document\" — the new card in the sidebar, the selected lines now highlighted in blue",
+                "text": "Tilbake i dokumentet er forslaget festet til nøyaktig de linjene det ville endre, og på mobil går samme flyt fra en knapperad som flyter på de markerte ordene.",
+                "words": 28
+              }
+            ]
+          },
+          {
+            "number": 7,
+            "title": "Stemme",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch07-1.wav",
+                "cue": "proposal page — the three vote buttons For / Against / Abstain",
+                "text": "Når du har lest et forslag, si hva du mener. Tre knapper: for, mot, avstår.",
+                "words": 15
+              },
+              {
+                "index": 2,
+                "file": "ch07-2.wav",
+                "cue": "Clara clicks \"For\" — count increments, button highlights",
+                "text": "Ett klikk, én stemme. Tellingen oppdateres umiddelbart, og den markerte knappen viser alltid hvor du står.",
+                "words": 16
+              },
+              {
+                "index": 3,
+                "file": "ch07-3.wav",
+                "cue": "click \"Against\" — counts adjust; click \"Against\" again — vote retracts",
+                "text": "Ombestemt deg? Bare stem på nytt. Og klikker du på din egen aktive stemme, trekker du den helt tilbake.",
+                "words": 19
+              },
+              {
+                "index": 4,
+                "file": "ch07-4.wav",
+                "cue": "back on the document — sidebar cards showing ▲ and ▼ tallies",
+                "text": "Tilbake på dokumentet viser de løpende tellingene med ett blikk hvilke forslag som har medvind.",
+                "words": 15
+              }
+            ]
+          },
+          {
+            "number": 8,
+            "title": "Dele med noen utenfor",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch08-1.wav",
+                "cue": "proposal page, click \"Share\" — modal with link and Copy button",
+                "text": "Noen ganger vil du ha en mening fra noen utenfor gruppen. Hvert forslag har en direkte lenke.",
+                "words": 17
+              },
+              {
+                "index": 2,
+                "file": "ch08-2.wav",
+                "cue": "tick \"Allow anyone to view\", click Copy",
+                "text": "Som standard krever lenken innlogging, men forslagsstilleren kan åpne den, slik at alle med lenken kan lese akkurat dette forslaget.",
+                "words": 20
+              },
+              {
+                "index": 3,
+                "file": "ch08-3.wav",
+                "cue": "private/incognito window with the link — read-only proposal with a \"Log in\" invitation",
+                "text": "En utenforstående ser tittelen, begrunnelsen og endringen, ikke noe mer, og kan ikke røre noe. For å stemme eller kommentere må man inviteres på ordentlig vis.",
+                "words": 26
+              }
+            ]
+          },
+          {
+            "number": 9,
+            "title": "Lede avstemningen: gjennomgang og konflikter",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch09-1.wav",
+                "cue": "David's document list — open the Budget doc (Voting badge), click \"Review\"",
+                "text": "Når diskusjonen har gått sin gang, må noen lose beslutningen i havn. Det er supervisor-rollen, her David, komiteens sekretær. Han kan styre hele avstemningsprosessen uten å kunne røre selve dokumentteksten.",
+                "words": 30
+              },
+              {
+                "index": 2,
+                "file": "ch09-2.wav",
+                "cue": "two-panel review view — text left, proposal cards right with action buttons",
+                "text": "Gjennomgangsvisningen stiller ett enkelt spørsmål for hvert forslag: hva skjer med dette på møtet? Går det til avstemning, trekkes det, eller er det ikke lenger aktuelt?",
+                "words": 26
+              },
+              {
+                "index": 3,
+                "file": "ch09-3.wav",
+                "cue": "point at the orange ⊕ badge on the two tool-budget proposals",
+                "text": "Og her er det interessante tilfellet: to forslag vil endre samme setning, det ene kjøper en hekksaks, det andre deler budsjettet. Begge kan ikke vedtas.",
+                "words": 25
+              },
+              {
+                "index": 4,
+                "file": "ch09-4.wav",
+                "cue": "click CONFLICT on both — cards turn yellow; click \"Resolve conflicts\"",
+                "text": "David markerer dem som en konflikt og åpner konfliktløsningen.",
+                "words": 9
+              },
+              {
+                "index": 5,
+                "file": "ch09-5.wav",
+                "cue": "conflict group — drag one proposal above the other; blue order badge appears; drag the other onto it — amber \"child of\" badge",
+                "text": "Her bestemmer han rekkefølgen. Gruppen stemmer over det første forslaget først, og det andre kommer bare til avstemning som reserve, hvis det første faller.",
+                "words": 24
+              },
+              {
+                "index": 6,
+                "file": "ch09-6.wav",
+                "cue": "\"Ready for final voting\" button turns green — click it, confirm",
+                "text": "Når hver konflikt har fått sin rekkefølge, blir knappen grønn, og dokumentet går til endelig avstemning.",
+                "words": 16
+              }
+            ]
+          },
+          {
+            "number": 10,
+            "title": "Registrere den endelige avstemningen",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch10-1.wav",
+                "cue": "Watering doc in final_voting — Review view, click \"Voting walkthrough\"",
+                "text": "Selve sluttavstemningen skjer gjerne i et rom, hender i været, eller stemmesedler. VoteTexts jobb er å holde tellingen ærlig. Avstemningsgjennomgangen lister hvert forslag i dokumentrekkefølge, med konfliktgrupper og reserver tydelig merket.",
+                "words": 31
+              },
+              {
+                "index": 2,
+                "file": "ch10-2.wav",
+                "cue": "point at the pre-recorded sprinkler tally with the green majority label",
+                "text": "For hvert forslag taster David inn antall ja, nei og avholdende. Flertallsindikatoren regner i sanntid.",
+                "words": 15
+              },
+              {
+                "index": 3,
+                "file": "ch10-3.wav",
+                "cue": "change the threshold dropdown on the weekend proposal to \"⅔ majority\" — requirement label updates",
+                "text": "Ikke alle beslutninger er myntkast: et forslag kan kreve absolutt flertall, to tredjedeler eller tre fjerdedeler, og indikatoren viser umiddelbart om tellingen kommer over lista.",
+                "words": 25
+              },
+              {
+                "index": 4,
+                "file": "ch10-4.wav",
+                "cue": "enter tallies for the root conflict proposal so it passes — the child proposal greys out: \"Not voting on — parent passed\"",
+                "text": "Se på reserven: i det øyeblikket hovedforslaget vedtas, tas den automatisk av bordet.",
+                "words": 13
+              },
+              {
+                "index": 5,
+                "file": "ch10-5.wav",
+                "cue": "click \"Export CSV\", then \"Print HTML\" — the printable tally sheet opens",
+                "text": "Trenger du papir til møtet, eller et regneark til protokollen? Ett klikk hver. Hver lagrede telling havner dessuten i en revisjonslogg, hvem som registrerte hva, og når. Og VoteText lar ikke resultatet bli endelig så lenge et forslag mangler telling, eller mens to forslag som ikke kan stå sammen, begge er vedtatt.",
+                "words": 52
+              }
+            ]
+          },
+          {
+            "number": 11,
+            "title": "Lese resultatet",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch11-1.wav",
+                "cue": "Clara's document list — open the resolved Tool Shed doc, click \"Resolved text\"",
+                "text": "Når avstemningen er over, er dokumentet vedtatt, og alle deltakere kan lese utfallet.",
+                "words": 13
+              },
+              {
+                "index": 2,
+                "file": "ch11-2.wav",
+                "cue": "resolved-text view — green PASSED banner with timestamp, final text with line numbers",
+                "text": "Dette er den vedtatte teksten: hvert vedtatte forslag innarbeidet, hvert forkastede utelatt, med et banner som viser når gruppen gjorde det offisielt.",
+                "words": 22
+              },
+              {
+                "index": 3,
+                "file": "ch11-3.wav",
+                "cue": "click \"Export Markdown\" — file downloads",
+                "text": "Eksporter den som fil, skriv den ut, eller bare del lenken. Dokumentet, og hele sporet av forslag, argumenter og stemmer bak det, blir liggende i VoteText som dokumentasjon.",
+                "words": 28
+              }
+            ]
+          },
+          {
+            "number": 12,
+            "title": "Et ord om moderering",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch12-1.wav",
+                "cue": "the gnome-catalogue comment on the dog proposal; click \"Hide\", confirm",
+                "text": "Én ting til for dem som drifter det hele. Av og til hører en kommentar ikke hjemme, søppelpost, eller noe som går over streken. En supervisor kan skjule den.",
+                "words": 29
+              },
+              {
+                "index": 2,
+                "file": "ch12-2.wav",
+                "cue": "the comment is replaced by \"Comment hidden by moderator\" for a participant view",
+                "text": "Deltakerne ser at noe ble fjernet, ærlighet er viktig, men ikke hva.",
+                "words": 12
+              },
+              {
+                "index": 3,
+                "file": "ch12-3.wav",
+                "cue": "document sidebar → \"Moderation\" — the hidden comment listed with an Unhide button",
+                "text": "Og ingenting slettes i stillhet: modereringssiden viser alt som er skjult, og enhver supervisor kan hente det fram igjen. Hver handling havner i aktivitetsloggen.",
+                "words": 24
+              }
+            ]
+          },
+          {
+            "number": 13,
+            "title": "Avslutning",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch13-1.wav",
+                "cue": "back to the document list, the four documents with their status badges",
+                "text": "Det er VoteText: ett sted der en gruppe leser sammen, diskuterer i det åpne, stemmer, og går derfra med en tekst alle kan peke på. Sett det opp, inviter folkene dine, og send neste dokument til avstemning.",
+                "words": 37
+              }
+            ]
+          }
+        ],
+        "en": [
+          {
+            "number": 0,
+            "title": "Intro",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch00-1.wav",
+                "cue": "document list in Anna's profile — four documents with coloured status badges",
+                "text": "This is VoteText, a tool for groups that decide on texts together. Bylaws, charters, policies, meeting documents: anywhere people propose changes to wording, discuss them, and vote. Instead of tracked changes flying around by email, everyone works on one shared document, every proposal is visible, and every vote is counted. In the next few minutes we'll follow a community garden through a full revision of their charter, from signing in, to proposing changes, to the final vote and the adopted text.",
+                "words": 81
+              }
+            ]
+          },
+          {
+            "number": 1,
+            "title": "Signing in",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch01-1.wav",
+                "cue": "clean browser at the app URL — the login page",
+                "text": "There are no passwords in VoteText. You sign in with your email address.",
+                "words": 13
+              },
+              {
+                "index": 2,
+                "file": "ch01-2.wav",
+                "cue": "type erik@demo.votetext, click \"Send code\"",
+                "text": "Type your address and ask for a code. Within a few seconds a six-digit code arrives in your inbox.",
+                "words": 19
+              },
+              {
+                "index": 3,
+                "file": "ch01-3.wav",
+                "cue": "enter the 6-digit code from the dev console — form submits itself",
+                "text": "Enter the code, and you're in. That's the whole login.",
+                "words": 10
+              },
+              {
+                "index": 4,
+                "file": "ch01-4.wav",
+                "cue": "profile completion modal appears",
+                "text": "The first time you sign in, VoteText asks who you are. Your name is what other participants see next to your proposals and votes, so pick something they'll recognise.",
+                "words": 29
+              },
+              {
+                "index": 6,
+                "file": "ch01-6.wav",
+                "cue": "empty document list",
+                "text": "And this is home: the document list. Erik's list is empty, documents appear here once someone invites you, which is exactly what happens in a moment.",
+                "words": 26
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "title": "Creating a document",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch02-1.wav",
+                "cue": "Anna's document list, click \"New document\"",
+                "text": "> Note: Anna holds the site role creator (granted by the superadmin), which is why she sees New document; participants like Bjørn and Clara do not. Now the other side of that story. Anna chairs the garden committee, and she has a text the group needs to agree on.",
+                "words": 49
+              },
+              {
+                "index": 2,
+                "file": "ch02-2.wav",
+                "cue": "create modal — paste the \"Spring Planting Plan 2027\" text from Appendix A, type the title",
+                "text": "Creating a document is paste-and-go. Drop in a text file or paste the content, plain text or markdown, give it a title, and VoteText splits it into numbered lines and pages automatically.",
+                "words": 32
+              },
+              {
+                "index": 3,
+                "file": "ch02-3.wav",
+                "cue": "click Create — the document opens in the viewer, status badge \"Draft\"",
+                "text": "The new document starts as a draft. Drafts are private: only Anna and any editors she names can see it. That gives her a chance to check the text came in right before the group piles in.",
+                "words": 37
+              },
+              {
+                "index": 4,
+                "file": "ch02-4.wav",
+                "cue": "click \"Change status\", choose Open",
+                "text": "When the text is ready, she opens it, and from now on, invited members can read it and propose changes.",
+                "words": 20
+              }
+            ]
+          },
+          {
+            "number": 3,
+            "title": "Inviting participants",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch03-1.wav",
+                "cue": "document sidebar, click \"Manage access\"",
+                "text": "Nobody can see a document until they're invited, access is per document, not per site.",
+                "words": 15
+              },
+              {
+                "index": 2,
+                "file": "ch03-2.wav",
+                "cue": "access modal — the role dropdown, type erik@demo.votetext, role \"proposer\", click Invite",
+                "text": "Anna invites Erik. The role decides what he can do: a viewer just reads, a commenter joins the discussion, a proposer can suggest changes, and a voter does all of that and votes. The document now shows up in Erik's list, and someone who has never used VoteText gets an email inviting them in.",
+                "words": 54
+              },
+              {
+                "index": 3,
+                "file": "ch03-3.wav",
+                "cue": "point at the Default access selector",
+                "text": "For bigger groups there's a shortcut: default access gives every signed-in user who opens the document's link a baseline role, so you can share one link instead of inviting the whole neighbourhood one by one.",
+                "words": 35
+              }
+            ]
+          },
+          {
+            "number": 4,
+            "title": "Finding and reading a document",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch04-1.wav",
+                "cue": "Bjørn's document list — click \"Community Garden Charter\" (Open badge)",
+                "text": "Let's join Bjørn, who has plot fourteen and opinions. From the document list he opens the garden charter.",
+                "words": 18
+              },
+              {
+                "index": 2,
+                "file": "ch04-2.wav",
+                "cue": "document view — text left, proposal sidebar right; scroll slowly",
+                "text": "The text sits on the left with numbered lines. On the right: every change that's been proposed so far.",
+                "words": 19
+              },
+              {
+                "index": 3,
+                "file": "ch04-3.wav",
+                "cue": "hover a blue-highlighted line — tooltip with proposal numbers",
+                "text": "Blue lines already have proposals attached. Hover one and you see which proposals touch that line.",
+                "words": 16
+              },
+              {
+                "index": 4,
+                "file": "ch04-4.wav",
+                "cue": "pick \"This page\" in the filter above the proposal list, then \"All\"; open the order selector and pick \"Most voted\", then back to \"Document order\"",
+                "text": "The sidebar follows you as you read, showing proposals for the page you're on, or the whole document, in the order you prefer: as written, most discussed, most voted, or newest.",
+                "words": 31
+              },
+              {
+                "index": 5,
+                "file": "ch04-5.wav",
+                "cue": "hover a proposal card — click the ↗ link that appears: the page jumps to the line; then click the card itself",
+                "text": "Hover a proposal card and follow the arrow to jump to the passage it changes, or click the card to open the full proposal.",
+                "words": 24
+              }
+            ]
+          },
+          {
+            "number": 5,
+            "title": "Joining the discussion",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch05-1.wav",
+                "cue": "proposal detail page — title, rationale, side-by-side diff",
+                "text": "Every proposal has the same anatomy: a title, the proposer's rationale, and the exact text change, original on the left, proposed on the right. No guessing what the author meant.",
+                "words": 30
+              },
+              {
+                "index": 2,
+                "file": "ch05-2.wav",
+                "cue": "scroll to the comments — the seeded thread with Bjørn's indented reply",
+                "text": "Below the diff, the discussion. Replies stay attached to the comment they answer, so threads keep their shape.",
+                "words": 18
+              },
+              {
+                "index": 3,
+                "file": "ch05-3.wav",
+                "cue": "Clara types a comment, clicks \"Post comment\" — it appears with her name and \"just now\"",
+                "text": "Clara adds her view, it's visible to everyone the moment she posts it.",
+                "words": 13
+              }
+            ]
+          },
+          {
+            "number": 6,
+            "title": "Proposing a change",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch06-1.wav",
+                "cue": "document view — select the guest rule sentence with the mouse; the floating \"Propose\" bar appears above the selection",
+                "text": "Now the heart of VoteText. Bjørn thinks a sentence should change, so he selects it, and a small Propose button appears right on the selection. On a phone it sits just below the selected words.",
+                "words": 35
+              },
+              {
+                "index": 2,
+                "file": "ch06-2.wav",
+                "cue": "click \"Propose\" on the floating bar — modal showing the selected text, the operation selector and three fields",
+                "text": "The proposal form asks for three things: a short title, the new wording, and, most importantly, why. A good rationale is what turns a change request into an argument the group can weigh.",
+                "words": 33
+              },
+              {
+                "index": 3,
+                "file": "ch06-3.wav",
+                "cue": "fill in title \"Let guests visit without an escort\", new text, rationale; click \"Submit proposal\" — the sheet closes, the lines turn blue, a toast \"Proposal #N added · Open\" appears; click \"Open\"",
+                "text": "Submitted. Bjørn is still on the document: the lines are highlighted in blue, the card is in the list, and a small message offers the proposal's page. He opens it.",
+                "words": 30
+              },
+              {
+                "index": 4,
+                "file": "ch06-4.wav",
+                "cue": "on the proposal page, click \"Edit\", adjust the title, Save; then point at \"Withdraw\"",
+                "text": "Until voting starts, Bjørn can refine the wording, or withdraw the proposal entirely if the discussion changes his mind.",
+                "words": 19
+              },
+              {
+                "index": 5,
+                "file": "ch06-5.wav",
+                "cue": "click \"← Back to document\" — the new card in the sidebar, the selected lines now highlighted in blue",
+                "text": "Back on the document, the proposal sits attached to the exact lines it would change, and on a phone the same flow runs from a bar that floats on the selected words.",
+                "words": 32
+              }
+            ]
+          },
+          {
+            "number": 7,
+            "title": "Voting",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch07-1.wav",
+                "cue": "proposal page — the three vote buttons For / Against / Abstain",
+                "text": "Once you've read a proposal, say what you think. Three buttons: for, against, abstain.",
+                "words": 14
+              },
+              {
+                "index": 2,
+                "file": "ch07-2.wav",
+                "cue": "Clara clicks \"For\" — count increments, button highlights",
+                "text": "One click, one vote. The tally updates immediately, and the highlighted button always shows where you stand.",
+                "words": 17
+              },
+              {
+                "index": 3,
+                "file": "ch07-3.wav",
+                "cue": "click \"Against\" — counts adjust; click \"Against\" again — vote retracts",
+                "text": "Changed your mind? Just vote again. And clicking your own active vote retracts it completely.",
+                "words": 15
+              },
+              {
+                "index": 4,
+                "file": "ch07-4.wav",
+                "cue": "back on the document — sidebar cards showing ▲ and ▼ tallies",
+                "text": "Back on the document, the running tallies show at a glance which proposals have momentum.",
+                "words": 15
+              }
+            ]
+          },
+          {
+            "number": 8,
+            "title": "Sharing with an outsider",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch08-1.wav",
+                "cue": "proposal page, click \"Share\" — modal with link and Copy button",
+                "text": "Sometimes you want an opinion from someone outside the group. Every proposal has a direct link.",
+                "words": 16
+              },
+              {
+                "index": 2,
+                "file": "ch08-2.wav",
+                "cue": "tick \"Allow anyone to view\", click Copy",
+                "text": "By default the link requires a login, but the proposer can open it up, so anyone with the link can read this one proposal.",
+                "words": 24
+              },
+              {
+                "index": 3,
+                "file": "ch08-3.wav",
+                "cue": "private/incognito window with the link — read-only proposal with a \"Log in\" invitation",
+                "text": "An outsider sees the title, the reasoning, and the diff, nothing else, and they can't touch anything. To vote or comment, they'd have to be invited properly.",
+                "words": 27
+              }
+            ]
+          },
+          {
+            "number": 9,
+            "title": "Running the vote: review and conflicts",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch09-1.wav",
+                "cue": "David's document list — open the Budget doc (Voting badge), click \"Review\"",
+                "text": "When discussion has run its course, someone has to shepherd the decision. That's the supervisor, here David, the committee secretary. He can run the whole voting process without being able to touch the document text itself.",
+                "words": 36
+              },
+              {
+                "index": 2,
+                "file": "ch09-2.wav",
+                "cue": "two-panel review view — text left, proposal cards right with action buttons",
+                "text": "The review view shows every proposal with a simple question: what happens to this one at the meeting? Goes to a vote, is withdrawn, or is no longer relevant.",
+                "words": 29
+              },
+              {
+                "index": 3,
+                "file": "ch09-3.wav",
+                "cue": "point at the orange ⊕ badge on the two tool-budget proposals",
+                "text": "And here's the interesting case: two proposals want to change the same sentence, one buys a hedge trimmer, one splits the budget. They can't both pass.",
+                "words": 26
+              },
+              {
+                "index": 4,
+                "file": "ch09-4.wav",
+                "cue": "click CONFLICT on both — cards turn yellow; click \"Resolve conflicts\"",
+                "text": "David marks them as a conflict and opens the resolution view.",
+                "words": 11
+              },
+              {
+                "index": 5,
+                "file": "ch09-5.wav",
+                "cue": "conflict group — drag one proposal above the other; blue order badge appears; drag the other onto it — amber \"child of\" badge",
+                "text": "Here he decides the voting order. The group votes on the first proposal first, and the second is only put to a vote as a fallback, if the first one fails.",
+                "words": 31
+              },
+              {
+                "index": 6,
+                "file": "ch09-6.wav",
+                "cue": "\"Ready for final voting\" button turns green — click it, confirm",
+                "text": "When every conflict has an order, the button turns green, and the document moves to final voting.",
+                "words": 17
+              }
+            ]
+          },
+          {
+            "number": 10,
+            "title": "Recording the final vote",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch10-1.wav",
+                "cue": "Watering doc in final_voting — Review view, click \"Voting walkthrough\"",
+                "text": "The final vote itself usually happens in a room, hands in the air, or ballots. VoteText's job is to keep the count honest. The voting walkthrough lists every proposal in document order, conflict groups and fallbacks clearly marked.",
+                "words": 38
+              },
+              {
+                "index": 2,
+                "file": "ch10-2.wav",
+                "cue": "point at the pre-recorded sprinkler tally with the green majority label",
+                "text": "For each proposal David types in the yes, no, and abstain counts. The majority indicator does the maths in real time.",
+                "words": 21
+              },
+              {
+                "index": 3,
+                "file": "ch10-3.wav",
+                "cue": "change the threshold dropdown on the weekend proposal to \"⅔ majority\" — requirement label updates",
+                "text": "Not every decision is a coin flip: a proposal can require an absolute, two-thirds, or three-quarters majority, and the indicator immediately shows whether the tally clears the bar.",
+                "words": 28
+              },
+              {
+                "index": 4,
+                "file": "ch10-4.wav",
+                "cue": "enter tallies for the root conflict proposal so it passes — the child proposal greys out: \"Not voting on — parent passed\"",
+                "text": "Watch the fallback: the moment its parent passes, it's automatically taken off the table.",
+                "words": 14
+              },
+              {
+                "index": 5,
+                "file": "ch10-5.wav",
+                "cue": "click \"Export CSV\", then \"Print HTML\" — the printable tally sheet opens",
+                "text": "Need paper for the meeting, or a spreadsheet for the minutes? One click each. Every saved tally is also kept in an audit log, who recorded what, and when. And VoteText won't let the result be made final while a proposal is still missing its count, or while two proposals that can't both stand have both passed.",
+                "words": 57
+              }
+            ]
+          },
+          {
+            "number": 11,
+            "title": "Reading the result",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch11-1.wav",
+                "cue": "Clara's document list — open the resolved Tool Shed doc, click \"Resolved text\"",
+                "text": "When the vote is done, the document is resolved, and every participant can read the outcome.",
+                "words": 16
+              },
+              {
+                "index": 2,
+                "file": "ch11-2.wav",
+                "cue": "resolved-text view — green PASSED banner with timestamp, final text with line numbers",
+                "text": "This is the adopted text: every passing proposal applied, every failed one left out, with a banner showing when the group made it official.",
+                "words": 24
+              },
+              {
+                "index": 3,
+                "file": "ch11-3.wav",
+                "cue": "click \"Export Markdown\" — file downloads",
+                "text": "Export it as a file, print it, or just link people here. The document, and the whole trail of proposals, arguments, and votes behind it, stays in VoteText for the record.",
+                "words": 31
+              }
+            ]
+          },
+          {
+            "number": 12,
+            "title": "A word on moderation",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch12-1.wav",
+                "cue": "the gnome-catalogue comment on the dog proposal; click \"Hide\", confirm",
+                "text": "One more thing for the people running things. Occasionally a comment doesn't belong, spam, or something that oversteps. A supervisor can hide it.",
+                "words": 23
+              },
+              {
+                "index": 2,
+                "file": "ch12-2.wav",
+                "cue": "the comment is replaced by \"Comment hidden by moderator\" for a participant view",
+                "text": "Participants see that something was removed, honesty matters, but not what.",
+                "words": 11
+              },
+              {
+                "index": 3,
+                "file": "ch12-3.wav",
+                "cue": "document sidebar → \"Moderation\" — the hidden comment listed with an Unhide button",
+                "text": "And nothing is silently destroyed: the moderation page lists everything that's hidden, and any supervisor can restore it. Every action lands in the activity log.",
+                "words": 25
+              }
+            ]
+          },
+          {
+            "number": 13,
+            "title": "Outro",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch13-1.wav",
+                "cue": "back to the document list, the four documents with their status badges",
+                "text": "That's VoteText: one place where a group reads together, argues in the open, votes, and walks away with a text everyone can point to. Set it up, invite your people, and put your next document to the vote.",
+                "words": 38
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "oslo": {
+      "outDir": "oslo",
+      "langs": {
+        "no": [
+          {
+            "number": 0,
+            "title": "Intro",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch00-1.wav",
+                "cue": "Anna's document list — the programme draft and three chapter documents with coloured status badges",
+                "text": "Dette er VoteText – et verktøy for grupper som skal bli enige om tekster sammen. Her er det et partiprogram: Oslo Høyres programkomité har et første utkast til programmet for 2027, og lokalforeningene inviteres til å foreslå endringer, argumentere for dem og stemme. I stedet for spor-endringer som flyr rundt på e-post, jobber alle i ett felles dokument, hvert forslag er synlig, og hver stemme telles. De neste minuttene følger vi komiteen fra første utkast til et vedtatt kapittel.",
+                "words": 79
+              }
+            ]
+          },
+          {
+            "number": 1,
+            "title": "Pålogging",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch01-1.wav",
+                "cue": "clean browser at the app URL — the login page",
+                "text": "Det finnes ingen passord i VoteText. Du logger inn med e-postadressen din.",
+                "words": 12
+              },
+              {
+                "index": 2,
+                "file": "ch01-2.wav",
+                "cue": "type erik@demo.votetext, click \"Send code\"",
+                "text": "Skriv inn adressen og be om en kode. I løpet av noen sekunder kommer en sekssifret kode i innboksen.",
+                "words": 19
+              },
+              {
+                "index": 3,
+                "file": "ch01-3.wav",
+                "cue": "enter the 6-digit code from the dev console — form submits itself",
+                "text": "Skriv inn koden, og du er inne. Det er hele påloggingen.",
+                "words": 11
+              },
+              {
+                "index": 4,
+                "file": "ch01-4.wav",
+                "cue": "profile completion modal appears",
+                "text": "Første gang du logger inn, spør VoteText hvem du er. Navnet ditt er det de andre ser ved siden av forslagene og stemmene dine, så velg det foreningen kjenner deg som. Organisasjon er valgfritt; her er det lokallaget.",
+                "words": 38
+              },
+              {
+                "index": 6,
+                "file": "ch01-6.wav",
+                "cue": "empty document list",
+                "text": "Og dette er hjem: dokumentlisten. Eriks liste er tom – dokumenter dukker opp her når noen inviterer deg, og det er akkurat det som skjer om et øyeblikk.",
+                "words": 28
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "title": "Opprette et dokument",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch02-1.wav",
+                "cue": "Anna's document list, click \"New document\"",
+                "text": "> Merk: Anna leder programkomiteen og har rollen creator, og derfor ser hun New document; medlemmer som Bjørn og Clara gjør ikke det. Nå den andre siden: Anna legger inn neste kapittel i utkastet som et eget dokument.",
+                "words": 38
+              },
+              {
+                "index": 2,
+                "file": "ch02-2.wav",
+                "cue": "create modal — paste the \"Kapittel 3\" draft, type the title",
+                "text": "Å opprette et dokument er lim-inn-og-gå. Slipp inn en tekstfil eller lim inn innholdet, ren tekst eller markdown, gi det en tittel, og VoteText deler det opp i nummererte linjer og sider. Et utkast eksportert fra PDF beholder sidetallene fra trykken, så komiteen kan si «side fire, linje tolv» og mene det samme på papir og på skjerm.",
+                "words": 58
+              },
+              {
+                "index": 3,
+                "file": "ch02-3.wav",
+                "cue": "click Create — the document opens in the viewer, status badge \"Draft\"",
+                "text": "Det nye dokumentet starter som et utkast. Utkast er private: bare Anna og de redaktørene hun oppnevner kan se det. Det gir henne tid til å sjekke at teksten kom riktig inn før noen andre leser den.",
+                "words": 37
+              },
+              {
+                "index": 4,
+                "file": "ch02-4.wav",
+                "cue": "click \"Change status\", choose Open",
+                "text": "Når teksten er klar, åpner hun den – og fra nå av kan inviterte medlemmer lese den og foreslå endringer.",
+                "words": 20
+              }
+            ]
+          },
+          {
+            "number": 3,
+            "title": "Invitere deltakere",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch03-1.wav",
+                "cue": "document sidebar, click \"Manage access\"",
+                "text": "Ingen kan se et dokument før de er invitert – tilgang gis per dokument, ikke per nettsted.",
+                "words": 17
+              },
+              {
+                "index": 2,
+                "file": "ch03-2.wav",
+                "cue": "access modal — the role dropdown, type erik@demo.votetext, role \"proposer\", click Invite",
+                "text": "Anna inviterer Erik. Rollen avgjør hva han kan gjøre: en viewer bare leser, en commenter deltar i diskusjonen, en proposer kan foreslå endringer, og en voter gjør alt det og stemmer. En supervisor styrer avstemningen uten å kunne redigere teksten, og en editor kan det. Erik er proposer: han kan argumentere for endringer, men stemmer ikke over dem.",
+                "words": 58
+              },
+              {
+                "index": 3,
+                "file": "ch03-3.wav",
+                "cue": "point at the Default access selector",
+                "text": "For en hel forening finnes det en snarvei: standardtilgang gir hvert innlogget medlem som åpner dokumentets lenke en grunnrolle, så komiteen kan dele én lenke i stedet for å invitere noen hundre mennesker én og én.",
+                "words": 36
+              }
+            ]
+          },
+          {
+            "number": 4,
+            "title": "Finne og lese et dokument",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch04-1.wav",
+                "cue": "Bjørn's document list — click \"Oslo Høyres program 2027–2031\" (Open badge)",
+                "text": "La oss følge Bjørn fra Grünerløkka, som har lest utkastet og har meninger. Fra dokumentlisten åpner han programmet.",
+                "words": 18
+              },
+              {
+                "index": 2,
+                "file": "ch04-2.wav",
+                "cue": "document view — text left, proposal sidebar right; scroll slowly",
+                "text": "Teksten ligger til venstre med nummererte linjer og sidetallene fra trykken. Til høyre: hver endring som er foreslått så langt.",
+                "words": 20
+              },
+              {
+                "index": 3,
+                "file": "ch04-3.wav",
+                "cue": "hover a blue-highlighted line — tooltip with proposal numbers",
+                "text": "Blåmarkerte linjer har allerede forslag knyttet til seg. Hold pekeren over en av dem, og du ser hvilke forslag som berører linjen.",
+                "words": 22
+              },
+              {
+                "index": 4,
+                "file": "ch04-4.wav",
+                "cue": "pick \"This page\" in the filter above the proposal list, then \"All\"; open the order selector and pick \"Most voted\", then back to \"Document order\"",
+                "text": "Sidepanelet følger deg mens du leser og viser forslagene for siden du er på, eller hele programmet, i den rekkefølgen du vil: som skrevet, mest diskutert, flest stemmer eller nyeste.",
+                "words": 30
+              },
+              {
+                "index": 5,
+                "file": "ch04-5.wav",
+                "cue": "hover a proposal card — click the ↗ link that appears: the page jumps to the line; then click the card itself",
+                "text": "Hold pekeren over et forslagskort og følg pilen for å hoppe til passasjen det endrer, her et kulepunkt på side to, eller klikk på kortet for å åpne hele forslaget.",
+                "words": 30
+              }
+            ]
+          },
+          {
+            "number": 5,
+            "title": "Delta i diskusjonen",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch05-1.wav",
+                "cue": "proposal detail page — title, rationale, side-by-side diff",
+                "text": "Hvert forslag har samme anatomi: en tittel, forslagsstillerens begrunnelse, og den nøyaktige tekstendringen – original til venstre, forslag til høyre. Ingen gjetting på hva noen mente med «stram inn skatteformuleringen».",
+                "words": 30
+              },
+              {
+                "index": 2,
+                "file": "ch05-2.wav",
+                "cue": "scroll to the comments — the seeded thread with Bjørn's indented reply",
+                "text": "Under endringen: diskusjonen. Svar henger fast ved kommentaren de svarer på, så trådene beholder formen.",
+                "words": 15
+              },
+              {
+                "index": 3,
+                "file": "ch05-3.wav",
+                "cue": "Clara types a comment, clicks \"Post comment\" — it appears with her name and \"just now\"",
+                "text": "Clara fra Nordstrand legger til sitt syn – det er synlig for alle i det øyeblikket hun sender det.",
+                "words": 19
+              }
+            ]
+          },
+          {
+            "number": 6,
+            "title": "Foreslå en endring",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch06-1.wav",
+                "cue": "document view — select the sentence about getting around the city with the mouse; the floating \"Propose\" bar appears above the selection",
+                "text": "Nå selve hjertet i VoteText. Bjørn mener en setning i innledningen bør endres, så han markerer den, og Forslagsknappen dukker opp rett på markeringen. På mobil ligger den rett under de markerte ordene.",
+                "words": 33
+              },
+              {
+                "index": 2,
+                "file": "ch06-2.wav",
+                "cue": "click \"Propose\" on the floating bar — modal showing the selected text, the operation selector and three fields",
+                "text": "Forslagsskjemaet ber om tre ting: en kort tittel, den nye formuleringen, og, det viktigste, hvorfor. En god begrunnelse er det som gjør et endringsønske til et argument komiteen kan veie.",
+                "words": 30
+              },
+              {
+                "index": 3,
+                "file": "ch06-3.wav",
+                "cue": "fill in title \"Nevn ytre by i innledningen\", new text, rationale; click \"Submit proposal\" — the sheet closes, the lines turn blue, a toast \"Proposal #N added · Open\" appears; click \"Open\"",
+                "text": "Sendt inn. Bjørn står fortsatt i dokumentet: linjen er blåmarkert, kortet ligger i listen, og en liten melding tilbyr forslagssiden. Han åpner den.",
+                "words": 23
+              },
+              {
+                "index": 4,
+                "file": "ch06-4.wav",
+                "cue": "on the proposal page, click \"Edit\", adjust the title, Save; then point at \"Withdraw\"",
+                "text": "Helt til avstemningen starter kan Bjørn finpusse formuleringen, eller trekke forslaget helt, hvis diskusjonen får ham på andre tanker.",
+                "words": 19
+              },
+              {
+                "index": 5,
+                "file": "ch06-5.wav",
+                "cue": "click \"← Back to document\" — the new card in the sidebar, the selected line now highlighted in blue",
+                "text": "Tilbake i dokumentet er forslaget festet til nøyaktig den linjen det ville endre, og på mobil går samme flyt fra en knapperad som flyter på de markerte ordene.",
+                "words": 28
+              }
+            ]
+          },
+          {
+            "number": 7,
+            "title": "Stemme",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch07-1.wav",
+                "cue": "proposal page — the three vote buttons For / Against / Abstain",
+                "text": "Når du har lest et forslag, si hva du mener. Tre knapper: for, mot, avstår.",
+                "words": 15
+              },
+              {
+                "index": 2,
+                "file": "ch07-2.wav",
+                "cue": "Clara clicks \"For\" — count increments, button highlights",
+                "text": "Ett klikk, én stemme. Opptellingen oppdateres med en gang, og den uthevede knappen viser alltid hvor du står.",
+                "words": 18
+              },
+              {
+                "index": 3,
+                "file": "ch07-3.wav",
+                "cue": "click \"Against\" — counts adjust; click \"Against\" again — vote retracts",
+                "text": "Ombestemt deg? Bare stem igjen. Og klikker du på din egen aktive stemme, trekkes den helt.",
+                "words": 16
+              },
+              {
+                "index": 4,
+                "file": "ch07-4.wav",
+                "cue": "back on the document — sidebar cards showing ▲ and ▼ tallies",
+                "text": "Tilbake i dokumentet viser de løpende opptellingene med ett blikk hvilke forslag som har medvind før komiteen møtes.",
+                "words": 18
+              }
+            ]
+          },
+          {
+            "number": 8,
+            "title": "Dele med en utenforstående",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch08-1.wav",
+                "cue": "proposal page, click \"Share\" — modal with link and Copy button",
+                "text": "Noen ganger vil du ha en mening fra noen utenfor komiteen – en politisk rådgiver, for eksempel. Hvert forslag har en direkte lenke.",
+                "words": 23
+              },
+              {
+                "index": 2,
+                "file": "ch08-2.wav",
+                "cue": "tick \"Allow anyone to view\", click Copy",
+                "text": "Som standard krever lenken innlogging, men forslagsstilleren kan åpne den, slik at alle med lenken kan lese akkurat dette forslaget.",
+                "words": 20
+              },
+              {
+                "index": 3,
+                "file": "ch08-3.wav",
+                "cue": "private/incognito window with the link — read-only proposal with a \"Log in\" invitation",
+                "text": "En utenforstående ser tittelen, begrunnelsen og endringen – ikke noe annet – og kan ikke røre noe. For å stemme eller kommentere må de inviteres på ordentlig vis.",
+                "words": 28
+              }
+            ]
+          },
+          {
+            "number": 9,
+            "title": "Gjennomføre avstemningen: gjennomgang og konflikter",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch09-1.wav",
+                "cue": "David's document list — open the introduction chapter (Voting badge), click \"Review\"",
+                "text": "Når diskusjonen har gått sin gang, må noen lose avgjørelsen i havn. Det er supervisoren – her David, komiteens sekretær. Han kan styre hele avstemningen uten å kunne endre et ord i teksten selv. Innledningskapittelet er allerede til avstemning.",
+                "words": 39
+              },
+              {
+                "index": 2,
+                "file": "ch09-2.wav",
+                "cue": "two-panel review view — text left, proposal cards right with action buttons",
+                "text": "Gjennomgangsvisningen viser hvert forslag med ett enkelt spørsmål: hva skjer med dette på komitémøtet? Går til avstemning, trekkes, eller er ikke lenger relevant.",
+                "words": 23
+              },
+              {
+                "index": 3,
+                "file": "ch09-3.wav",
+                "cue": "point at the orange ⊕ badge on the two proposals about getting a \"yes\" from the city",
+                "text": "Og her er det interessante tilfellet: to forslag vil endre samme setning om å få et «ja» fra kommunen – det ene lover svar innen fire uker, det andre sier kommunen skal lete etter grunner til å si ja. Begge kan ikke vedtas.",
+                "words": 43
+              },
+              {
+                "index": 4,
+                "file": "ch09-4.wav",
+                "cue": "click CONFLICT on both — cards turn yellow; click \"Resolve conflicts\"",
+                "text": "David merker dem som en konflikt og åpner løsningsvisningen.",
+                "words": 9
+              },
+              {
+                "index": 5,
+                "file": "ch09-5.wav",
+                "cue": "conflict group — drag one proposal above the other; blue order badge appears; drag the other onto it — amber \"child of\" badge",
+                "text": "Her bestemmer han avstemningsrekkefølgen. Komiteen stemmer over fireukersløftet først, og den andre formuleringen settes bare under avstemning som en reserve, hvis den første faller.",
+                "words": 24
+              },
+              {
+                "index": 6,
+                "file": "ch09-6.wav",
+                "cue": "\"Ready for final voting\" button turns green — click it, confirm",
+                "text": "Når hver konflikt har en rekkefølge, blir knappen grønn, og kapittelet går til endelig avstemning.",
+                "words": 15
+              }
+            ]
+          },
+          {
+            "number": 10,
+            "title": "Registrere den endelige avstemningen",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch10-1.wav",
+                "cue": "the kindergarten chapter in final_voting — Review view, click \"Voting walkthrough\"",
+                "text": "Selve den endelige avstemningen skjer i komitérommet – hender i været, eller stemmesedler. VoteTexts jobb er å holde opptellingen ærlig. Avstemningsgjennomgangen lister hvert forslag i rekkefølgen som nettopp ble bestemt, med original og forslag side om side, så ingen stemmer over et sammendrag.",
+                "words": 43
+              },
+              {
+                "index": 2,
+                "file": "ch10-2.wav",
+                "cue": "point at the pre-recorded tally on \"Daglig høytlesing\" with the green majority label",
+                "text": "For hvert forslag skriver David inn ja-, nei- og avholdende-tallene. Flertallsindikatoren regner i sanntid.",
+                "words": 14
+              },
+              {
+                "index": 3,
+                "file": "ch10-3.wav",
+                "cue": "change the threshold dropdown on the \"50 prosent barnehagelærere\" proposal to \"⅔ majority\" — requirement label updates",
+                "text": "Ikke alle avgjørelser er myntkast: et forslag kan kreve absolutt flertall, to tredjedeler eller tre fjerdedeler, og indikatoren viser med en gang om opptellingen klarer kravet. Programendringer med budsjettkonsekvenser trenger ofte den høyere terskelen.",
+                "words": 34
+              },
+              {
+                "index": 4,
+                "file": "ch10-4.wav",
+                "cue": "enter tallies for the root conflict proposal so it passes — the child proposal greys out: \"Not voting on — parent passed\"",
+                "text": "Se på reserven: i det øyeblikket hovedforslaget vedtas, tas den automatisk av bordet.",
+                "words": 13
+              },
+              {
+                "index": 5,
+                "file": "ch10-5.wav",
+                "cue": "click \"Export CSV\", then \"Print HTML\" — the printable tally sheet opens",
+                "text": "Trenger du papir til møtet, eller et regneark til referatet? Ett klikk hver. Hver lagret opptelling føres også i en revisjonslogg – hvem registrerte hva, og når. Og VoteText nekter å kalle et kapittel ferdigbehandlet så lenge to vedtatte forslag overlapper eller et forslag fortsatt mangler opptelling.",
+                "words": 47
+              }
+            ]
+          },
+          {
+            "number": 11,
+            "title": "Lese resultatet",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch11-1.wav",
+                "cue": "Clara's document list — open the resolved school chapter, click \"Resolved text\"",
+                "text": "Når avstemningen er ferdig, er kapittelet ferdigbehandlet, og hver deltaker kan lese utfallet.",
+                "words": 13
+              },
+              {
+                "index": 2,
+                "file": "ch11-2.wav",
+                "cue": "resolved-text view — green PASSED banner with timestamp, final text with line numbers",
+                "text": "Dette er den vedtatte teksten: hvert vedtatte forslag lagt inn, hvert forkastede utelatt, med et banner som viser når komiteen gjorde det offisielt.",
+                "words": 23
+              },
+              {
+                "index": 3,
+                "file": "ch11-3.wav",
+                "cue": "click \"Export Markdown\" — file downloads",
+                "text": "Eksporter den som fil til dem som setter opp programmet, skriv den ut, eller bare send medlemmene lenken hit. Kapittelet, og hele sporet av forslag, argumenter og stemmer bak det, blir i VoteText til neste revisjon.",
+                "words": 36
+              }
+            ]
+          },
+          {
+            "number": 12,
+            "title": "Et ord om moderering",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch12-1.wav",
+                "cue": "the e-bike comment on the kindergarten proposal; click \"Hide\", confirm",
+                "text": "Én ting til for dem som styrer. Av og til hører en kommentar ikke hjemme – en annonse, eller noe som går over streken. En supervisor kan skjule den.",
+                "words": 29
+              },
+              {
+                "index": 2,
+                "file": "ch12-2.wav",
+                "cue": "the comment is replaced by \"Comment hidden by moderator\" for a participant view",
+                "text": "Deltakerne ser at noe ble fjernet – ærlighet betyr noe – men ikke hva.",
+                "words": 14
+              },
+              {
+                "index": 3,
+                "file": "ch12-3.wav",
+                "cue": "document sidebar → \"Moderation\" — the hidden comment listed with an Unhide button",
+                "text": "Og ingenting slettes i det stille: modereringssiden lister alt som er skjult, og enhver supervisor kan gjenopprette det. Hver handling havner i aktivitetsloggen.",
+                "words": 23
+              }
+            ]
+          },
+          {
+            "number": 13,
+            "title": "Avslutning",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch13-1.wav",
+                "cue": "back to the document list, the programme and its chapters with their status badges",
+                "text": "Det er VoteText: ett sted der en komité leser sammen, diskuterer i det åpne, stemmer, og går derfra med en programtekst alle kan peke på. Sett det opp, inviter foreningene, og la neste program skrive seg selv – ett begrunnet forslag om gangen.",
+                "words": 43
+              }
+            ]
+          }
+        ],
+        "en": [
+          {
+            "number": 0,
+            "title": "Intro",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch00-1.wav",
+                "cue": "Anna's document list — the programme draft and three chapter documents with coloured status badges",
+                "text": "This is VoteText, a tool for groups that decide on texts together. Here it is a party programme: Oslo Høyre's programme committee has a first draft of the 2027 programme, and the local associations are invited to propose changes, argue for them and vote. Instead of tracked changes flying around by email, everyone works on one shared document, every proposal is visible, and every vote is counted. The next minutes follow the committee from the first draft to an adopted chapter.",
+                "words": 81
+              }
+            ]
+          },
+          {
+            "number": 1,
+            "title": "Signing in",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch01-1.wav",
+                "cue": "clean browser at the app URL — the login page",
+                "text": "There are no passwords in VoteText. You sign in with your email address.",
+                "words": 13
+              },
+              {
+                "index": 2,
+                "file": "ch01-2.wav",
+                "cue": "type erik@demo.votetext, click \"Send code\"",
+                "text": "Type your address and ask for a code. Within a few seconds a six-digit code arrives in your inbox.",
+                "words": 19
+              },
+              {
+                "index": 3,
+                "file": "ch01-3.wav",
+                "cue": "enter the 6-digit code from the dev console — form submits itself",
+                "text": "Enter the code, and you're in. That's the whole login.",
+                "words": 10
+              },
+              {
+                "index": 4,
+                "file": "ch01-4.wav",
+                "cue": "profile completion modal appears",
+                "text": "The first time you sign in, VoteText asks who you are. Your name is what other participants see next to your proposals and votes, so pick the one your association knows you by. The organisation is optional; here it is the local branch.",
+                "words": 43
+              },
+              {
+                "index": 6,
+                "file": "ch01-6.wav",
+                "cue": "empty document list",
+                "text": "And this is home: the document list. Erik's list is empty, documents appear here once someone invites you, which is exactly what happens in a moment.",
+                "words": 26
+              }
+            ]
+          },
+          {
+            "number": 2,
+            "title": "Creating a document",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch02-1.wav",
+                "cue": "Anna's document list, click \"New document\"",
+                "text": "> Note: Anna leads the programme committee and holds the site role creator, which is why she sees New document; members like Bjørn and Clara do not. Now the other side: Anna adds the next chapter of the draft as its own document.",
+                "words": 43
+              },
+              {
+                "index": 2,
+                "file": "ch02-2.wav",
+                "cue": "create modal — paste the \"Kapittel 3\" draft, type the title",
+                "text": "Creating a document is paste-and-go. Drop in a text file or paste the content, plain text or markdown, give it a title, and VoteText splits it into numbered lines and pages. A draft exported from a PDF keeps its printed page numbers, so the committee can say \"page four, line twelve\" and mean the same thing on paper and on screen.",
+                "words": 61
+              },
+              {
+                "index": 3,
+                "file": "ch02-3.wav",
+                "cue": "click Create — the document opens in the viewer, status badge \"Draft\"",
+                "text": "The new document starts as a draft. Drafts are private: only Anna and any editors she names can see it. That gives her a chance to check the text came in right before anyone else reads it.",
+                "words": 37
+              },
+              {
+                "index": 4,
+                "file": "ch02-4.wav",
+                "cue": "click \"Change status\", choose Open",
+                "text": "When the text is ready, she opens it, and from now on, invited members can read it and propose changes.",
+                "words": 20
+              }
+            ]
+          },
+          {
+            "number": 3,
+            "title": "Inviting participants",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch03-1.wav",
+                "cue": "document sidebar, click \"Manage access\"",
+                "text": "Nobody can see a document until they're invited, access is per document, not per site.",
+                "words": 15
+              },
+              {
+                "index": 2,
+                "file": "ch03-2.wav",
+                "cue": "access modal — the role dropdown, type erik@demo.votetext, role \"proposer\", click Invite",
+                "text": "Anna invites Erik. The role decides what he can do: a viewer just reads, a commenter joins the discussion, a proposer can suggest changes, and a voter does all of that and votes. A supervisor runs the voting process without being able to edit the text, and an editor can. Erik is a proposer: he can argue for changes but does not vote on them.",
+                "words": 65
+              },
+              {
+                "index": 3,
+                "file": "ch03-3.wav",
+                "cue": "point at the Default access selector",
+                "text": "For a whole association there's a shortcut: default access gives every signed-in member who opens the document's link a baseline role, so the committee can share one link instead of inviting a few hundred people one by one.",
+                "words": 38
+              }
+            ]
+          },
+          {
+            "number": 4,
+            "title": "Finding and reading a document",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch04-1.wav",
+                "cue": "Bjørn's document list — click \"Oslo Høyres program 2027–2031\" (Open badge)",
+                "text": "Let's join Bjørn from Grünerløkka, who has read the draft and has opinions. From the document list he opens the programme.",
+                "words": 21
+              },
+              {
+                "index": 2,
+                "file": "ch04-2.wav",
+                "cue": "document view — text left, proposal sidebar right; scroll slowly",
+                "text": "The text sits on the left with numbered lines and the printed page numbers. On the right: every change that's been proposed so far.",
+                "words": 24
+              },
+              {
+                "index": 3,
+                "file": "ch04-3.wav",
+                "cue": "hover a blue-highlighted line — tooltip with proposal numbers",
+                "text": "Blue lines already have proposals attached. Hover one and you see which proposals touch that line.",
+                "words": 16
+              },
+              {
+                "index": 4,
+                "file": "ch04-4.wav",
+                "cue": "pick \"This page\" in the filter above the proposal list, then \"All\"; open the order selector and pick \"Most voted\", then back to \"Document order\"",
+                "text": "The sidebar follows you as you read, showing proposals for the page you're on, or the whole programme, in the order you prefer: as written, most discussed, most voted, or newest.",
+                "words": 31
+              },
+              {
+                "index": 5,
+                "file": "ch04-5.wav",
+                "cue": "hover a proposal card — click the ↗ link that appears: the page jumps to the line; then click the card itself",
+                "text": "Hover a proposal card and follow the arrow to jump to the passage it changes, here a bullet on page two, or click the card to open the full proposal.",
+                "words": 30
+              }
+            ]
+          },
+          {
+            "number": 5,
+            "title": "Joining the discussion",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch05-1.wav",
+                "cue": "proposal detail page — title, rationale, side-by-side diff",
+                "text": "Every proposal has the same anatomy: a title, the proposer's rationale, and the exact text change, original on the left, proposed on the right. No guessing what someone meant by \"tighten the wording on taxes\".",
+                "words": 35
+              },
+              {
+                "index": 2,
+                "file": "ch05-2.wav",
+                "cue": "scroll to the comments — the seeded thread with Bjørn's indented reply",
+                "text": "Below the diff, the discussion. Replies stay attached to the comment they answer, so threads keep their shape.",
+                "words": 18
+              },
+              {
+                "index": 3,
+                "file": "ch05-3.wav",
+                "cue": "Clara types a comment, clicks \"Post comment\" — it appears with her name and \"just now\"",
+                "text": "Clara from Nordstrand adds her view, it's visible to everyone the moment she posts it.",
+                "words": 15
+              }
+            ]
+          },
+          {
+            "number": 6,
+            "title": "Proposing a change",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch06-1.wav",
+                "cue": "document view — select the sentence about getting around the city with the mouse; the floating \"Propose\" bar appears above the selection",
+                "text": "Now the heart of VoteText. Bjørn thinks a sentence in the introduction should change, so he selects it, and a small Propose button appears right on the selection. On a phone it sits just below the selected words.",
+                "words": 38
+              },
+              {
+                "index": 2,
+                "file": "ch06-2.wav",
+                "cue": "click \"Propose\" on the floating bar — modal showing the selected text, the operation selector and three fields",
+                "text": "The proposal form asks for three things: a short title, the new wording, and, most importantly, why. A good rationale is what turns a change request into an argument the committee can weigh.",
+                "words": 33
+              },
+              {
+                "index": 3,
+                "file": "ch06-3.wav",
+                "cue": "fill in title \"Nevn ytre by i innledningen\", new text, rationale; click \"Submit proposal\" — the sheet closes, the lines turn blue, a toast \"Proposal #N added · Open\" appears; click \"Open\"",
+                "text": "Submitted. Bjørn is still on the document: the line is highlighted in blue, the card is in the list, and a small message offers the proposal's page. He opens it.",
+                "words": 30
+              },
+              {
+                "index": 4,
+                "file": "ch06-4.wav",
+                "cue": "on the proposal page, click \"Edit\", adjust the title, Save; then point at \"Withdraw\"",
+                "text": "Until voting starts, Bjørn can refine the wording, or withdraw the proposal entirely if the discussion changes his mind.",
+                "words": 19
+              },
+              {
+                "index": 5,
+                "file": "ch06-5.wav",
+                "cue": "click \"← Back to document\" — the new card in the sidebar, the selected line now highlighted in blue",
+                "text": "Back on the document, the proposal sits attached to the exact line it would change, and on a phone the same flow runs from a bar that floats on the selected words.",
+                "words": 32
+              }
+            ]
+          },
+          {
+            "number": 7,
+            "title": "Voting",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch07-1.wav",
+                "cue": "proposal page — the three vote buttons For / Against / Abstain",
+                "text": "Once you've read a proposal, say what you think. Three buttons: for, against, abstain.",
+                "words": 14
+              },
+              {
+                "index": 2,
+                "file": "ch07-2.wav",
+                "cue": "Clara clicks \"For\" — count increments, button highlights",
+                "text": "One click, one vote. The tally updates immediately, and the highlighted button always shows where you stand.",
+                "words": 17
+              },
+              {
+                "index": 3,
+                "file": "ch07-3.wav",
+                "cue": "click \"Against\" — counts adjust; click \"Against\" again — vote retracts",
+                "text": "Changed your mind? Just vote again. And clicking your own active vote retracts it completely.",
+                "words": 15
+              },
+              {
+                "index": 4,
+                "file": "ch07-4.wav",
+                "cue": "back on the document — sidebar cards showing ▲ and ▼ tallies",
+                "text": "Back on the document, the running tallies show at a glance which proposals have momentum before the committee meets.",
+                "words": 19
+              }
+            ]
+          },
+          {
+            "number": 8,
+            "title": "Sharing with an outsider",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch08-1.wav",
+                "cue": "proposal page, click \"Share\" — modal with link and Copy button",
+                "text": "Sometimes you want an opinion from someone outside the committee, a policy adviser, say. Every proposal has a direct link.",
+                "words": 20
+              },
+              {
+                "index": 2,
+                "file": "ch08-2.wav",
+                "cue": "tick \"Allow anyone to view\", click Copy",
+                "text": "By default the link requires a login, but the proposer can open it up, so anyone with the link can read this one proposal.",
+                "words": 24
+              },
+              {
+                "index": 3,
+                "file": "ch08-3.wav",
+                "cue": "private/incognito window with the link — read-only proposal with a \"Log in\" invitation",
+                "text": "An outsider sees the title, the reasoning, and the diff, nothing else, and they can't touch anything. To vote or comment, they'd have to be invited properly.",
+                "words": 27
+              }
+            ]
+          },
+          {
+            "number": 9,
+            "title": "Running the vote: review and conflicts",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch09-1.wav",
+                "cue": "David's document list — open the introduction chapter (Voting badge), click \"Review\"",
+                "text": "When discussion has run its course, someone has to shepherd the decision. That's the supervisor, here David, the committee's secretary. He can run the whole voting process without being able to change a word of the text himself. The introduction chapter is already in voting.",
+                "words": 45
+              },
+              {
+                "index": 2,
+                "file": "ch09-2.wav",
+                "cue": "two-panel review view — text left, proposal cards right with action buttons",
+                "text": "The review view shows every proposal with a simple question: what happens to this one at the committee meeting? Goes to a vote, is withdrawn, or is no longer relevant.",
+                "words": 30
+              },
+              {
+                "index": 3,
+                "file": "ch09-3.wav",
+                "cue": "point at the orange ⊕ badge on the two proposals about getting a \"yes\" from the city",
+                "text": "And here's the interesting case: two proposals want to change the same sentence about getting a \"yes\" from the city, one promises an answer within four weeks, one says the city should look for reasons to say yes. They can't both pass.",
+                "words": 42
+              },
+              {
+                "index": 4,
+                "file": "ch09-4.wav",
+                "cue": "click CONFLICT on both — cards turn yellow; click \"Resolve conflicts\"",
+                "text": "David marks them as a conflict and opens the resolution view.",
+                "words": 11
+              },
+              {
+                "index": 5,
+                "file": "ch09-5.wav",
+                "cue": "conflict group — drag one proposal above the other; blue order badge appears; drag the other onto it — amber \"child of\" badge",
+                "text": "Here he decides the voting order. The committee votes on the four-week promise first, and the other wording is only put to a vote as a fallback, if the first one fails.",
+                "words": 32
+              },
+              {
+                "index": 6,
+                "file": "ch09-6.wav",
+                "cue": "\"Ready for final voting\" button turns green — click it, confirm",
+                "text": "When every conflict has an order, the button turns green, and the chapter moves to final voting.",
+                "words": 17
+              }
+            ]
+          },
+          {
+            "number": 10,
+            "title": "Recording the final vote",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch10-1.wav",
+                "cue": "the kindergarten chapter in final_voting — Review view, click \"Voting walkthrough\"",
+                "text": "The final vote itself happens in the committee room, hands in the air, or ballots. VoteText's job is to keep the count honest. The voting walkthrough lists every proposal in the order just decided, with the original and proposed text side by side, so nobody votes on a summary.",
+                "words": 49
+              },
+              {
+                "index": 2,
+                "file": "ch10-2.wav",
+                "cue": "point at the pre-recorded tally on \"Daglig høytlesing\" with the green majority label",
+                "text": "For each proposal David types in the yes, no, and abstain counts. The majority indicator does the maths in real time.",
+                "words": 21
+              },
+              {
+                "index": 3,
+                "file": "ch10-3.wav",
+                "cue": "change the threshold dropdown on the \"50 prosent barnehagelærere\" proposal to \"⅔ majority\" — requirement label updates",
+                "text": "Not every decision is a coin flip: a proposal can require an absolute, two-thirds, or three-quarters majority, and the indicator immediately shows whether the tally clears the bar. Programme changes with budget consequences often need the higher bar.",
+                "words": 38
+              },
+              {
+                "index": 4,
+                "file": "ch10-4.wav",
+                "cue": "enter tallies for the root conflict proposal so it passes — the child proposal greys out: \"Not voting on — parent passed\"",
+                "text": "Watch the fallback: the moment its parent passes, it's automatically taken off the table.",
+                "words": 14
+              },
+              {
+                "index": 5,
+                "file": "ch10-5.wav",
+                "cue": "click \"Export CSV\", then \"Print HTML\" — the printable tally sheet opens",
+                "text": "Need paper for the meeting, or a spreadsheet for the minutes? One click each. Every saved tally is also kept in an audit log, who recorded what, and when. And VoteText refuses to call a chapter resolved while two passing proposals overlap or a proposal still lacks a tally.",
+                "words": 49
+              }
+            ]
+          },
+          {
+            "number": 11,
+            "title": "Reading the result",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch11-1.wav",
+                "cue": "Clara's document list — open the resolved school chapter, click \"Resolved text\"",
+                "text": "When the vote is done, the chapter is resolved, and every participant can read the outcome.",
+                "words": 16
+              },
+              {
+                "index": 2,
+                "file": "ch11-2.wav",
+                "cue": "resolved-text view — green PASSED banner with timestamp, final text with line numbers",
+                "text": "This is the adopted text: every passing proposal applied, every failed one left out, with a banner showing when the committee made it official.",
+                "words": 24
+              },
+              {
+                "index": 3,
+                "file": "ch11-3.wav",
+                "cue": "click \"Export Markdown\" — file downloads",
+                "text": "Export it as a file for the layout people, print it, or just link members here. The chapter, and the whole trail of proposals, arguments, and votes behind it, stays in VoteText for the next revision.",
+                "words": 36
+              }
+            ]
+          },
+          {
+            "number": 12,
+            "title": "A word on moderation",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch12-1.wav",
+                "cue": "the e-bike comment on the kindergarten proposal; click \"Hide\", confirm",
+                "text": "One more thing for the people running things. Occasionally a comment doesn't belong, an advertisement, or something that oversteps. A supervisor can hide it.",
+                "words": 24
+              },
+              {
+                "index": 2,
+                "file": "ch12-2.wav",
+                "cue": "the comment is replaced by \"Comment hidden by moderator\" for a participant view",
+                "text": "Participants see that something was removed, honesty matters, but not what.",
+                "words": 11
+              },
+              {
+                "index": 3,
+                "file": "ch12-3.wav",
+                "cue": "document sidebar → \"Moderation\" — the hidden comment listed with an Unhide button",
+                "text": "And nothing is silently destroyed: the moderation page lists everything that's hidden, and any supervisor can restore it. Every action lands in the activity log.",
+                "words": 25
+              }
+            ]
+          },
+          {
+            "number": 13,
+            "title": "Outro",
+            "beats": [
+              {
+                "index": 1,
+                "file": "ch13-1.wav",
+                "cue": "back to the document list, the programme and its chapters with their status badges",
+                "text": "That's VoteText: one place where a committee reads together, argues in the open, votes, and walks away with a programme text everyone can point to. Set it up, invite your associations, and let the next programme write itself, one argued proposal at a time.",
+                "words": 44
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

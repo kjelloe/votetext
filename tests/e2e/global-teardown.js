@@ -13,7 +13,8 @@ module.exports = async function globalTeardown() {
         try { process.kill(pid, 'SIGTERM'); } catch (_) {}
         fs.unlinkSync(pidFile);
     }
-    for (const f of [DB_PATH, DB_PATH + '-wal', DB_PATH + '-shm']) {
+    for (const f of [DB_PATH, DB_PATH + '-wal', DB_PATH + '-shm', path.resolve('data/e2e_STUDIO')]) {
         if (fs.existsSync(f)) fs.unlinkSync(f);
     }
+    fs.rmSync(path.resolve('data/e2e_studio'), { recursive: true, force: true });
 };

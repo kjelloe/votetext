@@ -23,10 +23,12 @@ npm run tutorial:tts-pack -- --scenario oslo --lang no --ref tutorial/voices/no-
 npm run dev       # start with nodemon auto-reload → http://localhost:3000
 npm start         # production start
 npm test          # integration + unit + frontend-contract + migration + deploy-contract tests (isolated DBs, no email needed)
-npm run test:e2e  # Playwright browser tests (Firefox desktop + a Chromium phone project for mobile.spec.js, own server on port 3001)
+npm run test:e2e  # Playwright browser tests (Firefox desktop + a Chromium phone project for mobile.spec.js + a Chromium fake-microphone project for studio-record.spec.js, own server on port 3001)
 npm run test:deploy # scripts/deploy.sh against a local stand-in server (never touches the real server)
 npm run backup:pull   # fresh backup on the server + copy of every backup to ~/votetext-backups — connects to production, only when the owner asks (passphrase-protected key: the owner runs it)
 npm run lockdown -- on|off|status # close/reopen the live site (MAINTENANCE file in the data dir → 503 + notice for everyone) — only when the owner asks
+npm run studio -- on|off|status|pull [scenario] [lang] # voice studio: STUDIO token file in the data dir → hidden recording page /studio/<token>/ for a voice actor; pull copies the takes into tutorial/out[/<scenario>]/audio/<lang>/ — connects to production, only when the owner asks
+npm run studio:beats # re-render src/studio/beats.json from the four tutorial scripts (a unit test fails while it is stale)
 npm run clean-db  # drop and reinitialise the database
 ./scripts/deploy.sh   # deploy the committed HEAD to production — only when the owner asks (settings in deploy.env)
 ./scripts/deploy.sh --check  # read-only hardening audit of the server — also only when asked (it connects to production)
@@ -53,6 +55,7 @@ src/server.js       — Express entry point (does NOT call listen() when importe
 src/db.js           — single better-sqlite3 instance; getOne/getAll/run/transaction/logActivity
 src/lib/text.js     — pure helpers (applyVariantsToText, passesThreshold, decideOutcomes, escapeHtml, importText, importPagedText/exportPagedText for `lines_per_page: "auto"`); unit-tested; passesThreshold is mirrored in public/review.js and a contract test enforces sync
 src/lib/mail.js     — sendMail(): the only place that talks to Resend (client created on first send)
+src/lib/wav.js      — wavInfo() header check for uploaded narration takes, encodeWav() for test fixtures; pure
 src/middleware/
     auth.js         — optionalAuth (attaches req.user), requireAuth, requireRole
     access.js       — resolveAccessLevel/meetsLevel (the ONLY access decision — all checks delegate here) + requireDocumentAccess(minLevel)
@@ -65,6 +68,8 @@ src/routes/
     activity.js     — GET /api/activity (user feed)
     users.js        — superadmin only: user list + is_protected toggle
     suggestions.js  — POST (any signed-in user, hourly cap) + GET (superadmin): improvement suggestions, site-level, not logged to activity_log
+    studio.js       — UC-36 voice studio under /studio/<token>/: serves src/studio/ and stores takes only while the STUDIO token file exists; otherwise falls through like any unknown URL (no document access involved, no activity log)
+src/studio/         — the voice studio page (index.html, studio.js with its own NO/EN labels, studio.css, recorder-worklet.js, beats.json rendered by scripts/studio-beats.js) — not under public/, so never served without the token; its labels and server errors are outside the i18n contract
 public/
     app.js          — hash router (#/documents, #/variants/:id, …); all-role views; esc() for XSS; renderMarkdownLine() (markers kept, `<br>` breaks, offsets exact), Export menu + csvText()/downloadFile()
     auth.js         — viewLogin, showProfileModal, viewProfile, openSuggestModal (depends on app.js globals)
@@ -171,7 +176,7 @@ Any transition to `resolved` goes through `resolveBlocker()` in `documents.js`: 
 
 ## Testing
 
-`npm test` runs five files under `node:test` (no extra deps): `tests/api.test.js` (integration, groups A–AI — see `specs/test-plan.md`), `tests/unit.test.js` (pure helpers in `src/lib/text.js`, plus the EN/NO tutorial-cue contract and the `tutorial/lib` parser, WAV and SRT helpers), `tests/frontend.test.js` (cross-file contracts in `public/`) `tests/migrate.test.js` (upgrades databases built from the historical schemas in `tests/fixtures/` — never edit those) and `tests/deploy.test.js` (every `sudo` in `scripts/deploy.sh` must be allowed by the hardened sudoers; the cloud-init templates' embedded scripts must parse). Browser tests are in `tests/e2e/` (`npm run test:e2e`). Key conventions:
+`npm test` runs five files under `node:test` (no extra deps): `tests/api.test.js` (integration, groups A–AK — see `specs/test-plan.md`), `tests/unit.test.js` (pure helpers in `src/lib/text.js` and `src/lib/wav.js`, the committed `src/studio/beats.json`, plus the EN/NO tutorial-cue contract and the `tutorial/lib` parser, WAV and SRT helpers), `tests/frontend.test.js` (cross-file contracts in `public/`) `tests/migrate.test.js` (upgrades databases built from the historical schemas in `tests/fixtures/` — never edit those) and `tests/deploy.test.js` (every `sudo` in `scripts/deploy.sh` must be allowed by the hardened sudoers; `backup-pull.sh`, `lockdown.sh` and `studio.sh` parse and only ever `sudo -n -u votetext`; the cloud-init templates' embedded scripts must parse). Browser tests are in `tests/e2e/` (`npm run test:e2e`). Key conventions:
 
 - **Never mock the database** — tests run against a real (ephemeral) SQLite file.
 - OTPs are retrieved directly from the test DB (`db.prepare(...).get()`), so SMTP is not required.

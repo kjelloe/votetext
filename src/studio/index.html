@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>VoteText – innspillingsstudio</title>
+<link rel="stylesheet" href="studio.css">
+<script src="studio.js" defer></script>
+</head>
+<body>
+<header class="top">
+    <h1 id="title">Innspillingsstudio</h1>
+    <div class="pick">
+        <label><span id="l-scenario">Scenario</span> <select id="scenario"></select></label>
+        <label><span id="l-lang">Språk</span> <select id="lang"><option value="no">norsk</option><option value="en">English</option></select></label>
+    </div>
+    <p id="progress" class="progress"></p>
+</header>
+<main class="studio">
+    <nav class="chapters" id="chapters" aria-label="Kapitler"></nav>
+    <section class="card" id="card" aria-live="polite">
+        <p id="help" class="help"></p>
+    </section>
+</main>
+<footer class="foot">
+    <span id="format">48 kHz · mono · 16-bit</span>
+    <span id="shortcuts"></span>
+</footer>
+</body>
+</html>

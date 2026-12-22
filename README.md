@@ -320,6 +320,8 @@ All variables are optional in development. Production requires `SESSION_SECRET` 
 | `INVITE_EMAILS_PER_HOUR` | `300` | Invitations to new addresses per inviter and per client address per hour |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Length of that window in milliseconds |
 | `MAINTENANCE_FILE` | `<data dir>/MAINTENANCE` | Lock file: while it exists the site answers 503 with the maintenance notice (`npm run lockdown`) |
+| `STUDIO_FILE` | `<data dir>/STUDIO` | Token file for the voice studio page (`npm run studio -- on`); the page exists only while the file does |
+| `STUDIO_TAKES_DIR` | `<data dir>/studio` | Where the studio stores uploaded narration takes (`<scenario>/<lang>/chNN-N.wav`) |
 | `SIGNUP_MODE` | `open` | `invited` = only existing accounts and `SIGNUP_ALLOWLIST` entries receive a code |
 | `SIGNUP_ALLOWLIST` | — | Comma-separated emails or `@domains` allowed to sign in when `SIGNUP_MODE=invited` |
 | `RESEND_API_KEY` | — | Resend API key for OTP + invite email. Required in production; without it in development, codes are printed to the console |
@@ -362,6 +364,8 @@ votetext/
 │   ├── migrate.js          # Bring an existing database in line with schema.sql (idempotent, one transaction)
 │   ├── backup-pull.sh      # Fresh backup on the server + rsync of every backup to ~/votetext-backups, integrity check (npm run backup:pull)
 │   ├── lockdown.sh         # Close/reopen the site: MAINTENANCE file → 503 + bilingual notice (npm run lockdown -- on|off|status)
+│   ├── studio.sh           # Voice studio on|off|status|pull: STUDIO token file → hidden recording page for a voice actor (npm run studio)
+│   ├── studio-beats.js     # Renders src/studio/beats.json from the tutorial scripts (npm run studio:beats)
 │   ├── deploy.sh           # Deploy over SSH: tests, upload, backup, migrate, health check, restore; --check audits the server
 │   ├── seed.js             # Optional: seed with sample data
 │   └── seed-demo.js        # Tutorial-video demo data: npm run seed-demo [scenario] (tutorial/scenarios/garden.js or oslo.js)
@@ -376,6 +380,7 @@ votetext/
 │   ├── db.js               # Database connection + helpers
 │   ├── lib/
 │   │   ├── text.js         # Pure helpers: text import, variant merge, thresholds, resolve outcomes (unit-tested)
+│   │   ├── wav.js          # WAV header check for uploaded takes (unit-tested)
 │   │   └── mail.js         # sendMail() — single Resend entry point
 │   ├── middleware/
 │   │   ├── auth.js         # Session validation middleware
@@ -387,7 +392,9 @@ votetext/
 │       ├── variants.js     # Variant proposals, relations, voting, comments
 │       ├── comments.js     # Comment edit/delete + moderation hide/unhide (standalone path)
 │       ├── activity.js     # Activity feed
-│       └── users.js        # Superadmin user list + protection management
+│       ├── users.js        # Superadmin user list + protection management
+│       └── studio.js       # Voice studio: token check, page, beats, take upload/list/replay (only while the STUDIO file exists)
+│   └── studio/             # The voice studio page (index.html, studio.js, studio.css, recorder-worklet.js, beats.json), never served without the token
 ├── specs/
 │   ├── localization-plan.md # Norwegian + English interface: decisions, glossary, phases L.1–L.5
 │   ├── test-plan.md        # Test scenarios (automated + manual checklist)
@@ -396,7 +403,7 @@ votetext/
 │   └── tutorial-norwegian-recording.md  # Step by step: recording the Norwegian narration takes
 ├── tests/
 │   ├── api.test.js         # Integration tests (node:test, isolated DB)
-│   ├── unit.test.js        # Unit tests for src/lib/text.js
+│   ├── unit.test.js        # Unit tests for src/lib/text.js, src/lib/wav.js and the committed studio beats
 │   ├── frontend.test.js    # Cross-file JS contracts + threshold sync check
 │   ├── migrate.test.js     # Upgrades databases built from historical schemas (tests/fixtures/)
 │   ├── deploy.test.js      # Contracts between deploy.sh and the cloud-init templates (sudoers, unit, placeholders)
@@ -466,9 +473,12 @@ npm run test:deploy          # exercises the script end to end against a local s
 npm run backup:pull          # take a fresh backup on the server and copy every backup to ~/votetext-backups (offsite copy)
 npm run lockdown -- on "Back at 18:00"   # close the site: every page is the maintenance notice, every API call 503
 npm run lockdown -- off      # reopen; `status` shows the lock and what the public URL answers
+npm run studio -- on         # voice studio: write a random token to data/STUDIO and print the hidden page's URL for the voice actor
+npm run studio -- pull oslo no   # copy the recorded takes into tutorial/out/oslo/audio/no/ (then npm run tutorial -- all --scenario oslo --lang no --burn)
+npm run studio -- off        # remove the page again; `status` shows the URL and the takes on the server
 ```
 
-`DEPLOY_BACKUP_DIR` and `BACKUP_LOCAL_DIR` in `deploy.env` override the server and local backup directories. All three scripts open one SSH master connection per run, so a passphrase-protected key is asked for once, not once per command. `backup:pull` and `lockdown` read the same `deploy.env`. The lock is a `MAINTENANCE` file in the server's data directory that the app checks on every request, so it takes effect at once, needs no restart, survives deploys and locks out superadmins too; `/healthz` keeps answering. Lift it before a deploy. Both scripts work on the simple and the hardened layout (there they act as the service user).
+`DEPLOY_BACKUP_DIR` and `BACKUP_LOCAL_DIR` in `deploy.env` override the server and local backup directories. All four scripts (deploy, backup pull, lockdown, studio) open one SSH master connection per run, so a passphrase-protected key is asked for once, not once per command. `backup:pull`, `lockdown` and `studio` read the same `deploy.env`. The lock is a `MAINTENANCE` file in the server's data directory that the app checks on every request, so it takes effect at once, needs no restart, survives deploys and locks out superadmins too; `/healthz` keeps answering. Lift it before a deploy. Both scripts work on the simple and the hardened layout (there they act as the service user). The voice studio (UC-36) follows the same pattern with a `STUDIO` token file: `npm run studio -- on` prints `/studio/<token>/?scenario=oslo&lang=no`, a page where a voice actor records the tutorial narration beat by beat in the browser (raw microphone, 48 kHz 16-bit mono WAV encoded client-side, pacing and level hints) and uploads each take; without the file, or with a wrong token, the URL behaves like any unknown page. Switch it off after the session.
 
 On the server it installs dependencies (only when `package-lock.json` changed), stops the service, backs up the database to `~/backups/votetext-predeploy-*.db` (`/opt/votetext/backups/` with a service user), swaps the code, runs `scripts/migrate.js` (or `init-db.js` on an empty server), starts the service and polls `GET /healthz`. If that health check fails, the previous code, `.env` and database are restored and the old version is started again.
 
@@ -545,11 +555,12 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Configurable majority thresholds (UC-17) — simple / absolute / ⅔ / ¾; per-document default in settings with per-proposal override during the vote
 - [x] Fork a variant (UC-16) — propose a new variant based on an existing one via the `based_on` relation
 - [x] Supervisor access role (UC-19) — between voter and editor; runs the voting process (review, conflicts, tallies, voting-cycle transitions, invites up to own level) without document-editing rights
-- [x] Playwright e2e suite (`npm run test:e2e`) — 129 tests covering all 20 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Playwright e2e suite (`npm run test:e2e`) — 134 tests covering all 20 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
 - [x] Access hardening + guard rails (2026-07-11) — single `resolveAccessLevel()` decision for every access check (closed a read hole in `/lines`/`/text`/`/variants`), superadmin acts as document admin everywhere, drafts never readable via `default_access`; read-access matrix tests (Group Y), pure-helper unit tests (`src/lib/text.js`), OTP/session expiry tests, backend↔frontend threshold sync contract
 - [x] Resolved text readable by all participants (US-10 alignment, 2026-07-11) — viewer+ on `resolved`/`archived` docs; final-voting preview stays supervisor+
 - [x] Comment editing UI (UC-20, 2026-07-11) — inline author edit within the window, "edited" marker, reply-grace window and "parent comment was edited" hint, previous text kept in the activity log
 - [x] Tutorial video script (EN + NO) + reproducible demo data — `specs/tutorial-video-script.md`, `specs/tutorial-video-script.no.md`
+- [x] Voice studio for a voice actor — hidden page behind a token file, browser recording of every narration beat, takes pulled into the recorder (`npm run studio`, UC-36, 2026-12-21)
 - [x] Tutorial recording toolkit (Phase V.1 + V.2, 2026-11-16): `npm run tutorial -- 6` records chapter 6 with a drawn pointer, human-paced typing, Kokoro narration (English, local CPU) and subtitles — `tutorial/`, `npm run seed-demo` (four personas, four documents frozen at each lifecycle stage)
 - [x] Moderation dashboard (UC-18) — supervisor+ hide/unhide for proposals and comments (moderator hides reversible via `hidden_by`, author deletes permanent), per-document moderation page, superadmin user-protection management
 - [x] Review fixes, phase 1 (2026-10-02) — draft rule on variant sub-routes and the global feed, resolve gate (overlapping winners and untallied proposals block resolution), working final-voting preview, withdraw only before voting, OTP attempt limit with `crypto.randomInt`, invite-only sign-in switch, activity metadata redaction, escaped invite email, `/healthz`, JSON 404 for unknown API routes — see `plan-update.md` for the remaining phases

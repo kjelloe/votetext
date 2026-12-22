@@ -1216,6 +1216,35 @@ A reader without a session sees who took part only as an initial: proposer names
 
 ---
 
+## UC-36: Voice studio — a hidden recording page for a voice actor
+
+**Actor:** a voice actor (or the owner) who has the studio link; the owner switches the page on and off from the laptop.
+**Entry point:** `/studio/<token>/?scenario=oslo&lang=no` — the URL that `npm run studio -- on` prints. Nothing in the app links to it.
+**Preconditions:** the `STUDIO` token file exists in the server's data directory (`scripts/studio.sh on`); a desktop browser over HTTPS with a microphone; the site is not locked down.
+
+**Main flow**
+
+1. The actor opens the link. The page lists the chapters of the chosen scenario and language with a recorded count per chapter, and opens on the first beat without a take. Labels follow `?lang=` (Norwegian by default).
+2. The beat card shows the chapter, the beat number, the take's file name, the text to read in large type, the screen cue and a target length from the word count (about 2.3 words per second).
+3. **Record** (or `R`) opens the microphone once — echo cancellation, noise suppression and auto gain off — and shows a level meter. **Stop** ends the take: the page trims the silence at both ends to half a second, resamples to 48 kHz if the browser recorded at another rate, encodes 16-bit mono WAV, draws the waveform and reports the length against the target («god lengde», «litt raskt lest», «litt sakte lest») and the level («for sterkt signal», «svakt signal»).
+4. **Spill av** (`P`) plays the take through Web Audio; **Ta på nytt** discards it; a **Last ned filen** link offers the WAV locally. A take with no sound at all («Ingen lyd tatt opp») cannot be saved.
+5. **Lagre og gå videre** (`S`) uploads the take to the server, marks the beat green in the chapter list, updates the progress («12 av 51 innspilt») and opens the next beat without a take. Arrow keys and the chapter list move between beats; a beat with a take on the server shows its length and can be replayed or re-recorded.
+6. The owner runs `npm run studio -- pull oslo no`: the takes land in `tutorial/out/oslo/audio/no/`, and `npm run tutorial -- all --scenario oslo --lang no --burn` builds the video as in `specs/tutorial-norwegian-recording.md`. `npm run studio -- off` removes the page.
+
+**Rules**
+
+- The page, its assets, `beats.json`, `takes.json` and the take routes exist only while the token file exists and the first path segment equals its content (SHA-256 digests compared in constant time, so neither the answer nor its timing tells the token's length). Otherwise the request falls through like any unknown URL: a GET gets the app shell, with the microphone still blocked by the site's `Permissions-Policy`; uploads get a 404. Switching off is immediate and needs no restart; the file survives deploys; the lockdown (UC-35's sibling, `scripts/lockdown.sh`) closes the studio too.
+- Studio responses carry `Permissions-Policy: microphone=(self)`, `Cache-Control: no-store` and `X-Robots-Tag: noindex`. The CSP is unchanged: no inline script, playback through Web Audio rather than `blob:` URLs.
+- An upload is accepted only for a file name that `beats.json` lists for that scenario and language, as 16-bit PCM mono WAV at 44.1 or 48 kHz, between 0.3 s and 5 minutes, up to 40 MB (413 above). The samples are stored behind a canonical 44-byte header (any other chunks the sender put in front are dropped), written to a temporary file and renamed into place, replacing an earlier take of the same beat; a failed write removes the temporary file. Takes are stored under `data/studio/<scenario>/<lang>/` and never served without the token.
+- `src/studio/beats.json` is a committed derivative of the four script files (`npm run studio:beats`); a unit test fails when it is stale. The server never reads `specs/` or `tutorial/`, which the deploy does not ship.
+- The page is a dev-and-operations tool, not part of the member interface: its labels live in `src/studio/studio.js`, not in `public/i18n.js`, and its server errors are excluded from the interface-dictionary contract.
+
+**Limits.** Only the token protects the page: anyone with the link reads the narration texts (public in the videos) and can upload takes within the caps. A studio recording through an audio interface and a DAW still beats a browser take; the page is for a home studio or a session where names, pacing and format matter most.
+
+**Tests:** AK1–AK6 (`tests/api.test.js`: off, empty token file and wrong tokens of every length behave like an unknown URL, headers and assets, store/list/replay/replace, every rejection incl. prototype keys and truncated or empty bodies, the canonical header for a take with extra chunks, the 40 MB cap, lockdown), `wavInfo`/`encodeWav` and the beats sync in `tests/unit.test.js`, the page contract in `tests/frontend.test.js`, `scripts/studio.sh` in `tests/deploy.test.js`, `tests/e2e/studio.spec.js` (chapters, beat text, progress, recorded mark, English labels, scenario switch, keyboard, off state) and `tests/e2e/studio-record.spec.js` in the `studio` Playwright project (Chromium with a fake microphone: play a stored take, then record, stop, re-record, save; the stored file is 48 kHz mono 16-bit).
+
+---
+
 ## Planned / future use cases
 
 Phase L.5 of the Norwegian interface (`specs/localization-plan.md`: Norwegian default on production, `DEFAULT_LANG=no`) is the open work on UC-33. All specced use cases are implemented in the API. The open UI gaps against them (supervisor buttons, profile modal trigger, access-level editing, "based on" display, line tooltip) and their order are tracked in `plan-update.md`, phase 3.

@@ -87,6 +87,40 @@ copies every finished `*.subtitled.mp4` into `public/video/`. The next `./script
 with the release, and the app lists the new video on the login page and in the footer as "Tutorial · Oslo
 (norsk)". Nothing to commit: the videos are gitignored.
 
+## 7. A voice actor records in the browser (the voice studio)
+
+For takes by someone else, the live site has a hidden recording page (UC-36) so the actor needs neither Audacity
+nor the file names. From the laptop:
+
+```bash
+npm run studio -- on
+```
+
+prints `https://…/studio/<token>/?scenario=oslo&lang=no`. Send that link to the actor. The page shows one beat at
+a time with the text in large type, a level meter, **Spill inn** / **Stopp**, playback, **Ta på nytt** and
+**Lagre og gå videre**; it opens the microphone raw (no echo cancellation, noise suppression or auto gain), trims
+the silence at both ends to half a second, encodes 48 kHz 16-bit mono WAV in the browser and uploads each take to
+the server. A target length from the word count tells the actor when a read was too fast or too slow for the
+pointer, and the chapter list shows what is recorded. `?lang=en` records the English script with English labels;
+the scenario select switches between the Oslo and the garden script.
+
+Afterwards, on the laptop:
+
+```bash
+npm run studio -- pull oslo no
+```
+
+copies the takes into `tutorial/out/oslo/audio/no/` (the folder of step 1), where a recorded take wins over a
+synthesised one, and step 4 or 5 builds the video. Then:
+
+```bash
+npm run studio -- off
+```
+
+removes the page; the URL behaves like any unknown address again. `status` shows the link and the takes on the
+server. Only the token protects the page, so keep it off between sessions. After a change to a script file run
+`npm run studio:beats` so the page's `beats.json` carries the new text (a unit test reminds you).
+
 ## Fixing things later
 
 - **One sentence changed in the script:** `--list-beats` shows the new text, re-record that one file, run

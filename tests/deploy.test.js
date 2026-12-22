@@ -119,8 +119,8 @@ test('the --check audit warns about a data directory other accounts can read, an
     assert.match(script, /certbot --nginx[\s\S]*?--redirect[\s\S]*?-m <YOUR_EMAIL>/, 'the simple template must redirect HTTP to HTTPS like the hardened one');
 });
 
-test('backup-pull.sh and lockdown.sh parse, read deploy.env like deploy.sh, and only ever sudo as the service user', () => {
-    for (const name of ['scripts/backup-pull.sh', 'scripts/lockdown.sh']) {
+test('backup-pull.sh, lockdown.sh and studio.sh parse, read deploy.env like deploy.sh, and only ever sudo as the service user', () => {
+    for (const name of ['scripts/backup-pull.sh', 'scripts/lockdown.sh', 'scripts/studio.sh']) {
         const script = read(name);
         assert.equal(bashOk(script), null, `${name} parses`);
         assert.ok(script.includes('done < "$ROOT/deploy.env"'), `${name} reads deploy.env`);
@@ -128,9 +128,16 @@ test('backup-pull.sh and lockdown.sh parse, read deploy.env like deploy.sh, and 
         assert.ok(sudos.length >= 1, `${name} has the service-user form`);
         for (const s of sudos) assert.match(s, /^sudo -n -u votetext$/, `${name}: "${s}" must be sudo -n -u votetext (covered by the hardened sudoers)`);
         assert.ok(!/\bsudo\b(?! -n -u votetext)/.test(script), `${name}: no other sudo form`);
+        const help = script.match(/-h\|--help\) sed -n '(\d+),(\d+)p'/);
+        assert.ok(help, `${name} answers --help from its header comment`);
+        const lines = script.split('\n');
+        for (let n = parseInt(help[1]); n <= parseInt(help[2]); n++) assert.ok(lines[n - 1].startsWith('#'), `${name}: --help line ${n} is part of the header`);
+        assert.ok(!lines[parseInt(help[2])].startsWith('#'), `${name}: --help range ends at the header's last line`);
     }
     const pkg = JSON.parse(read('package.json'));
     assert.equal(pkg.scripts['backup:pull'], 'bash scripts/backup-pull.sh');
     assert.equal(pkg.scripts.lockdown, 'bash scripts/lockdown.sh');
+    assert.equal(pkg.scripts.studio, 'bash scripts/studio.sh');
+    assert.equal(pkg.scripts['studio:beats'], 'node scripts/studio-beats.js');
     assert.ok(read('public/maintenance.html').includes('{{note}}'), 'maintenance page has the message placeholder');
 });

@@ -1,13 +1,13 @@
 # VoteText — Plan to Production
 
-_Last updated: 2026-12-19 (Phase L.1–L.5 Norwegian interface done; UC-34 line links, UC-35 visitors with name masking, Phase W meeting readiness, lockdown and offsite backup pull on 2026-12-19; short guide video, TUTORIAL_HIDE and Show N lines around on 2026-12-16; UC-29–UC-32 on 2026-12-15; earlier: Phase K complete incl. K.4; Phase V.1–V.3 built for English plus the Oslo scenario; Phase 4 design pass and Phase D dark mode done; videos shipped with the app; header below is the 2026-10-03 review context)_
+_Last updated: 2026-12-21 (V.7 voice studio page for a voice actor; Phase L.1–L.5 Norwegian interface done; UC-34 line links, UC-35 visitors with name masking, Phase W meeting readiness, lockdown and offsite backup pull on 2026-12-19; short guide video, TUTORIAL_HIDE and Show N lines around on 2026-12-16; UC-29–UC-32 on 2026-12-15; earlier: Phase K complete incl. K.4; Phase V.1–V.3 built for English plus the Oslo scenario; Phase 4 design pass and Phase D dark mode done; videos shipped with the app; header below is the 2026-10-03 review context)_
 
 A full review on 2026-10-02 found access, correctness and security gaps, spec features
 with no UI, and a tutorial script describing behaviour the app does not have. Phases 1,
 2 and 3 are implemented and tested locally. **Nothing is committed or deployed**; the
 production server is live and still runs the old code.
 
-Test status on 2026-12-19: **409 node tests** (329 API + 43 unit + 19 frontend contract + 9 migration + 9 deploy contract) and **129 Playwright e2e tests** green (two projects: Firefox desktop, Chromium phone).
+Test status on 2026-12-21: **419 node tests** (336 API + 45 unit + 20 frontend contract + 9 migration + 9 deploy contract) and **134 Playwright e2e tests** green (three projects: Firefox desktop, Chromium phone, Chromium with a fake microphone for the voice studio).
 
 **2026-12-16 (first member suggestion, via UC-32):** a short guide video (`npm run tutorial -- howto`, chapter 6 alone, listed first), `TUTORIAL_HIDE` for the generic English tutorial, and *Show N lines around* + *Go to document* on the proposal page (`PROPOSAL_CONTEXT_LINES`, Opus-verified page walk). **2026-12-18:** Phase L.1 — Norwegian interface for the proposing flow (`public/i18n.js`, `t()`, header NO/EN toggle, `DEFAULT_LANG`), plan and glossary in `specs/localization-plan.md`; L.2 the same day (whole client). **2026-12-19:** L.3 (server messages translated on the client, patterns for numbers and names, Norwegian login email), the tutorial chapters made label-free (id/class/href; export/print buttons got ids) after the first Norwegian-interface render failed on an English word, the full Oslo Norwegian video and the short guide re-rendered over the Norwegian interface; L.5 (`DEFAULT_LANG=no` on production) done by the owner the same evening. **2026-12-19 (later):** UC-34 link to a line (`#/documents/:id/line/:n`, line-number click copies it, `?line=N` on the lines route, mark until the reader acts, return-after-login for cold links); Opus scale review of the activity path for a 300-member meeting, then Phase W built the same evening. **2026-12-19 (second member suggestion):** UC-35 — visitors get no Export menu and a *Propose a change* button that leads to the login card with a hint and back; a signed-in reader without a record now falls back to `viewer` on an `allow_anonymous_view` document (found by the e2e test: the visitor who logged in was denied); after the Opus review the fallback is marked (`req.visitorView`) so that reader gets exactly the visitor payload and no activity feed or resolved text, and the login hint is cleared when the router leaves `#/login`. Open for the owner: show the button only when `default_access` allows proposing (needs the value in the visitor payload). The same evening a Sonnet review of `specs/user-stories.md` against the live labels fixed six stale steps (auto-submitting code, Skip for now, ← Back to document, Share modal Copy and the full checkbox label, closed-document note), rewrote the roles section (site roles, seven document levels, visitor) and added US-16–US-20 for flows the specs already covered (close/reopen, moderation, manage access, create a document, variant of a proposal) with a spec-file column in the coverage map. **2026-12-19 (third member request):** visitors see proposer, commenter and relation names masked on the server (`maskAuthors`, first letter + five asterisks, organisation dropped, owner name kept, tooltip «Log in to see who proposed this»); decisions: fixed-length mask, anonymous only (signed-in readers without access see names), the shared proposal link masked too, organisation hidden. **2026-12-19 (operations):** `scripts/backup-pull.sh` (`npm run backup:pull`: fresh VACUUM INTO on the server, rsync of the backup directory to `~/votetext-backups`, integrity check) and `scripts/lockdown.sh` (`npm run lockdown -- on|off|status`: MAINTENANCE file in the data directory → 503 + bilingual notice for everyone, /healthz exempt, client reloads into it); the first pull must be run by the owner — the deploy key has a passphrase, asked once per run since `deploy.sh`, `backup-pull.sh` and `lockdown.sh` multiplex their SSH calls over one master connection (ControlMaster, EXIT trap).
 
@@ -808,6 +808,56 @@ the proxy — set `proxy_buffering off` for `/video/` if playback start feels sl
 read once at start-up, so a publish without a restart is not listed (deploy restarts, so only local dev notices);
 the labels are English-only ("Tutorial · Oslo (norsk)" mixes languages — acceptable until a Norwegian UI exists);
 no e2e test opens a video link (the login page is covered by the contract test and the manual row).
+
+### V.7 — Browser recording studio for a voice actor (designed and built 2026-12-21)
+
+*Why.* The Norwegian narration is one WAV per beat, and a voice actor should be able to record them without
+Audacity instructions, file-naming rules or a zip round trip. The owner wants it hosted on the live server and
+switched on only while a session runs.
+
+*What exists.* `npm run tutorial -- all --lang no --list-beats` prints the take list; the mixer wants 16-bit
+mono PCM at one rate per video; a recorded take beats a synthesised one (`tutorial/lib/tts.js`); the lockdown is a
+file in the data directory that the server checks per request — the pattern the toggle reuses.
+
+*Design (as recommended).*
+
+- **Toggle:** a `STUDIO` file in the data directory holding a random token (`scripts/studio.sh on [token]`,
+  `off`, `status`; `npm run studio`). Present → `/studio/<token>/` serves the page; absent, or a wrong token →
+  the request falls through like any unknown URL (the app shell, microphone still blocked), so the feature is
+  invisible while off. No restart; survives
+  deploys; the lockdown closes it too (the maintenance middleware runs first). `STUDIO_FILE` and
+  `STUDIO_TAKES_DIR` only exist so the tests can pin them.
+- **Page:** `src/studio/` (not `public/`, so it is never served by the static middleware): `index.html`,
+  `studio.js`, `studio.css`, `recorder-worklet.js`, `beats.json`. One beat at a time with the text large, level
+  meter, record/stop, playback, retake, *Save and next*; chapter list with progress and "recorded" marks from the
+  server; a target length from the word count (about 2.3 words per second) with a green/amber reading after the
+  take; labels follow `?lang=`. Microphone opened with echo cancellation, noise suppression and auto gain off;
+  an `AudioWorklet` collects the samples; the page trims the silence at both ends to a 0.5 s pad, resamples to
+  48 kHz if the browser gave another rate, and encodes 16-bit mono WAV itself. Playback through Web Audio, so
+  the CSP stays as it is; the studio responses override the site's `Permissions-Policy` to allow the microphone.
+- **Takes on the server:** `PUT /studio/<token>/takes/<scenario>/<lang>/<file>` with the WAV body (40 MB cap),
+  file names whitelisted from `beats.json`, header checked by `src/lib/wav.js` (`wavInfo`: PCM 16-bit mono,
+  44.1 or 48 kHz, 0.3–300 s), stored under `data/studio/<scenario>/<lang>/`; `takes.json` lists them with
+  durations; GET replays one. `scripts/studio.sh pull [scenario] [lang]` rsyncs them into the recorder's audio
+  folder (`tutorial/out[/<scenario>]/audio/<lang>/`), after which `npm run tutorial -- all --scenario oslo --lang no
+  --burn` builds the video as before.
+- **Beats JSON:** deploy ships only `src public scripts …`, never `specs/` or `tutorial/`, so the beats are a
+  committed derivative: `npm run studio:beats` (`scripts/studio-beats.js`) writes `src/studio/beats.json` from the
+  four scripts through the recorder's parser; a unit test fails when the file is stale.
+
+*Omissions found while designing.* The site's `Permissions-Policy: microphone=()` would have blocked recording
+(overridden on the studio routes); `blob:` playback would have hit `default-src 'self'` (Web Audio instead);
+specs and tutorial code are not on the server (committed JSON); Safari ignores the requested sample rate
+(resample client-side); the e2e server shares `data/` with development, so the e2e run pins its own token file.
+
+*Limits.* A studio-grade recording through an audio interface and a DAW still sounds better; this page is for
+a home studio or a session where names, pacing and format matter more than the last dB. Only the token
+protects the page: anyone with the link can read the script texts (public in the videos anyway) and upload
+takes within the caps — switch it off after the session.
+
+*Tests.* API group AK (off and wrong tokens like an unknown URL, headers, beats, upload, validation, canonical header, cap, lockdown), unit (`wavInfo`, `beats.json` in sync), frontend contract (page assets exist, no inline script), deploy contract (`studio.sh` parses, sudo form, help range, npm scripts), `tests/e2e/studio.spec.js` (page, beats, marks, keyboard, off state) and `studio-record.spec.js` in a third Playwright project (Chromium, fake microphone: play, record, save).
+
+*Review 2026-12-21 (Sonnet sweep + Opus verification, fixed the same day).* Record did nothing after Play had created the audio context without the recorder module (worklet now loaded once per context and reused; Record guarded against double presses); the token compare used string lengths before `timingSafeEqual`, so a same-length path with a non-ASCII character gave a 500 and revealed the token length (SHA-256 digests now); `studio.sh status` and `pull` read the token file and the takes as the deploy user, which the hardened layout forbids (`$AS_SVC` added; `--help` no longer connects; trailing slash in the public URL; 16-character minimum token); a take with a large `LIST` chunk vanished from the listing (canonical header stored); prototype keys in the query gave 500s (`Object.hasOwn`); Firefox fallback to the device rate; download URLs revoked; playback cannot land on another beat; a silent take cannot be saved; manual UI checklist in the test plan gained lockdown and studio items.
 
 ### Decisions needed (Q26–Q30)
 

@@ -16,6 +16,8 @@
     "test:deploy": "bash tests/deploy/run-local.sh",
     "backup:pull": "bash scripts/backup-pull.sh",
     "lockdown": "bash scripts/lockdown.sh",
+    "studio": "bash scripts/studio.sh",
+    "studio:beats": "node scripts/studio-beats.js",
     "tutorial": "node tutorial/record.js",
     "tutorial:publish": "node tutorial/publish.js",
     "tutorial:tts-install": "bash tutorial/tts/install.sh",

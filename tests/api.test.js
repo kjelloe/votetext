@@ -3,6 +3,8 @@
 // Must be set before any project module is required — dotenv will not override existing env vars
 process.env.DATABASE_PATH = './data/test_votetext.db';
 process.env.MAINTENANCE_FILE = './data/test_MAINTENANCE';
+process.env.STUDIO_FILE = './data/test_STUDIO';
+process.env.STUDIO_TAKES_DIR = './data/test_studio';
 process.env.PORT = '3099';
 process.env.NODE_ENV = 'test';
 process.env.OTP_WRONG_CODES_PER_IP = '20';   // AA22 proves the per-address protection at a small number; production defaults to 300 (Phase W.1)
@@ -47,6 +49,8 @@ before(async () => {
 
 after(async () => {
     db.close();
+    fs.rmSync(process.env.STUDIO_FILE, { force: true });
+    fs.rmSync(process.env.STUDIO_TAKES_DIR, { recursive: true, force: true });
     await new Promise(resolve => server.close(resolve));
     if (fs.existsSync(DB_PATH)) fs.unlinkSync(DB_PATH);
     // Also clean up WAL artefacts
@@ -3924,4 +3928,164 @@ test('AJ2: an empty maintenance file shows the notice without a message block', 
     } finally {
         fsMod.rmSync(process.env.MAINTENANCE_FILE, { force: true });
     }
+});
+
+// ── AK: voice studio (hidden page behind a token file; takes uploaded as WAV) ─────────────────────────────
+
+const { encodeWav } = require('../src/lib/wav');
+const STUDIO_TOKEN = 'ak-test-token-0123456789abcdef';
+const SITE = BASE.replace(/\/api$/, '');
+function tone(seconds, rate = 48000, channels = 1) {
+    const n = Math.round(seconds * rate) * channels;
+    const samples = new Float32Array(n);
+    for (let i = 0; i < n; i++) samples[i] = Math.sin(i / 20) * 0.5;
+    return encodeWav(samples, rate, channels);
+}
+async function studio(method, p, body, type = 'audio/wav') {
+    const r = await fetch(`${SITE}/studio/${p}`, { method, headers: body ? { 'Content-Type': type } : {}, body });
+    return r;
+}
+
+async function unknownPath() {
+    const r = await fetch(`${SITE}/no/such/page/`);
+    return { status: r.status, body: await r.text(), policy: r.headers.get('permissions-policy') };
+}
+async function sameAsUnknown(p, label) {
+    const want = await unknownPath();
+    const r = await studio('GET', p);
+    assert.equal(r.status, want.status, `${label}: same status as any unknown URL`);
+    assert.equal(await r.text(), want.body, `${label}: same body as any unknown URL (the app shell)`);
+    assert.equal(r.headers.get('permissions-policy'), want.policy, `${label}: microphone stays blocked`);
+}
+
+test('AK1: without the token file every studio URL behaves like any unknown URL, and so does a wrong token', async () => {
+    fs.rmSync(process.env.STUDIO_FILE, { force: true });
+    await sameAsUnknown('anything/', 'off');
+    await sameAsUnknown(`${STUDIO_TOKEN}/beats.json`, 'off, right token');
+    assert.equal((await studio('PUT', `${STUDIO_TOKEN}/takes/oslo/no/ch06-1.wav`, tone(1))).status, 404, 'off: uploads are refused');
+    for (const content of ['', '   \n']) {
+        fs.writeFileSync(process.env.STUDIO_FILE, content);
+        await sameAsUnknown(`${STUDIO_TOKEN}/`, `token file ${JSON.stringify(content)} is off`);
+        await sameAsUnknown('/', 'empty token segment');
+    }
+    fs.writeFileSync(process.env.STUDIO_FILE, STUDIO_TOKEN + '\r\n');
+    assert.equal((await studio('GET', `${STUDIO_TOKEN}/beats.json`)).status, 200, 'CRLF in the token file is trimmed');
+    fs.writeFileSync(process.env.STUDIO_FILE, STUDIO_TOKEN + '\n');
+    await sameAsUnknown('wrong-token/', 'wrong token');
+    await sameAsUnknown(`${STUDIO_TOKEN}x/`, 'longer token');
+    await sameAsUnknown(`${STUDIO_TOKEN.slice(0, -1)}Z/`, 'same length, last character differs');
+    await sameAsUnknown(`${STUDIO_TOKEN.slice(0, -1)}${encodeURIComponent('é')}/`, 'same character count with a non-ASCII character (no 500, no length oracle)');
+    await sameAsUnknown('wrong-token/takes.json?scenario=oslo&lang=no', 'wrong token on the listing');
+    await sameAsUnknown('wrong-token/takes/oslo/no/ch06-1.wav', 'wrong token on a take');
+    assert.equal((await studio('PUT', 'wrong-token/takes/oslo/no/ch06-1.wav', tone(1))).status, 404);
+    assert.equal((await studio('PUT', `${STUDIO_TOKEN.slice(0, -1)}Z/takes/oslo/no/ch06-1.wav`, tone(1))).status, 404);
+});
+
+test('AK2: with the right token the page, its assets and the beats are served with microphone allowed and no caching', async () => {
+    const page = await studio('GET', `${STUDIO_TOKEN}/`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-type'), /text\/html/);
+    assert.match(page.headers.get('permissions-policy'), /microphone=\(self\)/);
+    assert.equal(page.headers.get('cache-control'), 'no-store');
+    assert.equal(page.headers.get('x-robots-tag'), 'noindex');
+    const html = await page.text();
+    assert.ok(html.includes('studio.js') && html.includes('studio.css'), 'page links its script and style');
+    assert.ok(!/<script>[^<]/.test(html), 'no inline script (CSP)');
+    const noSlash = await fetch(`${SITE}/studio/${STUDIO_TOKEN}`, { redirect: 'manual' });
+    assert.equal(noSlash.status, 301, 'the token URL without a slash redirects to the directory form');
+    for (const f of ['studio.js', 'studio.css', 'recorder-worklet.js']) assert.equal((await studio('GET', `${STUDIO_TOKEN}/${f}`)).status, 200, f);
+    const beats = await (await studio('GET', `${STUDIO_TOKEN}/beats.json`)).json();
+    assert.deepEqual(Object.keys(beats.scenarios).sort(), ['garden', 'oslo']);
+    const ch6 = beats.scenarios.oslo.langs.no.find(c => c.number === 6);
+    assert.ok(ch6 && ch6.beats.length >= 1 && ch6.beats[0].file === 'ch06-1.wav' && ch6.beats[0].text.length > 20 && ch6.beats[0].words > 3);
+    assert.deepEqual(beats.howto, [6]);
+    assert.equal((await studio('GET', `${STUDIO_TOKEN}/nope.txt`)).status, 404);
+});
+
+test('AK3: a valid take is stored, listed with its duration and replayed byte for byte; a new upload replaces it', async () => {
+    const wav = tone(1.5);
+    const put = await studio('PUT', `${STUDIO_TOKEN}/takes/oslo/no/ch06-1.wav`, wav);
+    assert.equal(put.status, 200);
+    const info = await put.json();
+    assert.equal(info.file, 'ch06-1.wav');
+    assert.equal(info.duration, 1.5);
+    const list = await (await studio('GET', `${STUDIO_TOKEN}/takes.json?scenario=oslo&lang=no`)).json();
+    assert.equal(list.takes['ch06-1.wav'].duration, 1.5);
+    assert.equal(list.takes['ch06-1.wav'].size, wav.length);
+    assert.equal(Object.keys(list.takes).length, 1);
+    const get = await studio('GET', `${STUDIO_TOKEN}/takes/oslo/no/ch06-1.wav`);
+    assert.equal(get.status, 200);
+    assert.match(get.headers.get('content-type'), /audio\/wav/);
+    assert.ok(Buffer.from(await get.arrayBuffer()).equals(wav), 'same bytes back');
+    const again = await studio('PUT', `${STUDIO_TOKEN}/takes/oslo/no/ch06-1.wav`, tone(2, 44100));
+    assert.equal((await again.json()).duration, 2);
+    assert.deepEqual(fs.readdirSync(path.join(process.env.STUDIO_TAKES_DIR, 'oslo', 'no')), ['ch06-1.wav'], 'replaced, not duplicated, no temp file left');
+    assert.equal((await studio('GET', `${STUDIO_TOKEN}/takes.json?scenario=garden&lang=no`)).status, 200);
+    assert.deepEqual((await (await studio('GET', `${STUDIO_TOKEN}/takes.json?scenario=garden&lang=no`)).json()).takes, {});
+    for (const q of ['scenario=mars&lang=no', 'scenario=oslo&lang=de', 'scenario=constructor&lang=no', 'scenario=oslo&lang=__proto__', 'scenario=oslo', '']) {
+        assert.equal((await studio('GET', `${STUDIO_TOKEN}/takes.json?${q}`)).status, 404, `takes.json?${q}`);
+    }
+    assert.equal((await studio('GET', `${STUDIO_TOKEN}/takes/constructor/no/ch06-1.wav`)).status, 404);
+    assert.equal((await studio('PUT', `${STUDIO_TOKEN}/takes/oslo/__proto__/ch06-1.wav`, tone(1))).status, 404);
+});
+
+test('AK4: uploads are rejected unless they are a known beat file of a known scenario and language, and 16-bit mono WAV at 44.1 or 48 kHz between 0.3 s and 5 min', async () => {
+    const bad = async (p, body, status, text) => {
+        const r = await studio('PUT', `${STUDIO_TOKEN}/takes/${p}`, body);
+        assert.equal(r.status, status, `${p}: ${status}`);
+        if (text) assert.equal((await r.json()).error, text);
+    };
+    await bad('oslo/no/ch99-1.wav', tone(1), 404, 'Not found');
+    await bad('oslo/no/ch06-1.txt', tone(1), 404);
+    await bad('oslo/de/ch06-1.wav', tone(1), 404);
+    await bad('mars/no/ch06-1.wav', tone(1), 404);
+    await bad('oslo/no/ch06-2.wav', tone(1, 48000, 2), 400, 'The take must be mono');
+    await bad('oslo/no/ch06-2.wav', tone(1, 22050), 400, 'The take must be 44.1 or 48 kHz');
+    await bad('oslo/no/ch06-2.wav', Buffer.from('not audio at all, just text that is long enough to pass the length check'), 400, 'Not a WAV file');
+    await bad('oslo/no/ch06-2.wav', tone(0.1), 400, 'The take is too short');
+    await bad('oslo/no/ch06-2.wav', tone(1).subarray(0, 100), 400, 'The take is too short');
+    const empty = await fetch(`${SITE}/studio/${STUDIO_TOKEN}/takes/oslo/no/ch06-2.wav`, { method: 'PUT', headers: { 'Content-Type': 'audio/wav' } });
+    assert.equal(empty.status, 400); assert.equal((await empty.json()).error, 'Not a WAV file');
+    await bad('oslo/no/ch06-2.wav', tone(301), 400, 'The take is too long');
+    const eightBit = tone(1); eightBit.writeUInt16LE(8, 34);
+    await bad('oslo/no/ch06-2.wav', eightBit, 400, 'The take must be 16-bit PCM');
+    assert.equal((await studio('GET', `${STUDIO_TOKEN}/takes/oslo/no/ch06-2.wav`)).status, 404, 'nothing was stored');
+    assert.equal((await studio('GET', `${STUDIO_TOKEN}/takes/oslo/no/..%2Fch06-1.wav`)).status, 404);
+});
+
+test('AK4b: a take with other chunks before the samples is stored with a canonical 44-byte header, and a corrupt file in the folder is skipped by the listing', async () => {
+    const { wavHeader } = require('../src/lib/wav');
+    const plain = tone(1);
+    const pcm = plain.subarray(44);
+    const list = Buffer.alloc(8 + 2000); list.write('LIST', 0); list.writeUInt32LE(2000, 4);
+    const withList = Buffer.concat([plain.subarray(0, 36), list, Buffer.from('data'), Buffer.from(new Uint32Array([pcm.length]).buffer), pcm]);
+    withList.writeUInt32LE(withList.length - 8, 4);
+    const r = await studio('PUT', `${STUDIO_TOKEN}/takes/oslo/no/ch06-4.wav`, withList);
+    assert.equal(r.status, 200);
+    const stored = fs.readFileSync(path.join(process.env.STUDIO_TAKES_DIR, 'oslo', 'no', 'ch06-4.wav'));
+    assert.equal(stored.length, 44 + pcm.length, 'LIST chunk dropped, canonical header');
+    assert.ok(stored.subarray(0, 44).equals(wavHeader(pcm.length, 48000)));
+    assert.ok(stored.subarray(44).equals(pcm), 'samples intact');
+    fs.writeFileSync(path.join(process.env.STUDIO_TAKES_DIR, 'oslo', 'no', 'ch06-5.wav'), 'garbage');
+    const listed = (await (await studio('GET', `${STUDIO_TOKEN}/takes.json?scenario=oslo&lang=no`)).json()).takes;
+    assert.equal(listed['ch06-4.wav'].duration, 1);
+    assert.equal(listed['ch06-5.wav'], undefined, 'the corrupt file is skipped, not fatal');
+    fs.rmSync(path.join(process.env.STUDIO_TAKES_DIR, 'oslo', 'no', 'ch06-5.wav'));
+});
+
+test('AK5: a take over the 40 MB cap is refused as 413', async () => {
+    const huge = Buffer.alloc(40 * 1024 * 1024 + 100);
+    const r = await studio('PUT', `${STUDIO_TOKEN}/takes/oslo/no/ch06-3.wav`, huge);
+    assert.equal(r.status, 413);
+});
+
+test('AK6: the lockdown closes the studio too, and removing the token file closes it at once', async () => {
+    fs.writeFileSync(process.env.MAINTENANCE_FILE, '');
+    try {
+        assert.equal((await studio('GET', `${STUDIO_TOKEN}/`)).status, 503);
+    } finally { fs.rmSync(process.env.MAINTENANCE_FILE, { force: true }); }
+    assert.equal((await studio('GET', `${STUDIO_TOKEN}/`)).status, 200);
+    fs.rmSync(process.env.STUDIO_FILE, { force: true });
+    await sameAsUnknown(`${STUDIO_TOKEN}/`, 'switched off');
+    await sameAsUnknown(`${STUDIO_TOKEN}/takes/oslo/no/ch06-1.wav`, 'stored takes are unreachable while off');
 });

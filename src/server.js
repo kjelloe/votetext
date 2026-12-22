@@ -19,6 +19,7 @@ const commentsRoutes = require('./routes/comments');
 const activityRoutes = require('./routes/activity');
 const usersRoutes = require('./routes/users');
 const suggestionsRoutes = require('./routes/suggestions');
+const studioRoutes = require('./routes/studio');
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3000');
@@ -69,6 +70,8 @@ app.use('/api/comments', commentsRoutes);
 app.use('/api/activity', activityRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/suggestions', suggestionsRoutes);
+// Voice studio (scripts/studio.sh): present only while data/STUDIO holds the token in the URL; otherwise it falls through like any unknown URL
+app.use('/studio', studioRoutes);
 
 app.get('/healthz', (req, res, next) => {
     try {

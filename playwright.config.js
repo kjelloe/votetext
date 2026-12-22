@@ -15,7 +15,9 @@ module.exports = defineConfig({
         trace: 'on-first-retry',
     },
     projects: [
-        { name: 'firefox', use: { browserName: 'firefox' }, testIgnore: /mobile\.spec\.js/ },
+        { name: 'firefox', use: { browserName: 'firefox' }, testIgnore: /(mobile|studio-record)\.spec\.js/ },
+        // Chromium with a fake microphone, for the voice studio's record → play → save path (studio-record.spec.js only)
+        { name: 'studio', use: { browserName: 'chromium', permissions: ['microphone'], launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } }, testMatch: /studio-record\.spec\.js/ },
         // Phone-sized Chromium with touch, for the selection toolbar and sheets (Firefox cannot emulate touch)
         { name: 'mobile', use: { browserName: 'chromium', viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }, testMatch: /mobile\.spec\.js/ },
     ],

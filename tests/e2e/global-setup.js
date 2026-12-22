@@ -93,6 +93,8 @@ module.exports = async function globalSetup() {
             DATABASE_PATH: DB_PATH,
             PORT: '3001',
             SESSION_SECRET: 'e2e-test-secret',
+            STUDIO_FILE: path.resolve('data/e2e_STUDIO'),
+            STUDIO_TAKES_DIR: path.resolve('data/e2e_studio'),
         },
         stdio: 'pipe',
     });

@@ -138,6 +138,7 @@ test('interface text: every t() key and data-i18n key has a Norwegian entry, eve
     (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); fs.statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') && srcFiles.push(p); } })(SRC);
     const dynamicLiterals = [];
     for (const f of srcFiles) {
+        if (f.endsWith(path.join('routes', 'studio.js')) || f.endsWith(path.join('lib', 'wav.js'))) continue;   // the voice studio page has its own labels (src/studio/studio.js); the app never shows its errors
         const src = fs.readFileSync(f, 'utf8');
         for (const m of src.matchAll(/error: (?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g)) {
             const lit = m[1] ?? m[2] ?? m[3];
@@ -391,4 +392,20 @@ test('lockdown: api() reloads the page on the maintenance 503 with the exact ser
     assert.match(app, new RegExp(`res\\.status === 503 && data\\.error === '${TEXT}'[^\\n]*location\\.reload\\(\\)`), 'api() reloads on it');
     assert.ok(i18n.includes(`'${TEXT}':`), 'dictionary entry for the same text');
     assert.ok(fs.readFileSync(path.join(PUBLIC, 'maintenance.html'), 'utf8').includes(TEXT), 'the notice page carries the English text too');
+});
+
+test('voice studio page: lives outside public/, links only files that exist beside it, has no inline script, and its script parses', () => {
+    const dir = path.join(__dirname, '..', 'src', 'studio');
+    const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+    assert.ok(!fs.existsSync(path.join(PUBLIC, 'studio')), 'the studio must not be under public/ (it would be served without the token)');
+    assert.ok(!/<script(?![^>]*\bsrc=)/.test(html), 'no inline script');
+    for (const ref of [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])) {
+        assert.ok(fs.existsSync(path.join(dir, ref)), `${ref} exists in src/studio`);
+    }
+    const js = fs.readFileSync(path.join(dir, 'studio.js'), 'utf8');
+    new vm.Script(js);
+    new vm.Script(fs.readFileSync(path.join(dir, 'recorder-worklet.js'), 'utf8'));
+    assert.ok(js.includes("addModule('recorder-worklet.js')"), 'the worklet file name matches');
+    assert.ok(js.includes('echoCancellation: false') && js.includes('noiseSuppression: false') && js.includes('autoGainControl: false'), 'raw microphone');
+    assert.ok(fs.existsSync(path.join(dir, 'beats.json')));
 });

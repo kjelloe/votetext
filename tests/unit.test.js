@@ -492,3 +492,58 @@ test('login email: the OTP mail is Norwegian when the client asks for it, Englis
         assert.match(en.text, /654321[\s\S]*10 minutes/);
     }
 });
+
+// ── src/lib/wav.js and the committed beats (voice studio) ────────────────────────────────────────────────
+
+const fs = require('fs');
+const { wavInfo, wavHeader, encodeWav } = require('../src/lib/wav');
+const studioBeats = require('../scripts/studio-beats');
+
+test('wav: encodeWav round-trips through wavInfo, which rejects stereo, 8-bit, other rates and non-WAV data', () => {
+    const samples = new Float32Array(48000);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.sin(i / 10) * 0.3;
+    const buf = encodeWav(samples, 48000);
+    assert.equal(buf.length, 44 + 96000);
+    assert.deepEqual(wavInfo(buf), { rate: 48000, channels: 1, bits: 16, frames: 48000, duration: 1, dataOffset: 44 });
+    assert.equal(wavInfo(buf.subarray(0, 64), buf.length).duration, 1, 'header plus total length is enough');
+    assert.equal(wavInfo(encodeWav(samples, 44100)).rate, 44100);
+    assert.equal(wavInfo(encodeWav(samples, 48000, 2)).error, 'The take must be mono');
+    assert.equal(wavInfo(encodeWav(samples, 22050)).error, 'The take must be 44.1 or 48 kHz');
+    const eight = encodeWav(samples, 48000); eight.writeUInt16LE(8, 34);
+    assert.equal(wavInfo(eight).error, 'The take must be 16-bit PCM');
+    assert.equal(wavInfo(Buffer.from('RIFF....WAVEjunk')).error, 'Not a WAV file');
+    assert.equal(wavInfo(Buffer.alloc(10)).error, 'Not a WAV file');
+    assert.equal(wavInfo('string').error, 'Not a WAV file');
+    const clipped = encodeWav(new Float32Array([2, -2]), 48000);
+    assert.equal(clipped.readInt16LE(44), 32767); assert.equal(clipped.readInt16LE(46), -32768);
+    assert.equal(wavInfo(buf).dataOffset, 44);
+    assert.equal(wavInfo(buf.subarray(0, 100)).duration, 56 / 2 / 48000, 'a header that claims more data than present is clamped to what is there');
+    const list = Buffer.alloc(8 + 2001); list.write('LIST', 0); list.writeUInt32LE(2001, 4);
+    const pad = Buffer.alloc(1);
+    const withList = Buffer.concat([buf.subarray(0, 36), list, pad, buf.subarray(36)]);
+    const info = wavInfo(withList);
+    assert.equal(info.duration, 1, 'an odd-sized chunk before data is skipped with its pad byte');
+    assert.equal(info.dataOffset, 36 + 8 + 2001 + 1 + 8);
+    const float = encodeWav(samples, 48000); float.writeUInt16LE(3, 20); float.writeUInt16LE(32, 34);
+    assert.equal(wavInfo(float).error, 'The take must be 16-bit PCM');
+    const ext = encodeWav(samples, 48000); ext.writeUInt16LE(0xFFFE, 20);
+    assert.equal(wavInfo(ext).error, 'The take must be 16-bit PCM', 'WAVE_FORMAT_EXTENSIBLE is not accepted');
+    assert.ok(wavHeader(96000, 48000).equals(buf.subarray(0, 44)));
+});
+
+test('studio: src/studio/beats.json is what scripts/studio-beats.js renders from the four scripts (run npm run studio:beats after a script change)', () => {
+    const committed = fs.readFileSync(studioBeats.OUT, 'utf8');
+    assert.equal(committed, studioBeats.render(), 'beats.json is stale — run: npm run studio:beats');
+    const b = JSON.parse(committed);
+    for (const [name, sc] of Object.entries(b.scenarios)) {
+        for (const lang of ['no', 'en']) {
+            const ch6 = sc.langs[lang].find(c => c.number === 6);
+            assert.ok(ch6 && ch6.beats.length >= 3, `${name}/${lang} has chapter 6 with beats`);
+            for (const ch of sc.langs[lang]) for (const beat of ch.beats) {
+                assert.match(beat.file, /^ch\d\d-\d+\.wav$/);
+                assert.ok(beat.text.length > 0 && beat.words > 0);
+            }
+        }
+        assert.equal(sc.langs.no.length, sc.langs.en.length, `${name}: same chapters in both languages`);
+    }
+});
