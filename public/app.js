@@ -1272,7 +1272,7 @@ async function viewVariant(variantId) {
                 <div id="line-preview-content" class="line-preview-block"></div>
             </div>` : ''}
 
-            ${state.user && v.proposed_by === state.user.id && v.status === 'pending' && doc && ['draft', 'open'].includes(doc.status) ? `
+            ${state.user && v.proposed_by === state.user.id && v.status === 'pending' && doc && hasLevel(doc, 'proposer') && ['draft', 'open'].includes(doc.status) ? `
                 <div class="flex gap-1 mt-2">
                     ${v.final_yes == null ? `<button id="edit-variant-btn" class="btn btn-ghost btn-sm">${t('Edit')}</button>` : `<span class="text-muted" id="variant-locked-note">${t('Locked: a recorded tally was kept when voting was reopened')}</span>`}
                     <button id="withdraw-variant-btn" class="btn btn-danger btn-sm">${t('Withdraw')}</button>
@@ -1326,11 +1326,11 @@ async function viewVariant(variantId) {
     // Share button
     document.getElementById('share-variant-btn').addEventListener('click', () => {
         const shareUrl = location.origin + '/#/variants/' + variantId;
-        const isProposer = state.user && v.proposed_by === state.user.id;
+        const isProposer = state.user && v.proposed_by === state.user.id && doc && hasLevel(doc, 'proposer');
         openModal(`<div class="form-group"><label for="share-url">${t('Share link')}</label><div class="flex gap-1"><input id="share-url" value="${esc(shareUrl)}" readonly style="flex:1"><button id="share-copy-btn" class="btn btn-primary btn-sm">${t('Copy')}</button></div></div>${isProposer?`<label style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem"><input type="checkbox" id="share-anon-cb"${v.allow_anonymous_share?' checked':''}> ${t('Allow anyone to view this proposal without logging in')}</label>`:''}`, t('Share proposal'));
         document.getElementById('share-copy-btn').onclick = () => { navigator.clipboard.writeText(shareUrl).catch(()=>{}); showToast(t('Link copied!'), null, 3); closeModal(); };
         if (isProposer) document.getElementById('share-anon-cb').addEventListener('change', async function() {
-            try { await api('PATCH', `/variants/${variantId}/share`, { allow_anonymous_share: this.checked?1:0 }); v.allow_anonymous_share = this.checked?1:0; } catch {}
+            try { await api('PATCH', `/variants/${variantId}/share`, { allow_anonymous_share: this.checked?1:0 }); v.allow_anonymous_share = this.checked?1:0; } catch (err) { this.checked = !this.checked; showToast(err.message, null, 5); }
         });
     });
 

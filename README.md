@@ -513,7 +513,8 @@ On the server it installs dependencies (only when `package-lock.json` changed), 
 ssh -p 2222 <DEPLOY_USER>@<YOUR_DOMAIN>
 ~/first-deploy.sh
 # 4. Servers created before the templates carried it: add `client_max_body_size 2m;` to the
-#    HTTPS server block in /etc/nginx/sites-available/votetext, then
+#    HTTPS server block in /etc/nginx/sites-available/votetext and the `location /studio/` block
+#    with `client_max_body_size 40m;` from cloud-init-hardened-example.yaml (voice studio uploads), then
 sudo nginx -t && sudo systemctl reload nginx
 # 5. From your laptop: audit — every line should be OK
 ./scripts/deploy.sh --check

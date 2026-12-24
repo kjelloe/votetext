@@ -492,6 +492,10 @@ See `specs/use-cases.md` for full user-facing flows.
 
 `server.js` sets `Content-Security-Policy` (`default-src 'self'`, inline styles allowed, no inline scripts, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, HSTS in production, and disables `X-Powered-By`. The print views open `about:blank` and inherit the policy, which is why they use inline `<style>` only.
 
+### Security audit (2026-12-24)
+
+Sign-in and sessions, misuse surfaces and the file-system reach of the app and the ops scripts were audited (`plan-update.md` § Security audit; API group AM). Rules that came out of it: a route that acts on a proposal checks document access (`proposer` for edit, withdraw and share) and `hiddenFrom()` *before* it answers anything about ownership or the document's status, so an outsider only ever sees the access error; booleans in settings and flags are checked with `typeof`/`=== true` (the client sends `1`/`0` for the share flag, which is accepted too); every number taken from a query or body is validated with `Number.isInteger` before it is bound, because better-sqlite3 throws on NaN, objects and arrays and that surfaced as 500s; nothing the client sends is ever used in a path. The server touches the disk only for the database, the `MAINTENANCE` and `STUDIO` files and the studio takes under `data/studio/` with names from `beats.json`.
+
 ### XSS prevention
 
 All interpolated user values go through `esc()` before entering any innerHTML string. Trusted static HTML (from template literals with only escaped values) is safe. DOM node creation via `el()` never touches innerHTML.

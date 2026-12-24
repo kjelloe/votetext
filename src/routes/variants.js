@@ -92,12 +92,12 @@ router.patch('/:id/share', requireAuth, (req, res, next) => {
     try {
         const variant = getOne('SELECT * FROM variants WHERE id = ?', [req.params.id]);
         if (!variant) return res.status(404).json({ error: 'Variant not found' });
-        if (variant.proposed_by !== req.user.id) return res.status(403).json({ error: 'Not your variant' });
         const doc = getDoc(variant.document_id);
         if (!doc) return res.status(404).json({ error: 'Document not found' });
+        if (!checkDocAccess(doc, req, 'proposer')) return res.status(403).json({ error: 'Access denied' });
         if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
-        if (!checkDocAccess(doc, req)) return res.status(403).json({ error: 'Access denied' });
-        const val = req.body.allow_anonymous_share ? 1 : 0;
+        if (variant.proposed_by !== req.user.id) return res.status(403).json({ error: 'Not your variant' });
+        const val = req.body.allow_anonymous_share === true || req.body.allow_anonymous_share === 1 ? 1 : 0;
         if (val !== variant.allow_anonymous_share) {
             transaction(() => {
                 run("UPDATE variants SET allow_anonymous_share = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?", [val, variant.id]);
@@ -168,7 +168,7 @@ router.post('/:id/fork', requireAuth, (req, res, next) => {
             if (bad) return res.status(400).json({ error: bad });
         }
         const newTitle = (title && title.trim()) || `Your variant of ${original.title || original.operation}`;
-        const newText  = new_text !== undefined ? new_text : original.new_text;
+        const newText  = new_text != null ? new_text : original.new_text;
         const newRationale = (rationale && rationale.trim()) || '';
         const newId = transaction(() => {
             const r = run(
@@ -220,11 +220,11 @@ router.patch('/:id', requireAuth, (req, res, next) => {
     try {
         const variant = getOne('SELECT * FROM variants WHERE id = ?', [req.params.id]);
         if (!variant) return res.status(404).json({ error: 'Variant not found' });
-        if (variant.proposed_by !== req.user.id) return res.status(403).json({ error: 'Not your variant' });
-        if (variant.status !== 'pending') return res.status(422).json({ error: 'Can only edit pending variants' });
         const doc = getDoc(variant.document_id);
         if (!doc) return res.status(404).json({ error: 'Document not found' });
-        if (!checkDocAccess(doc, req) || hiddenFrom(variant, doc, req)) return res.status(403).json({ error: 'Access denied' });
+        if (!checkDocAccess(doc, req, 'proposer') || hiddenFrom(variant, doc, req)) return res.status(403).json({ error: 'Access denied' });
+        if (variant.proposed_by !== req.user.id) return res.status(403).json({ error: 'Not your variant' });
+        if (variant.status !== 'pending') return res.status(422).json({ error: 'Can only edit pending variants' });
         if (!['draft', 'open'].includes(doc.status)) {
             return res.status(422).json({ error: 'Cannot edit proposals after voting has started' });
         }
@@ -255,14 +255,14 @@ router.delete('/:id', requireAuth, (req, res, next) => {
     try {
         const variant = getOne('SELECT * FROM variants WHERE id = ?', [req.params.id]);
         if (!variant) return res.status(404).json({ error: 'Variant not found' });
-        if (variant.status === 'withdrawn') return res.status(422).json({ error: 'Already withdrawn' });
+        const doc = getDoc(variant.document_id);
+        if (!doc) return res.status(404).json({ error: 'Document not found' });
+        if (!checkDocAccess(doc, req, 'proposer')) return res.status(403).json({ error: 'Access denied' });
+        if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
         if (variant.proposed_by !== req.user.id && req.user.role !== 'superadmin') {
             return res.status(403).json({ error: 'Not your variant' });
         }
-        const doc = getDoc(variant.document_id);
-        if (!doc) return res.status(404).json({ error: 'Document not found' });
-        if (hiddenFrom(variant, doc, req)) return res.status(404).json({ error: 'Variant not found' });
-        if (!checkDocAccess(doc, req)) return res.status(403).json({ error: 'Access denied' });
+        if (variant.status === 'withdrawn') return res.status(422).json({ error: 'Already withdrawn' });
         if (!['draft', 'open'].includes(doc.status)) {
             return res.status(422).json({ error: 'Proposals can only be withdrawn before voting starts' });
         }
@@ -277,7 +277,7 @@ router.delete('/:id', requireAuth, (req, res, next) => {
     }
 });
 
-// PATCH /api/variants/:id/review-status  (editor/admin only; doc must be in 'voting')
+// PATCH /api/variants/:id/review-status  (supervisor+; doc must be in 'voting' or 'final_voting')
 router.patch('/:id/review-status', requireAuth, (req, res, next) => {
     try {
         const { status } = req.body;
@@ -289,11 +289,10 @@ router.patch('/:id/review-status', requireAuth, (req, res, next) => {
 
         const doc = getDoc(variant.document_id);
         if (!doc) return res.status(404).json({ error: 'Document not found' });
+        if (!checkDocAccess(doc, req, 'supervisor')) return res.status(403).json({ error: 'Supervisor access required' });
         if (doc.status !== 'voting' && doc.status !== 'final_voting') {
             return res.status(422).json({ error: 'Document must be in voting or final_voting status' });
         }
-
-        if (!checkDocAccess(doc, req, 'supervisor')) return res.status(403).json({ error: 'Supervisor access required' });
 
         // Clear conflict ordering when removing a proposal from the vote
         const clearOrder = ['rejected', 'not_applicable', 'withdrawn'].includes(status);
@@ -312,7 +311,7 @@ router.patch('/:id/review-status', requireAuth, (req, res, next) => {
     }
 });
 
-// PATCH /api/variants/:id/conflict-order  (editor/admin only; doc must be in 'voting')
+// PATCH /api/variants/:id/conflict-order  (supervisor+; doc must be in 'voting')
 router.patch('/:id/conflict-order', requireAuth, (req, res, next) => {
     try {
         const variant = getOne('SELECT * FROM variants WHERE id = ?', [req.params.id]);
@@ -320,9 +319,8 @@ router.patch('/:id/conflict-order', requireAuth, (req, res, next) => {
 
         const doc = getDoc(variant.document_id);
         if (!doc) return res.status(404).json({ error: 'Document not found' });
-        if (doc.status !== 'voting') return res.status(422).json({ error: 'Document must be in voting status to edit conflict order' });
-
         if (!checkDocAccess(doc, req, 'supervisor')) return res.status(403).json({ error: 'Supervisor access required' });
+        if (doc.status !== 'voting') return res.status(422).json({ error: 'Document must be in voting status to edit conflict order' });
 
         let { vote_order, parent_variant_id } = req.body;
 
@@ -363,7 +361,7 @@ router.patch('/:id/conflict-order', requireAuth, (req, res, next) => {
     }
 });
 
-// PATCH /api/variants/:id/final-vote  (editor/admin only; doc must be in 'final_voting')
+// PATCH /api/variants/:id/final-vote  (supervisor+; doc must be in 'final_voting')
 router.patch('/:id/final-vote', requireAuth, (req, res, next) => {
     try {
         const variant = getOne('SELECT * FROM variants WHERE id = ?', [req.params.id]);
@@ -371,9 +369,8 @@ router.patch('/:id/final-vote', requireAuth, (req, res, next) => {
 
         const doc = getDoc(variant.document_id);
         if (!doc) return res.status(404).json({ error: 'Document not found' });
-        if (doc.status !== 'final_voting') return res.status(422).json({ error: 'Document must be in final_voting status' });
-
         if (!checkDocAccess(doc, req, 'supervisor')) return res.status(403).json({ error: 'Supervisor access required' });
+        if (doc.status !== 'final_voting') return res.status(422).json({ error: 'Document must be in final_voting status' });
 
         const { yes, no, abstain } = req.body;
         for (const [k, v] of [['yes', yes], ['no', no], ['abstain', abstain]]) {
@@ -526,15 +523,19 @@ router.post('/:id/comments', requireAuth, (req, res, next) => {
         const wait = commentCooldown(req.user.id);
         if (wait) return res.status(429).json(wait);
 
-        if (parent_comment_id) {
+        if (parent_comment_id != null) {
+            if (!Number.isInteger(parent_comment_id)) return res.status(422).json({ error: 'Invalid parent comment' });
             const parent = getOne('SELECT * FROM comments WHERE id = ?', [parent_comment_id]);
             if (!parent || parent.variant_id !== variant.id) return res.status(422).json({ error: 'Invalid parent comment' });
             if (parent.parent_comment_id) return res.status(422).json({ error: 'Only one level of replies allowed' });
         }
 
-        const r = run('INSERT INTO comments (variant_id, user_id, parent_comment_id, text) VALUES (?, ?, ?, ?)', [variant.id, req.user.id, parent_comment_id || null, text.trim()]);
-        logActivity(req.user.id, variant.document_id, variant.id, 'comment_added', {});
-        res.status(201).json({ comment: getOne('SELECT c.*, u.display_name as author_name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?', [r.lastInsertRowid]) });
+        const commentId = transaction(() => {
+            const r = run('INSERT INTO comments (variant_id, user_id, parent_comment_id, text) VALUES (?, ?, ?, ?)', [variant.id, req.user.id, parent_comment_id || null, text.trim()]);
+            logActivity(req.user.id, variant.document_id, variant.id, 'comment_added', {});
+            return r.lastInsertRowid;
+        });
+        res.status(201).json({ comment: getOne('SELECT c.*, u.display_name as author_name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?', [commentId]) });
     } catch (err) {
         next(err);
     }

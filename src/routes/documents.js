@@ -44,6 +44,12 @@ function inviteLimited(req) {
 
 const DEFAULT_ACCESS_VALUES = ['viewer', 'commenter', 'proposer', 'voter'];
 
+// ?page= as a positive whole number; anything else is page 1 (a NaN bound into SQL is a 500)
+function pageNumber(q) {
+    const n = parseInt(q);
+    return Number.isSafeInteger(n) && n >= 1 && n <= 1000000 ? n : 1;
+}
+
 // Shared by POST and PATCH: returns an error message or null
 function settingsError(settings) {
     if (settings.majority_threshold != null && !VALID_THRESHOLDS.has(settings.majority_threshold)) {
@@ -58,6 +64,9 @@ function settingsError(settings) {
     }
     if (settings.skip_empty_pages != null && typeof settings.skip_empty_pages !== 'boolean') {
         return 'skip_empty_pages must be true or false';
+    }
+    if (settings.allow_anonymous_view != null && typeof settings.allow_anonymous_view !== 'boolean') {
+        return 'allow_anonymous_view must be true or false';
     }
     return null;
 }
@@ -267,6 +276,8 @@ router.patch('/:id', requireAuth, requireDocumentAccess('editor'), (req, res, ne
 
         let currentSettings = {};
         try { currentSettings = JSON.parse(doc.settings || '{}'); } catch {}
+        // settings stored before the boolean check (2026-12-24) may hold a truthy string; heal them instead of refusing every edit
+        for (const k of ['allow_anonymous_view', 'skip_empty_pages']) if (currentSettings[k] != null && typeof currentSettings[k] !== 'boolean') currentSettings[k] = !!currentSettings[k];
 
         const newSettings = settings ? { ...currentSettings, ...pickSettings(settings) } : currentSettings;
         const settingsBad = settingsError(newSettings);
@@ -407,9 +418,10 @@ router.get('/:id/lines', (req, res, next) => {
         if (resolveAccessLevel(doc, settings, req) === null) return res.status(403).json({ error: 'Access denied' });
 
         // ?line=N answers with the page that holds line N (a shared link to a line, UC-34)
-        let page = Math.max(1, parseInt(req.query.page || '1'));
+        let page = pageNumber(req.query.page);
         if (req.query.line !== undefined) {
-            const hit = getOne('SELECT page_num FROM document_lines WHERE document_id = ? AND line_num = ?', [doc.id, parseInt(req.query.line)]);
+            const line = parseInt(req.query.line);
+            const hit = Number.isInteger(line) ? getOne('SELECT page_num FROM document_lines WHERE document_id = ? AND line_num = ?', [doc.id, line]) : null;
             if (!hit) return res.status(404).json({ error: 'Line not found' });
             page = hit.page_num;
         }
@@ -507,7 +519,7 @@ router.post('/:id/copy-data', requireAuth, requireRole('creator', 'superadmin'),
         const sourceDoc = req.document;
         const { target_doc_id, copy_variants, copy_votes, copy_comments } = req.body;
 
-        const targetDoc = getOne('SELECT id, owner_id FROM documents WHERE id = ? AND deleted_at IS NULL', [target_doc_id]);
+        const targetDoc = Number.isInteger(target_doc_id) ? getOne('SELECT id, owner_id FROM documents WHERE id = ? AND deleted_at IS NULL', [target_doc_id]) : null;
         if (!targetDoc) return res.status(404).json({ error: 'Target document not found' });
         if (targetDoc.id === sourceDoc.id) return res.status(422).json({ error: 'Target must be a different document' });
         if (targetDoc.owner_id !== req.user.id) return res.status(403).json({ error: 'You do not own the target document' });
@@ -704,7 +716,7 @@ router.get('/:id/moderation', requireAuth, requireDocumentAccess('supervisor'), 
 router.get('/:id/activity', requireAuth, requireDocumentAccess('viewer'), (req, res, next) => {
     try {
         if (req.visitorView) return res.status(403).json({ error: 'Access denied' });
-        const page = Math.max(1, parseInt(req.query.page || '1'));
+        const page = pageNumber(req.query.page);
         const limit = 20;
         const full = meetsLevel(req.userAccessLevel, 'supervisor', req);
         const activity = getAll(

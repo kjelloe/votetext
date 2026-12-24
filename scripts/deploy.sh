@@ -128,7 +128,7 @@ fi
 ls /etc/cron.d/votetext-backup >/dev/null 2>&1 && ok "nightly backup cron present" || warn "no /etc/cron.d/votetext-backup"
 ls /etc/cron.d/votetext-offsite >/dev/null 2>&1 && ok "offsite backup cron present" || warn "no offsite backup cron — backups live only on this VM"
 
-grep -qs 'client_max_body_size' /etc/nginx/sites-enabled/* && ok "nginx client_max_body_size set" || warn "nginx client_max_body_size not set (1 MB default rejects large documents)"
+grep -qs 'client_max_body_size' /etc/nginx/sites-enabled/* && ok "nginx client_max_body_size set" || warn "nginx client_max_body_size not set (1 MB default rejects large documents; the studio needs 40m under /studio/)"
 grep -qs 'limit_req' /etc/nginx/sites-enabled/* && ok "nginx rate limit on /api/auth" || warn "no nginx rate limit on /api/auth (the app limits per address itself)"
 systemctl is-active --quiet certbot.timer 2>/dev/null && ok "certbot renewal timer active" || warn "certbot.timer not active"
 grep -qs '^APT::Periodic::Unattended-Upgrade "1"' /etc/apt/apt.conf.d/20auto-upgrades && ok "unattended security upgrades on" || warn "unattended-upgrades not enabled"

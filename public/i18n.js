@@ -658,6 +658,7 @@ const I18N = {
         "default_access must be viewer, commenter, proposer, or voter": "default_access må være viewer, commenter, proposer eller voter",
         "lines_per_page must be a positive whole number or \"auto\"": "lines_per_page må være et positivt helt tall eller \"auto\"",
         "skip_empty_pages must be true or false": "skip_empty_pages må være true eller false",
+        "allow_anonymous_view must be true or false": "allow_anonymous_view må være true eller false",
         "Internal server error": "Intern serverfeil",
         "Request failed": "Forespørselen mislyktes",
     },

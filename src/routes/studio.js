@@ -70,8 +70,8 @@ function takeInfo(file) {
 }
 
 router.get('/:token/takes.json', (req, res) => {
-    const { scenario, lang } = req.query;
-    const chapters = chaptersOf(String(scenario), String(lang));
+    const scenario = String(req.query.scenario), lang = String(req.query.lang);
+    const chapters = chaptersOf(scenario, lang);
     if (!chapters) return res.status(404).json({ error: 'Not found' });
     const takes = {};
     for (const ch of chapters) {

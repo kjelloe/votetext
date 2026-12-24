@@ -13,7 +13,8 @@ const router = Router();
 router.get('/', requireAuth, (req, res, next) => {
     try {
         applyVotingSchedules();
-        const page = Math.max(1, parseInt(req.query.page || '1'));
+        const parsedPage = parseInt(req.query.page);
+        const page = Number.isSafeInteger(parsedPage) && parsedPage >= 1 && parsedPage <= 1000000 ? parsedPage : 1;
         const mine = req.query.mine === 'true';
         // ?since=<iso> is the poll: only rows newer than the client's newest, up to 100 (Phase W.5)
         const since = typeof req.query.since === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(req.query.since) ? req.query.since : null;

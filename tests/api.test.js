@@ -4251,3 +4251,183 @@ test('AL10: the document list carries the status; the proposal list is in docume
     const vs = await req('GET', `/documents/${d}/variants`, { cookie: sessionCookie });
     assert.deepEqual(vs.data.variants.map(v => v.id), [earlier, later]);
 });
+
+// ============================================================================
+// Group AM — Security audit 2026-12-24 (sessions, misuse posture, bad types)
+// ============================================================================
+
+const AM_TEXT = 'Alpha beta gamma delta.\nSecond line of words.';
+async function amRaw(method, urlPath, { body, type, cookie } = {}) {
+    const headers = {};
+    if (type) headers['Content-Type'] = type;
+    if (cookie) headers['Cookie'] = cookie;
+    const r = await fetch(BASE + urlPath, { method, headers, body });
+    return { status: r.status, text: await r.text(), setCookie: r.headers.get('set-cookie') || '' };
+}
+
+test('AM1: the session cookie is HttpOnly, SameSite=Lax and expires with the session; logout clears it and the old value is dead', async () => {
+    await req('POST', '/auth/request-otp', { body: { email: 'am-cookie@test.com' } });
+    const login = await amRaw('POST', '/auth/verify-otp', { body: JSON.stringify({ email: 'am-cookie@test.com', code: latestOtp('am-cookie@test.com').code }), type: 'application/json' });
+    assert.equal(login.status, 200);
+    assert.match(login.setCookie, /^session_id=[0-9a-f]{64}\.[0-9a-f]{64};/, 'random id plus HMAC signature');
+    assert.match(login.setCookie, /; HttpOnly/);
+    assert.match(login.setCookie, /; SameSite=Lax/);
+    assert.match(login.setCookie, /; Max-Age=3600;/, 'SESSION_LIFETIME_HOURS=1 in the test environment');
+    assert.match(login.setCookie, /; Path=\//);
+    const cookie = login.setCookie.split(';')[0];
+    assert.equal((await req('GET', '/auth/me', { cookie })).status, 200);
+    const out = await amRaw('POST', '/auth/logout', { cookie });
+    assert.equal(out.status, 200);
+    assert.match(out.setCookie, /^session_id=;.*Expires=Thu, 01 Jan 1970/);
+    assert.equal((await req('GET', '/auth/me', { cookie })).status, 401, 'the session row is gone, not just the cookie');
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE session_id = ?").get(cookie.slice('session_id='.length).split('.')[0]).n, 0);
+});
+
+test('AM2: a deactivated account loses its live sessions at once and cannot sign in again', async () => {
+    const cookie = await loginAs('am-off@test.com');
+    assert.equal((await req('GET', '/auth/me', { cookie })).status, 200);
+    db.prepare("UPDATE users SET is_active = 0 WHERE email = 'am-off@test.com'").run();
+    assert.equal((await req('GET', '/auth/me', { cookie })).status, 401, 'is_active is checked on every request');
+    await req('POST', '/auth/request-otp', { body: { email: 'am-off@test.com' } });
+    const again = await req('POST', '/auth/verify-otp', { body: { email: 'am-off@test.com', code: latestOtp('am-off@test.com').code } });
+    assert.equal(again.status, 403);
+    assert.equal(again.data.error, 'Account disabled');
+    db.prepare("UPDATE users SET is_active = 1 WHERE email = 'am-off@test.com'").run();
+});
+
+test('AM3: only JSON bodies are read — a cross-site form or text/plain post carrying valid fields writes nothing', async () => {
+    const before = db.prepare('SELECT COUNT(*) AS n FROM documents').get().n;
+    const asText = await amRaw('POST', '/documents', { body: JSON.stringify({ title: 'AM3', text: AM_TEXT }), type: 'text/plain', cookie: sessionCookie });
+    assert.equal(asText.status, 400);
+    const asForm = await amRaw('POST', '/documents', { body: 'title=AM3&text=hello', type: 'application/x-www-form-urlencoded', cookie: sessionCookie });
+    assert.equal(asForm.status, 400);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM documents').get().n, before);
+    const d = await alDoc('AM3 doc', AM_TEXT);
+    const v = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'AAAA', title: 'AM3 v' });
+    const vote = await amRaw('POST', `/variants/${v}/vote`, { body: 'vote_value=1', type: 'application/x-www-form-urlencoded', cookie: sessionCookie });
+    assert.equal(vote.status, 400);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM votes WHERE variant_id = ?').get(v).n, 0);
+});
+
+test('AM4: dotfiles and files outside public/ are never served — the shell answers, and /api unknowns are JSON 404s', async () => {
+    const site = BASE.replace(/\/api$/, '');
+    const shell = await (await fetch(`${site}/no/such/page`)).text();
+    assert.match(shell, /<title>/);
+    for (const p of ['/.env', '/.git/config', '/package.json', '/schema.sql', '/data/votetext.db', '/src/server.js']) {
+        const r = await fetch(`${site}${p}`);
+        assert.equal(r.status, 200, p);
+        assert.equal(await r.text(), shell, `${p} answers with the app shell, not the file`);
+    }
+    const api = await req('GET', '/nope', { cookie: sessionCookie });
+    assert.equal(api.status, 404);
+    assert.deepEqual(api.data, { error: 'Not found' });
+});
+
+test('AM5: studio listing with array or object query values is a 404, not a 500', async () => {
+    const site = BASE.replace(/\/api$/, '');
+    fs.writeFileSync(process.env.STUDIO_FILE, STUDIO_TOKEN + '\n');
+    try {
+        for (const [q, want] of [['scenario[]=oslo&lang=no', 200], ['scenario=oslo&lang[]=no', 200], ['scenario[a]=oslo&lang=no', 404], ['scenario=oslo', 404], ['scenario=../oslo&lang=no', 404]]) {
+            const r = await fetch(`${site}/studio/${STUDIO_TOKEN}/takes.json?${q}`);
+            assert.equal(r.status, want, q);
+        }
+        assert.equal((await fetch(`${site}/studio/${STUDIO_TOKEN}/takes.json?scenario=oslo&lang=no`)).status, 200);
+    } finally {
+        fs.rmSync(process.env.STUDIO_FILE, { force: true });
+    }
+});
+
+test('AM6: allow_anonymous_view must be a boolean — a truthy string no longer opens a document to visitors', async () => {
+    const r = await req('POST', '/documents', { body: { title: 'AM6', text: AM_TEXT, settings: { allow_anonymous_view: 'yes' } }, cookie: sessionCookie });
+    assert.equal(r.status, 400);
+    assert.equal(r.data.error, 'allow_anonymous_view must be true or false');
+    const d = await alDoc('AM6 ok', AM_TEXT, { settings: { allow_anonymous_view: true } });
+    const p = await req('PATCH', `/documents/${d}`, { body: { settings: { allow_anonymous_view: 1 } }, cookie: sessionCookie });
+    assert.equal(p.status, 400);
+    assert.equal((await req('GET', `/documents/${d}`)).status, 200, 'still open to visitors with the boolean');
+    db.prepare("UPDATE documents SET settings = json_set(settings, '$.allow_anonymous_view', 'yes') WHERE id = ?").run(d);
+    const heal = await req('PATCH', `/documents/${d}`, { body: { title: 'AM6 healed' }, cookie: sessionCookie });
+    assert.equal(heal.status, 200, 'a legacy string value does not block edits');
+    assert.equal(JSON.parse(heal.data.document.settings).allow_anonymous_view, true, 'the stored value is now a boolean');
+});
+
+let amDocId, amBobVarId;
+test('AM7: a proposer demoted to viewer can no longer edit, share or withdraw their own proposals', async () => {
+    amDocId = await alDoc('AM7 demote', AM_TEXT);
+    const bobMe = await req('GET', '/auth/me', { cookie: viewerCookie });
+    const invite = await req('POST', `/documents/${amDocId}/access`, { body: { email: bobMe.data.user.email, access_level: 'proposer' }, cookie: sessionCookie });
+    assert.equal(invite.status, 201);
+    const v = await req('POST', `/documents/${amDocId}/variants`, { body: { operation: 'replace', char_start: 0, char_end: 5, new_text: 'BBBB', title: 'AM7 bob', rationale: 'AM7' }, cookie: viewerCookie });
+    assert.equal(v.status, 201, JSON.stringify(v.data));
+    amBobVarId = v.data.variant.id;
+    assert.equal((await req('PATCH', `/variants/${amBobVarId}`, { body: { title: 'AM7 bob edit' }, cookie: viewerCookie })).status, 200);
+    assert.equal((await req('PATCH', `/documents/${amDocId}/access/${bobMe.data.user.id}`, { body: { access_level: 'viewer' }, cookie: sessionCookie })).status, 200);
+    for (const [method, p, body] of [['PATCH', `/variants/${amBobVarId}`, { title: 'AM7 after demotion' }], ['PATCH', `/variants/${amBobVarId}/share`, { allow_anonymous_share: 1 }], ['DELETE', `/variants/${amBobVarId}`, undefined]]) {
+        const r = await req(method, p, { body, cookie: viewerCookie });
+        assert.equal(r.status, 403, `${method} ${p}`);
+        assert.equal(r.data.error, 'Access denied');
+    }
+    const row = db.prepare('SELECT title, status, allow_anonymous_share FROM variants WHERE id = ?').get(amBobVarId);
+    assert.deepEqual(row, { title: 'AM7 bob edit', status: 'pending', allow_anonymous_share: 0 });
+    assert.equal((await req('PATCH', `/documents/${amDocId}/access/${bobMe.data.user.id}`, { body: { access_level: 'proposer' }, cookie: sessionCookie })).status, 200);
+    assert.equal((await req('PATCH', `/variants/${amBobVarId}`, { body: { title: 'AM7 back' }, cookie: viewerCookie })).status, 200);
+});
+
+test('AM8: a signed-in outsider learns nothing from the supervisor and proposer routes — 403 before any status or ownership answer', async () => {
+    const outsider = await loginAs('am-outsider@test.com');
+    const d = await alDoc('AM8 private', AM_TEXT);
+    const v = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'CCCC', title: 'AM8 v' });
+    const probes = [
+        ['PATCH', `/variants/${v}/review-status`, { status: 'rejected' }, 'Supervisor access required'],
+        ['PATCH', `/variants/${v}/conflict-order`, { vote_order: 1 }, 'Supervisor access required'],
+        ['PATCH', `/variants/${v}/final-vote`, { yes: 1, no: 0 }, 'Supervisor access required'],
+        ['PATCH', `/variants/${v}`, { title: 'x' }, 'Access denied'],
+        ['PATCH', `/variants/${v}/share`, { allow_anonymous_share: 1 }, 'Access denied'],
+        ['DELETE', `/variants/${v}`, undefined, 'Access denied'],
+    ];
+    for (const [method, p, body, msg] of probes) {
+        const r = await req(method, p, { body, cookie: outsider });
+        assert.equal(r.status, 403, `${method} ${p}: ${JSON.stringify(r.data)}`);
+        assert.equal(r.data.error, msg, `${method} ${p} gives the access answer, not the document status or variant owner`);
+    }
+    const w = await req('DELETE', `/variants/${v}`, { cookie: sessionCookie });
+    assert.equal(w.status, 200);
+    const again = await req('DELETE', `/variants/${v}`, { cookie: outsider });
+    assert.equal(again.status, 403, 'a withdrawn variant answers the same to an outsider');
+});
+
+test('AM9: malformed numbers and objects in queries and bodies are 4xx, never 500', async () => {
+    const d = await alDoc('AM9 types', AM_TEXT);
+    const v = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'DDDD', title: 'AM9 v' });
+    for (const p of [`/documents/${d}/activity?page=abc`, `/documents/${d}/activity?page=-3`, `/documents/${d}/activity?page=99999999999999999999`, '/activity?page=99999999999999999999', `/documents/${d}/lines?page=abc`, `/documents/${d}/lines?page[]=2`, '/activity?page=abc', '/activity?page=1e400']) {
+        const r = await req('GET', p, { cookie: sessionCookie });
+        assert.equal(r.status, 200, p);
+    }
+    assert.equal((await req('GET', `/documents/${d}/lines?page=abc`, { cookie: sessionCookie })).data.page, 1);
+    assert.equal((await req('GET', `/documents/${d}/lines?line=abc`, { cookie: sessionCookie })).status, 404);
+    for (const parent of [{}, [], 'x', 1.5, true]) {
+        const r = await req('POST', `/variants/${v}/comments`, { body: { text: 'AM9', parent_comment_id: parent }, cookie: sessionCookie });
+        assert.equal(r.status, 422, JSON.stringify(parent));
+        assert.equal(r.data.error, 'Invalid parent comment');
+    }
+    for (const target of [{}, [], 'x', null]) {
+        const r = await req('POST', `/documents/${d}/copy-data`, { body: { target_doc_id: target, copy_variants: true }, cookie: sessionCookie });
+        assert.equal(r.status, 404, JSON.stringify(target));
+    }
+    const fork = await req('POST', `/variants/${v}/fork`, { body: { new_text: null, title: 'AM9 fork' }, cookie: sessionCookie });
+    assert.equal(fork.status, 201, JSON.stringify(fork.data));
+    assert.equal(fork.data.variant.new_text, 'DDDD', 'null means "keep the original text"');
+});
+
+test('AM10: the share flag is only set by true or 1 — the string "false" does not open a proposal', async () => {
+    const d = await alDoc('AM10 share', AM_TEXT);
+    const v = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'EEEE', title: 'AM10 v' });
+    for (const [value, want] of [['false', 0], ['yes', 0], [1, 1], [0, 0], [true, 1], ['1', 0]]) {
+        const r = await req('PATCH', `/variants/${v}/share`, { body: { allow_anonymous_share: value }, cookie: sessionCookie });
+        assert.equal(r.status, 200);
+        assert.equal(r.data.variant.allow_anonymous_share, want, JSON.stringify(value));
+    }
+    const comment = await req('POST', `/variants/${v}/comments`, { body: { text: 'AM10 logged in one transaction' }, cookie: sessionCookie });
+    assert.equal(comment.status, 201);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM activity_log WHERE variant_id = ? AND action = 'comment_added'").get(v).n, 1);
+});

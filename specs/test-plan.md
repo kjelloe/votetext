@@ -620,6 +620,23 @@ Also changed: the duplicate-relation test now runs on a fresh open document (the
 | AL9 | `POST /status {final_voting}` with two overlapping pending proposals and no conflict order | 200 — the green *Ready* button is a client rule, the resolve gate catches overlapping passes later |
 | AL10 | `GET /documents` entry; `GET /documents/:id/variants` after creating proposals out of order | `status` and `owner_name` present; proposals ordered by `char_start` |
 
+### Group AM — Security audit (2026-12-24)
+
+> Sessions, the cross-site posture, the file-system surface and the fixes from the audit in `plan-update.md` § Security audit. Q35 decisions are listed there.
+
+| # | Scenario | Expected |
+|---|----------|----------|
+| AM1 | `Set-Cookie` of `verify-otp`; `POST /auth/logout`; the old cookie again | `session_id=<64 hex>.<64 hex>; Max-Age=3600; Path=/; HttpOnly; SameSite=Lax`; logout clears the cookie and deletes the row; 401 afterwards |
+| AM2 | `is_active = 0` on a user with a live session; then a new code | 401 on `/auth/me` at once; `verify-otp` 403 `Account disabled` |
+| AM3 | `POST /documents` and `POST /vote` with valid fields as `text/plain` and as a form body | 400, nothing written — only JSON bodies are parsed |
+| AM4 | `GET /.env`, `/.git/config`, `/package.json`, `/schema.sql`, `/data/votetext.db`, `/src/server.js`; `GET /api/nope` | the app shell for each, never a file; `404 { error: 'Not found' }` |
+| AM5 | studio `takes.json` with `scenario[]=oslo`, `lang[]=no`, `scenario[a]=oslo`, no `lang`, `scenario=../oslo` | 200 for a one-element array (coerced), 404 for the rest — never 500 |
+| AM6 | `settings.allow_anonymous_view: 'yes'` on create; `1` on PATCH; a legacy string written straight into the row, then a title-only PATCH | 400 `allow_anonymous_view must be true or false`; `true` still opens the document to visitors; 200 and the stored value is now `true` |
+| AM7 | bob invited as proposer proposes and edits; lowered to viewer; raised again | edit 200; then PATCH, share and DELETE on his own proposal → 403 `Access denied`, the row unchanged; 200 again as proposer |
+| AM8 | a signed-in outsider on a private document: review-status, conflict-order, final-vote, edit, share, withdraw; again after the owner withdraws | 403 with the access message each time — no status or ownership answer |
+| AM9 | `?page=abc`, `-3`, `[]=2`, `1e400`, a 20-digit page on activity and lines; `?line=abc`; `parent_comment_id` `{}`/`[]`/`'x'`/`1.5`/`true`; `target_doc_id` `{}`/`[]`/`'x'`/`null`; fork with `new_text: null` | 200 and page 1; 404; 422 `Invalid parent comment`; 404; 201 with the original text |
+| AM10 | share flag `'false'`, `'yes'`, `1`, `0`, `true`, `'1'`; one comment | 0, 0, 1, 0, 1, 0; exactly one `comment_added` log row |
+
 ## Unit tests (`tests/unit.test.js`)
 
 > 45 tests: the pure helpers in `src/lib/text.js` and `src/lib/wav.js`, the committed voice-studio beats, plus the tutorial-script and tutorial-toolkit contracts (including the `tutorial/tts/` dev tools: scripts parse, shared `jobs.json` contract, never in the deploy's shipped items) — no DB, no server. Run as
