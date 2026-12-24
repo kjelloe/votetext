@@ -112,3 +112,26 @@ test('an auto-paged draft is edited as paged markdown with the keep-unnumbered c
     await expect(beta).toHaveText('Beta<br>continued');
     await expect(beta.locator('br')).toHaveCount(1);
 });
+
+test('voting → open with "Clear them" removes the tallies and unlocks editing', async ({ page }) => {
+    const docId = await createDoc('Lifecycle clear', 'Alpha beta gamma.\nDelta epsilon zeta.');
+    const varId = await createVariant(docId, { char_start: 0, char_end: 5, new_text: 'Omega', title: 'Cleared proposal' });
+    await setStatus(docId, 'voting');
+    await setStatus(docId, 'final_voting');
+    await apireq('PATCH', `/variants/${varId}/final-vote`, { body: { yes: 4, no: 1, abstain: 0 }, cookie: aliceCookie() });
+    await setStatus(docId, 'voting');
+
+    await page.goto(`/#/documents/${docId}`);
+    await page.locator('#doc-status-btn').click();
+    const choice = page.locator('#modal-content #tallies-choice');
+    await expect(choice).toBeVisible();
+    await choice.locator('input[value="clear"]').check();
+    await page.locator('#modal-content button[data-status="open"]').click();
+    await expect(page.locator('.status-badge.status-open').first()).toBeVisible();
+
+    await page.goto(`/#/variants/${varId}`);
+    await expect(page.locator('#edit-variant-btn')).toBeVisible();
+    await expect(page.locator('#variant-locked-note')).toHaveCount(0);
+    const v = (await apireq('GET', `/variants/${varId}`, { cookie: aliceCookie() })).variant;
+    expect(v.final_yes).toBeNull();
+});

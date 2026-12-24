@@ -167,6 +167,7 @@ All data lives in a single SQLite file (`data/votetext.db`). The schema is defin
 | `POST` | `/api/auth/verify-otp` | Verify OTP and create session |
 | `POST` | `/api/auth/logout` | Destroy session |
 | `GET`  | `/api/auth/me` | Get current user info + client config |
+| `GET`  | `/api/auth/config` | Client config without a session (default language, tutorial videos, defaults) |
 | `PATCH` | `/api/auth/profile` | Update display name, organisation, searchability |
 | `GET`  | `/api/auth/search` | Search users by name/email/organisation (3+ chars; non-searchable/protected excluded). Only creators, superadmins, or supervisor+ on `?document_id=` |
 
@@ -270,6 +271,17 @@ Text fields are capped server-side (`src/lib/limits.js`): title 200, description
 
 ---
 
+#### Voice studio (UC-36, only while the `STUDIO` token file exists)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET`  | `/studio/<token>/` | The recording page (`src/studio/`) |
+| `GET`  | `/studio/<token>/takes.json?scenario&lang` | Stored takes with duration and size |
+| `GET`  | `/studio/<token>/takes/:scenario/:lang/:file` | Replay a stored take |
+| `PUT`  | `/studio/<token>/takes/:scenario/:lang/:file` | Store a take (16-bit mono WAV, 44.1/48 kHz, 0.3–300 s) |
+
+Without the token file every `/studio/…` URL behaves like an unknown page.
+
 ### Setup
 
 #### Prerequisites
@@ -361,6 +373,7 @@ votetext/
 │   └── votetext.db
 ├── scripts/
 │   ├── init-db.js          # Create database from schema.sql
+│   ├── grant-role.js       # Grant creator/superadmin from the shell
 │   ├── migrate.js          # Bring an existing database in line with schema.sql (idempotent, one transaction)
 │   ├── backup-pull.sh      # Fresh backup on the server + rsync of every backup to ~/votetext-backups, integrity check (npm run backup:pull)
 │   ├── lockdown.sh         # Close/reopen the site: MAINTENANCE file → 503 + bilingual notice (npm run lockdown -- on|off|status)
@@ -381,6 +394,8 @@ votetext/
 │   ├── lib/
 │   │   ├── text.js         # Pure helpers: text import, variant merge, thresholds, resolve outcomes (unit-tested)
 │   │   ├── wav.js          # WAV header check for uploaded takes (unit-tested)
+│   │   ├── limits.js       # checkText(): caps for every stored string
+│   │   ├── cooldown.js     # Per-user proposal and comment cooldowns
 │   │   └── mail.js         # sendMail() — single Resend entry point
 │   ├── middleware/
 │   │   ├── auth.js         # Session validation middleware
@@ -393,11 +408,16 @@ votetext/
 │       ├── comments.js     # Comment edit/delete + moderation hide/unhide (standalone path)
 │       ├── activity.js     # Activity feed
 │       ├── users.js        # Superadmin user list + protection management
+│       ├── suggestions.js  # Improvement suggestions (POST any member, GET superadmin)
 │       └── studio.js       # Voice studio: token check, page, beats, take upload/list/replay (only while the STUDIO file exists)
 │   └── studio/             # The voice studio page (index.html, studio.js, studio.css, recorder-worklet.js, beats.json), never served without the token
 ├── specs/
 │   ├── localization-plan.md # Norwegian + English interface: decisions, glossary, phases L.1–L.5
 │   ├── test-plan.md        # Test scenarios (automated + manual checklist)
+│   ├── user-stories.md     # US-1 … US-20 with the Playwright coverage map
+│   ├── manual-validation.md # What only a person can check, with sign-off rows
+│   ├── voiceover-service.md # Voice-over service design (parked)
+│   ├── tutorial-norwegian-tts.md # Chatterbox voice clone for the Norwegian narration
 │   ├── use-cases.md        # Detailed user flows (UC-1 …)
 │   ├── tutorial-video-script.md  # Video walkthrough script (EN; .no.md for Norwegian; .oslo.md/.oslo.no.md for the Oslo scenario, with its production record)
 │   └── tutorial-norwegian-recording.md  # Step by step: recording the Norwegian narration takes
@@ -408,6 +428,7 @@ votetext/
 │   ├── migrate.test.js     # Upgrades databases built from historical schemas (tests/fixtures/)
 │   ├── deploy.test.js      # Contracts between deploy.sh and the cloud-init templates (sudoers, unit, placeholders)
 │   ├── deploy/run-local.sh # End-to-end run of deploy.sh against a stand-in server (npm run test:deploy)
+│   ├── fixtures/           # Historical schema.sql versions for the migration tests (never edit)
 │   └── e2e/                # Playwright browser tests (own server + isolated DB)
 └── public/
     ├── index.html          # Single-page application
@@ -555,7 +576,8 @@ sqlite3 /opt/votetext/data/votetext.db "VACUUM INTO '/home/<DEPLOY_USER>/backups
 - [x] Configurable majority thresholds (UC-17) — simple / absolute / ⅔ / ¾; per-document default in settings with per-proposal override during the vote
 - [x] Fork a variant (UC-16) — propose a new variant based on an existing one via the `based_on` relation
 - [x] Supervisor access role (UC-19) — between voter and editor; runs the voting process (review, conflicts, tallies, voting-cycle transitions, invites up to own level) without document-editing rights
-- [x] Playwright e2e suite (`npm run test:e2e`) — 140 tests covering all 20 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Playwright e2e suite (`npm run test:e2e`) — 160 tests covering all 20 user stories plus XSS, regression, lifecycle, markdown, export and feedback specs: login + profile modal, navigation, comments, propose/edit/withdraw, voting (incl. retract), share, review + conflicts, final-vote tallies + thresholds, resolved exports
+- [x] Coverage and accessibility pass (2026-12-24): API group AL for the story steps no test asserted, 20 browser tests for the remaining step gaps, labels/aria/live region/skip link/touch targets — `plan-update.md` § Coverage and UX pass
 - [x] Access hardening + guard rails (2026-07-11) — single `resolveAccessLevel()` decision for every access check (closed a read hole in `/lines`/`/text`/`/variants`), superadmin acts as document admin everywhere, drafts never readable via `default_access`; read-access matrix tests (Group Y), pure-helper unit tests (`src/lib/text.js`), OTP/session expiry tests, backend↔frontend threshold sync contract
 - [x] Resolved text readable by all participants (US-10 alignment, 2026-07-11) — viewer+ on `resolved`/`archived` docs; final-voting preview stays supervisor+
 - [x] Comment editing UI (UC-20, 2026-07-11) — inline author edit within the window, "edited" marker, reply-grace window and "parent comment was edited" hint, previous text kept in the activity log

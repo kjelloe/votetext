@@ -1247,4 +1247,4 @@ A reader without a session sees who took part only as an initial: proposer names
 
 ## Planned / future use cases
 
-Phase L.5 of the Norwegian interface (`specs/localization-plan.md`: Norwegian default on production, `DEFAULT_LANG=no`) is the open work on UC-33. All specced use cases are implemented in the API. The open UI gaps against them (supervisor buttons, profile modal trigger, access-level editing, "based on" display, line tooltip) and their order are tracked in `plan-update.md`, phase 3.
+No planned use case is open: every specced use case is implemented and covered by API and browser tests (`specs/test-plan.md`). Open decisions live in `plan-update.md` as Q34 (visitor access to the resolved text, who may take the paged markdown, a server gate for final voting, a proposal count on the list cards); the deferred interface items are listed under *Coverage and UX pass (2026-12-24)* there.

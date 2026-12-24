@@ -6,14 +6,14 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { createDoc, createVariant, AUTH_DIR } = require('./helpers');
+const { apireq, aliceCookie, createDoc, createVariant, AUTH_DIR } = require('./helpers');
 
 test.use({ storageState: path.join(AUTH_DIR, 'alice.json') });
 
-let varId;
+let docId, varId;
 
 test.beforeAll(async () => {
-    const docId = await createDoc('US-3 Comment doc', 'Comment on the first line.\nSecond line filler.');
+    docId = await createDoc('US-3 Comment doc', 'Comment on the first line.\nSecond line filler.');
     varId = await createVariant(docId, { char_start: 0, char_end: 7, new_text: 'Discuss', title: 'US-3 discussable' });
 });
 
@@ -55,4 +55,23 @@ test('delete own reply — removed from the thread', async ({ page }) => {
     page.on('dialog', d => d.accept());
     await reply.locator('.delete-comment-btn').click();
     await expect(page.locator('.reply', { hasText: 'An indented reply' })).toHaveCount(0);
+});
+
+test('US-3 step 6: another user replies; the reply shows beneath the comment with their name', async ({ browser, page }) => {
+    await apireq('POST', `/documents/${docId}/access`, { body: { email: 'bob@e2e.test', access_level: 'commenter' }, cookie: aliceCookie() });
+    const bob = await browser.newContext({ storageState: path.join(AUTH_DIR, 'bob.json') });
+    const bp = await bob.newPage();
+    await bp.goto(`/#/variants/${varId}`);
+    const comment = bp.locator('.comment', { hasText: 'First e2e comment' });
+    await comment.locator('.reply-btn').click();
+    await comment.locator('textarea').fill('Bob agrees');
+    await comment.locator('.post-reply-btn').click();
+    await expect(comment.locator('.comment-replies .reply', { hasText: 'Bob agrees' })).toBeVisible();
+    await bob.close();
+
+    await page.goto(`/#/variants/${varId}`);
+    const reply = page.locator('.comment-replies .reply', { hasText: 'Bob agrees' });
+    await expect(reply).toBeVisible();
+    await expect(reply.locator('.comment-author').first()).toContainText('bob');
+    await expect(reply.locator('.edit-comment-btn')).toHaveCount(0);
 });

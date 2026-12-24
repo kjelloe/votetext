@@ -146,7 +146,7 @@ function showToast(msg, link, dismissSeconds) {
     const toast = el('div', { class: 'toast', id });
     const linkHtml = link && typeof link === 'object' ? ` <a href="${esc(link.href)}" class="toast-link">${esc(link.label || t('Open'))}</a>`
         : link ? ` <a href="#/documents/${esc(link)}" class="toast-link">${t('View')}</a>` : '';
-    toast.innerHTML = `<span>${esc(msg)}</span>${linkHtml}<button class="toast-dismiss" title="${t('Dismiss')}">×</button>`;
+    toast.innerHTML = `<span>${esc(msg)}</span>${linkHtml}<button class="toast-dismiss" title="${t('Dismiss')}" aria-label="${t('Dismiss')}">×</button>`;
     container.append(toast);
     toast.querySelector('.toast-dismiss').addEventListener('click', () => toast.remove());
     const a = toast.querySelector('.toast-link');
@@ -242,7 +242,7 @@ function openModal(contentHtml, title = '') {
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('tabindex', '-1');
     if (title) box.setAttribute('aria-labelledby', 'modal-title'); else box.removeAttribute('aria-labelledby');
-    document.getElementById('modal-close').onclick = closeModal;
+    document.getElementById('modal-close').onclick = closeModal; document.getElementById('modal-close').setAttribute('aria-label', t('Close'));
     overlay.onclick = e => { if (e.target === overlay) requestCloseModal(); };
     content.addEventListener('click', e => { if (e.target.closest('.modal-cancel')) closeModal(); });
     modalInitial = new Map([...content.querySelectorAll(MODAL_TEXT)].map(n => [n, n.value]));
@@ -339,7 +339,7 @@ async function router() {
     for (const [pattern, handler] of routes) {
         const m = hash.match(pattern);
         if (m) {
-            setMain(el('div', { class: 'loading-spinner' }, t('Loading…')));
+            setMain(el('div', { class: 'loading-spinner', role: 'status' }, t('Loading…')));
             try { await handler(m); } catch (err) {
                 // A shared link opened without a session: sign in, then come back here
                 if (!state.user && (err.status === 401 || err.status === 403)) { state.afterLogin = hash; location.hash = '#/login'; return; }
@@ -1087,7 +1087,7 @@ function openProposeModal(doc, selection, onCreated) {
     openModal(`
         ${selPreview}
         <div class="form-group">
-            <label>${t('Operation')}</label>
+            <label for="op-type">${t('Operation')}</label>
             <select id="op-type">
                 <option value="replace">${t('Replace')}</option>
                 <option value="insert">${t('Insert')}</option>
@@ -1095,19 +1095,19 @@ function openProposeModal(doc, selection, onCreated) {
             </select>
         </div>
         <div class="form-group" id="new-text-group">
-            <label>${t('New text')}</label>
+            <label for="new-text">${t('New text')}</label>
             <textarea id="new-text" placeholder="${t('Replacement or inserted text')}"></textarea>
         </div>
         <div class="form-group">
-            <label>${t('Title')} <span class="text-muted">${t('(brief summary)')}</span></label>
+            <label for="var-title">${t('Title')} <span class="text-muted">${t('(brief summary)')}</span></label>
             <input type="text" id="var-title" placeholder="${t('What does this change do?')}">
         </div>
         <div class="form-group">
-            <label>${t('Rationale')} <span class="text-muted">${t('(optional)')}</span></label>
+            <label for="var-rationale">${t('Rationale')} <span class="text-muted">${t('(optional)')}</span></label>
             <textarea id="var-rationale" style="min-height:80px" placeholder="${t('Why is this change needed?')}"></textarea>
         </div>
         <div class="selection-info">${esc(selInfo)}</div>
-        <p id="propose-err" class="error-msg" style="display:none"></p>
+        <p id="propose-err" class="error-msg" role="alert" style="display:none"></p>
         <div class="form-actions">
             <button id="propose-submit" class="btn btn-primary" ${hasSelection ? '' : 'disabled'}>${t('Submit proposal')}</button>
             <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
@@ -1264,7 +1264,7 @@ async function viewVariant(variantId) {
                         <button id="preview-prop-btn" class="btn btn-ghost btn-sm">${t('Proposed')}</button>
                         <span class="text-muted" style="font-size:0.8125rem">${t('In context')}</span>
                     </div>
-                    <div class="flex gap-1 items-center">
+                    <div class="flex gap-1 items-center flex-wrap">
                         ${contextLines ? `<button id="preview-context-btn" class="btn btn-ghost btn-sm" title="${t('Show the lines around the change')}">${t('Show {n} lines around', { n: esc(String(contextLines)) })}</button>` : ''}
                         ${doc ? `<button id="preview-goto-btn" class="btn btn-ghost btn-sm">${t('Go to document ↗')}</button>` : ''}
                     </div>
@@ -1301,11 +1301,11 @@ async function viewVariant(variantId) {
             </div>
             ${hasLevel(doc, 'commenter') ? `
                 <div class="mt-2" id="comment-form">
-                    <textarea id="comment-text" class="comment-form" placeholder="${t('Add a comment…')}"></textarea>
+                    <textarea id="comment-text" class="comment-form" aria-label="${t('Add a comment…')}" placeholder="${t('Add a comment…')}"></textarea>
                     <div class="flex gap-1 mt-1">
                         <button id="post-comment-btn" class="btn btn-primary btn-sm">${t('Post comment')}</button>
                     </div>
-                    <p id="comment-err" class="error-msg" style="display:none"></p>
+                    <p id="comment-err" class="error-msg" role="alert" style="display:none"></p>
                 </div>` : `<p class="text-muted mt-2">${state.user ? t('Commenter access is required to post.') : t('Log in to comment.')}</p>`}
         </div>
     `;
@@ -1327,7 +1327,7 @@ async function viewVariant(variantId) {
     document.getElementById('share-variant-btn').addEventListener('click', () => {
         const shareUrl = location.origin + '/#/variants/' + variantId;
         const isProposer = state.user && v.proposed_by === state.user.id;
-        openModal(`<div class="form-group"><label>${t('Share link')}</label><div class="flex gap-1"><input id="share-url" value="${esc(shareUrl)}" readonly style="flex:1"><button id="share-copy-btn" class="btn btn-primary btn-sm">${t('Copy')}</button></div></div>${isProposer?`<label style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem"><input type="checkbox" id="share-anon-cb"${v.allow_anonymous_share?' checked':''}> ${t('Allow anyone to view this proposal without logging in')}</label>`:''}`, t('Share proposal'));
+        openModal(`<div class="form-group"><label for="share-url">${t('Share link')}</label><div class="flex gap-1"><input id="share-url" value="${esc(shareUrl)}" readonly style="flex:1"><button id="share-copy-btn" class="btn btn-primary btn-sm">${t('Copy')}</button></div></div>${isProposer?`<label style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem"><input type="checkbox" id="share-anon-cb"${v.allow_anonymous_share?' checked':''}> ${t('Allow anyone to view this proposal without logging in')}</label>`:''}`, t('Share proposal'));
         document.getElementById('share-copy-btn').onclick = () => { navigator.clipboard.writeText(shareUrl).catch(()=>{}); showToast(t('Link copied!'), null, 3); closeModal(); };
         if (isProposer) document.getElementById('share-anon-cb').addEventListener('change', async function() {
             try { await api('PATCH', `/variants/${variantId}/share`, { allow_anonymous_share: this.checked?1:0 }); v.allow_anonymous_share = this.checked?1:0; } catch {}
@@ -1594,10 +1594,10 @@ function renderVoteSection(v, myVote, canVote = true, note = '') {
     const isAbstain = myVote === 0;
     const dis = canVote ? '' : ' disabled';
     return `
-        <div class="vote-section">
-            <button class="vote-btn ${isFor ? 'active-for' : ''}" data-value="1"${dis}>▲ ${t('For')} <strong>${esc(v.votes_for)}</strong></button>
-            <button class="vote-btn ${isAgainst ? 'active-against' : ''}" data-value="-1"${dis}>▼ ${t('Against')} <strong>${esc(v.votes_against)}</strong></button>
-            <button class="vote-btn ${isAbstain ? 'active-abstain' : ''}" data-value="0"${dis}>◆ ${t('Abstain')} <strong>${esc(v.votes_abstain)}</strong></button>
+        <div class="vote-section" role="group" aria-label="${t('Your vote')}">
+            <button class="vote-btn ${isFor ? 'active-for' : ''}" data-value="1" aria-pressed="${isFor}"${dis}><span aria-hidden="true">▲</span> ${t('For')} <strong>${esc(v.votes_for)}</strong></button>
+            <button class="vote-btn ${isAgainst ? 'active-against' : ''}" data-value="-1" aria-pressed="${isAgainst}"${dis}><span aria-hidden="true">▼</span> ${t('Against')} <strong>${esc(v.votes_against)}</strong></button>
+            <button class="vote-btn ${isAbstain ? 'active-abstain' : ''}" data-value="0" aria-pressed="${isAbstain}"${dis}><span aria-hidden="true">◆</span> ${t('Abstain')} <strong>${esc(v.votes_abstain)}</strong></button>
             ${note ? `<span class="text-muted">${esc(note)}</span>` : ''}
         </div>`;
 }
@@ -1672,7 +1672,7 @@ function wireCommentActions(variantId) {
             if (existing) { existing.remove(); return; }
             const form = el('div', { id: `reply-form-${parentId}`, style: 'margin-top:.5rem' });
             form.innerHTML = `
-                <textarea style="width:100%;min-height:60px;border:1px solid var(--color-border);border-radius:var(--radius);padding:.5rem;font-family:var(--font-sans);font-size:.875rem" placeholder="${t('Write a reply…')}"></textarea>
+                <textarea class="comment-inline-text" aria-label="${t('Write a reply…')}" placeholder="${t('Write a reply…')}"></textarea>
                 <div class="flex gap-1 mt-1">
                     <button class="btn btn-primary btn-sm post-reply-btn" data-parent="${esc(parentId)}">${t('Reply')}</button>
                     <button class="btn btn-ghost btn-sm cancel-reply-btn">${t('Cancel')}</button>
@@ -1722,7 +1722,7 @@ function wireCommentActions(variantId) {
             const textEl = commentEl.querySelector('.comment-text');
             const form = el('div', { id: `edit-form-${id}`, style: 'margin-top:.5rem' });
             form.innerHTML = `
-                <textarea style="width:100%;min-height:60px;border:1px solid var(--color-border);border-radius:var(--radius);padding:.5rem;font-family:var(--font-sans);font-size:.875rem"></textarea>
+                <textarea class="comment-inline-text" aria-label="${t('Comment text')}"></textarea>
                 <div class="flex gap-1 mt-1">
                     <button class="btn btn-primary btn-sm save-edit-comment-btn" data-id="${esc(id)}">${t('Save')}</button>
                     <button class="btn btn-ghost btn-sm cancel-edit-comment-btn" data-id="${esc(id)}">${t('Cancel')}</button>
@@ -1777,10 +1777,10 @@ function wireCommentActions(variantId) {
 
 function openEditVariantModal(v) {
     openModal(`
-        <div class="form-group"><label>${t('Title')}</label><input type="text" id="edit-title" value="${esc(v.title)}"></div>
-        <div class="form-group"><label>${t('Rationale')}</label><textarea id="edit-rationale"></textarea></div>
-        <div class="form-group"><label>${t('New text')}</label><textarea id="edit-newtext"></textarea></div>
-        <p id="edit-err" class="error-msg" style="display:none"></p>
+        <div class="form-group"><label for="edit-title">${t('Title')}</label><input type="text" id="edit-title" value="${esc(v.title)}"></div>
+        <div class="form-group"><label for="edit-rationale">${t('Rationale')}</label><textarea id="edit-rationale"></textarea></div>
+        <div class="form-group"><label for="edit-newtext">${t('New text')}</label><textarea id="edit-newtext"></textarea></div>
+        <p id="edit-err" class="error-msg" role="alert" style="display:none"></p>
         <div class="form-actions">
             <button id="save-edit-btn" class="btn btn-primary">${t('Save')}</button>
             <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
@@ -1856,6 +1856,7 @@ async function renderActivity(mineOnly) {
 
 /* ===== Init ===== */
 document.getElementById('login-btn').addEventListener('click', () => { location.hash = '#/login'; });
+document.getElementById('skip-link').addEventListener('click', e => { e.preventDefault(); document.getElementById('app-main').focus(); });
 document.getElementById('logout-btn').addEventListener('click', async () => { await api('POST', '/auth/logout'); state.user = null; updateHeader(); location.hash = '#/login'; });
 document.getElementById('suggest-btn').addEventListener('click', () => openSuggestModal());
 

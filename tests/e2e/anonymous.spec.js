@@ -96,3 +96,14 @@ test('a visitor sees proposer and commenter names as an initial and asterisks, w
     await expect(page.locator('#app-main')).toContainText('proposed by Alice E2E');
     await expect(page.locator('.comment-author').first()).toHaveText('Alice E2E');
 });
+
+test('a visitor sees the owner\'s name in Document info and "Log in to vote" on the vote card', async ({ page }) => {
+    const docId = await createDoc('Visitor vote card', 'Visitors read this line.');
+    await apireq('PATCH', `/documents/${docId}`, { body: { settings: { allow_anonymous_view: true } }, cookie: aliceCookie() });
+    const varId = await createVariant(docId, { char_start: 0, char_end: 8, new_text: 'Members', title: 'Visitor vote proposal' });
+    await page.goto(`/#/documents/${docId}`);
+    await expect(page.locator('#doc-lines-container')).toContainText('Visitors read this line.');
+    await expect(page.locator('#app-main')).toContainText('Alice E2E');
+    await page.goto(`/#/variants/${varId}`);
+    await expect(page.getByText('Log in to vote')).toBeVisible();
+});

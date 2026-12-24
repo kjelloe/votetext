@@ -235,6 +235,12 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 - [ ] **Voice studio:** `npm run studio -- on` → open the printed URL in a private window: the Oslo chapters in Norwegian, the first beat text, **Spill inn** asks for the microphone once; a short take shows the waveform, a length line and, after **Lagre og gå videre**, «Lagret på serveren», a green beat and «1 av 51 innspilt»; reload keeps the mark and **Spill av** replays the stored take; the URL with the last character changed shows the ordinary app; `npm run studio -- status` lists one take; `npm run studio -- pull oslo no` brings `ch00-1.wav` into `tutorial/out/oslo/audio/no/`; `npm run studio -- off` → the URL shows the ordinary app (delete the test take from the server folder or re-record the beat later)
 - [ ] **Norwegian by default (L.5, later):** with `DEFAULT_LANG=no` on the server a fresh browser (no `vt_lang`) opens in Norwegian and the login page shows `<html lang="no">`
 
+## Accessibility pass (2026-12-24)
+
+- [ ] **Keyboard:** Tab once on any page → the *Skip to content* link appears top left; Enter lands in the main area. Tab through a proposal page: the vote buttons, Share, Fork and the comment form are all reachable, the focus ring is visible.
+- [ ] **Screen reader (VoiceOver on the phone or NVDA):** the vote card reads *Your vote, group*; a pressed vote reads *pressed*; after voting the toast is read out; a validation message under a form is read out; the modal close button reads *Close* (Norwegian: *Lukk*).
+- [ ] **Phone:** every small button (Share, Fork, Export, Manage access, the NO/EN toggle, the nav links) is comfortably tappable; the *Suggest improvements?* button does not cover the proposal list header or the bottom bar; the Original / Proposed / In context row wraps instead of clipping.
+
 ## Security review (2026-11-18)
 
 - [ ] Document in `voting`, signed in as a plain **proposer**: no Propose button, no bottom-bar Propose on the phone, drag-selecting text shows no toolbar; the same account on an `open` document still proposes
@@ -282,6 +288,7 @@ Playwright covers the toolbar with programmatic selections (Firefox mouse, Chrom
 | Norwegian by default (L.5) | | | |
 | Lockdown and backup pull (live) | | | |
 | Voice studio on/record/pull/off (live) | | | |
+| Accessibility pass (keyboard, screen reader, phone) | | | |
 | Tutorial video links | | | |
 | Security review 2026-11-18 | | | |
 | Lifecycle decisions 2026-11-18 (UC-27, UC-28) | | | |

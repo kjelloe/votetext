@@ -56,6 +56,7 @@ src/db.js           — single better-sqlite3 instance; getOne/getAll/run/transa
 src/lib/text.js     — pure helpers (applyVariantsToText, passesThreshold, decideOutcomes, escapeHtml, importText, importPagedText/exportPagedText for `lines_per_page: "auto"`); unit-tested; passesThreshold is mirrored in public/review.js and a contract test enforces sync
 src/lib/mail.js     — sendMail(): the only place that talks to Resend (client created on first send)
 src/lib/wav.js      — wavInfo() header check for uploaded narration takes, encodeWav() for test fixtures; pure
+src/lib/limits.js   — checkText(): the caps for every stored string; src/lib/cooldown.js — per-user proposal/comment cooldowns
 src/middleware/
     auth.js         — optionalAuth (attaches req.user), requireAuth, requireRole
     access.js       — resolveAccessLevel/meetsLevel (the ONLY access decision — all checks delegate here) + requireDocumentAccess(minLevel)
@@ -137,6 +138,10 @@ const label = t('Submit proposal'); const meta = t('line {n}', { n: esc(v.line_s
 // Show a control only when the server would allow the action — mirror the route's minLevel
 ${hasLevel(doc, 'supervisor') ? '<button id="doc-status-btn">Change status</button>' : ''}
 
+// Accessibility: every control gets an id and a <label for=> (or aria-label through t() when there is no visible label);
+// icon-only buttons get aria-label; toggles expose aria-pressed; error texts are <p class="error-msg" role="alert">;
+// no inline style= on new fields (use a class in style.css); the toast container is the live region, do not add another.
+
 // openModal() gives each modal a fresh #modal-content node — attach listeners after opening,
 // never to the overlay or document. It also moves focus in, closes on Escape (asking first when text was typed) and returns focus on
 // closeModal(); do not add per-modal key handlers. Re-render the current view with runRoute(), not by calling it.
@@ -176,7 +181,7 @@ Any transition to `resolved` goes through `resolveBlocker()` in `documents.js`: 
 
 ## Testing
 
-`npm test` runs five files under `node:test` (no extra deps): `tests/api.test.js` (integration, groups A–AK — see `specs/test-plan.md`), `tests/unit.test.js` (pure helpers in `src/lib/text.js` and `src/lib/wav.js`, the committed `src/studio/beats.json`, plus the EN/NO tutorial-cue contract and the `tutorial/lib` parser, WAV and SRT helpers), `tests/frontend.test.js` (cross-file contracts in `public/`) `tests/migrate.test.js` (upgrades databases built from the historical schemas in `tests/fixtures/` — never edit those) and `tests/deploy.test.js` (every `sudo` in `scripts/deploy.sh` must be allowed by the hardened sudoers; `backup-pull.sh`, `lockdown.sh` and `studio.sh` parse and only ever `sudo -n -u votetext`; the cloud-init templates' embedded scripts must parse). Browser tests are in `tests/e2e/` (`npm run test:e2e`). Key conventions:
+`npm test` runs five files under `node:test` (no extra deps): `tests/api.test.js` (integration, groups A–AL — see `specs/test-plan.md`), `tests/unit.test.js` (pure helpers in `src/lib/text.js` and `src/lib/wav.js`, the committed `src/studio/beats.json`, plus the EN/NO tutorial-cue contract and the `tutorial/lib` parser, WAV and SRT helpers), `tests/frontend.test.js` (cross-file contracts in `public/`) `tests/migrate.test.js` (upgrades databases built from the historical schemas in `tests/fixtures/` — never edit those) and `tests/deploy.test.js` (every `sudo` in `scripts/deploy.sh` must be allowed by the hardened sudoers; `backup-pull.sh`, `lockdown.sh` and `studio.sh` parse and only ever `sudo -n -u votetext`; the cloud-init templates' embedded scripts must parse). Browser tests are in `tests/e2e/` (`npm run test:e2e`). Key conventions:
 
 - **Never mock the database** — tests run against a real (ephemeral) SQLite file.
 - OTPs are retrieved directly from the test DB (`db.prepare(...).get()`), so SMTP is not required.

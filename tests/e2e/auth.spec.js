@@ -51,3 +51,30 @@ test('wrong code refused, Verify needs a code, profile rename updates the header
     await page.goto('/#/documents');
     await expect(page.locator('#send-btn')).toBeVisible();
 });
+
+test('the login card links the tutorial videos the server ships, and nothing when there are none', async ({ page, request }) => {
+    const body = await (await request.get('http://localhost:3001/api/auth/config')).json();
+    const cfg = body.config || body;
+    await page.goto('/#/login');
+    await expect(page.locator('#send-btn')).toBeVisible();
+    const links = page.locator('.login-tutorial a');
+    if (cfg.tutorial_videos && cfg.tutorial_videos.length) {
+        await expect(links).toHaveCount(cfg.tutorial_videos.length);
+        await expect(links.first()).toHaveAttribute('href', /^\/video\//);
+        await expect(links.first()).toHaveAttribute('target', '_blank');
+    } else {
+        await expect(page.locator('.login-tutorial')).toHaveCount(0);
+    }
+});
+
+test('the skip link moves focus into the main area without changing the route', async ({ page }) => {
+    await page.goto('/#/login');
+    await expect(page.locator('#send-btn')).toBeVisible();
+    await page.locator('#skip-link').focus();
+    await expect(page.locator('#skip-link')).toBeFocused();
+    await expect(page.locator('#skip-link')).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#\/login$/);
+    await expect(page.locator('#app-main')).toBeFocused();
+    await expect(page.locator('#send-btn')).toBeVisible();
+});

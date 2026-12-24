@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+    <a id="skip-link" class="btn btn-primary skip-link" href="#app-main" data-i18n="Skip to content">Skip to content</a>
     <header id="app-header">
         <div class="header-inner">
             <a href="#/documents" class="logo">VoteText</a>
@@ -36,8 +37,8 @@
         </div>
     </header>
 
-    <main id="app-main" role="main">
-        <div class="loading-spinner" data-i18n="Loading…">Loading…</div>
+    <main id="app-main" role="main" tabindex="-1">
+        <div class="loading-spinner" role="status" data-i18n="Loading…">Loading…</div>
     </main>
 
     <footer class="app-footer">
@@ -48,11 +49,11 @@
 
     <button id="suggest-btn" class="btn btn-primary fab hidden" type="button" data-i18n="Suggest improvements?">Suggest improvements?</button>
 
-    <div id="toast-container"></div>
+    <div id="toast-container" role="status" aria-live="polite"></div>
 
     <div id="modal-overlay" class="hidden">
         <div id="modal-box">
-            <button id="modal-close" class="btn btn-ghost modal-close-btn">&times;</button>
+            <button id="modal-close" class="btn btn-ghost modal-close-btn" aria-label="Close">&times;</button>
             <div id="modal-content"></div>
         </div>
     </div>

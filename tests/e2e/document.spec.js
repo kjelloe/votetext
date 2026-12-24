@@ -4,7 +4,7 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { apireq, aliceCookie, createDoc, AUTH_DIR } = require('./helpers');
+const { apireq, aliceCookie, createDoc, setStatus, AUTH_DIR } = require('./helpers');
 
 test.use({ storageState: path.join(AUTH_DIR, 'alice.json') });
 
@@ -58,4 +58,34 @@ test('delete document from the settings modal', async ({ page }) => {
     await expect(page.locator('.doc-card', { hasText: 'Doomed doc' })).toHaveCount(0);
     const list = await apireq('GET', '/documents', { cookie: aliceCookie() });
     expect(list.documents.some(d => d.id === docId)).toBe(false);
+});
+
+test('new document: a .md file chosen in the modal fills the text', async ({ page }) => {
+    await page.goto('/#/documents');
+    await page.locator('#create-doc-btn').click();
+    await page.locator('#new-doc-file').setInputFiles({ name: 'draft.md', mimeType: 'text/markdown', buffer: Buffer.from('# Heading\n\nBody line one.\nBody line two.') });
+    await expect(page.locator('#new-doc-text')).toHaveValue(/Body line one\./);
+    await page.locator('#new-doc-title').fill('From a file');
+    await page.locator('#create-doc-submit').click();
+    await expect(page).toHaveURL(/#\/documents\/\d+$/);
+    await expect(page.locator('#doc-lines-container')).toContainText('Body line one.');
+});
+
+test('a draft is invisible to an invited voter until it opens', async ({ browser }) => {
+    const docId = await createDoc('Hidden draft', 'Not yet for members.', []);
+    await apireq('POST', `/documents/${docId}/access`, { body: { email: 'bob@e2e.test', access_level: 'voter' }, cookie: aliceCookie() });
+    const bob = await browser.newContext({ storageState: path.join(AUTH_DIR, 'bob.json') });
+    const p = await bob.newPage();
+    await p.goto('/#/documents');
+    await expect(p.getByRole('heading', { name: 'Documents' })).toBeVisible();
+    await expect(p.locator('.doc-card', { hasText: 'Hidden draft' })).toHaveCount(0);
+    await p.goto(`/#/documents/${docId}`);
+    await expect(p.locator('.loading-spinner')).toHaveCount(0);
+    await expect(p.locator('#doc-lines-container')).toHaveCount(0);
+    await expect(p.locator('#app-main')).not.toContainText('Not yet for members.');
+
+    await setStatus(docId, 'open');
+    await p.goto('/#/documents');
+    await expect(p.locator('.doc-card', { hasText: 'Hidden draft' })).toBeVisible();
+    await bob.close();
 });

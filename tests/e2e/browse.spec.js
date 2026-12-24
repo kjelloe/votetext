@@ -92,3 +92,11 @@ test('"Not yet voted by me" is offered only while the document takes votes', asy
     await expect(page.locator('.doc-sidebar .proposal-filter option[value="unvoted"]')).toHaveCount(0);
     await expect(page.locator('.doc-sidebar .proposal-filter')).toHaveValue('all');
 });
+
+test('UC-25: the This page filter is remembered on this device', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}`);
+    await page.locator('.proposal-filter').selectOption('page');
+    await page.reload();
+    await expect(page.locator('.proposal-filter')).toHaveValue('page');
+    await expect(page.locator('.variant-card').first()).toBeVisible();
+});

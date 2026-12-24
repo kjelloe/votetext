@@ -800,7 +800,7 @@ async function viewDocumentReview(docId) {
             const tallyHtml = isFinalVoting && hasTally
                 ? `<div class="review-final-tally">✓ ${v.final_yes ?? 0} &nbsp;✗ ${v.final_no ?? 0} &nbsp;◯ ${v.final_abstain ?? 0}</div>`
                 : '';
-            card.innerHTML = `<div class="review-card-header"><span class="variant-num">#${esc(String(v.num))}</span><span class="review-card-title">${esc(v.title || t(v.operation))}</span>${oc ? `<span class="review-overlap-badge">⊕${oc}</span>` : ''}</div><div class="text-muted review-card-meta">${t('Lines {a}–{b}', { a: esc(String(v.line_start || '?')), b: esc(String(v.line_end || '?')) })} · ${esc(t(v.operation))} · ▲${v.votes_for} ▼${v.votes_against}</div>${tallyHtml}<div class="review-actions"><button class="review-btn review-btn-voting${isVoting ? ' review-btn-active' : ''}" data-action="pending">${t('VOTING')}</button><button class="review-btn review-btn-conflict${v.status === 'conflict' || suggestConflict ? ' review-btn-active' : ''}" data-action="conflict">${t('CONFLICT')}</button><button class="review-btn review-btn-danger${v.status === 'rejected' ? ' review-btn-active' : ''}" data-action="rejected">${t('NOT VOTING')}</button><button class="review-btn review-btn-danger${v.status === 'not_applicable' ? ' review-btn-active' : ''}" data-action="not_applicable">${t('Not applicable')}</button><button class="review-btn review-btn-danger${v.status === 'withdrawn' ? ' review-btn-active' : ''}" data-action="withdrawn">${t('Withdrawn')}</button></div><div class="review-threshold text-muted" style="font-size:.8rem;margin-top:.4rem">${t('Threshold')} <select class="review-thresh-sel"><option value="">${t('Doc default ({label})', { label: esc(t(THRESHOLD_LABELS[docDefaultThreshold] || 'Simple')) })}</option><option value="simple">${t('Simple')}</option><option value="absolute">${t('Absolute')}</option><option value="two_thirds">⅔</option><option value="three_quarters">¾</option></select></div>`;
+            card.innerHTML = `<div class="review-card-header"><span class="variant-num">#${esc(String(v.num))}</span><span class="review-card-title">${esc(v.title || t(v.operation))}</span>${oc ? `<span class="review-overlap-badge">⊕${oc}</span>` : ''}</div><div class="text-muted review-card-meta">${t('Lines {a}–{b}', { a: esc(String(v.line_start || '?')), b: esc(String(v.line_end || '?')) })} · ${esc(t(v.operation))} · ▲${v.votes_for} ▼${v.votes_against}</div>${tallyHtml}<div class="review-actions"><button class="review-btn review-btn-voting${isVoting ? ' review-btn-active' : ''}" data-action="pending">${t('VOTING')}</button><button class="review-btn review-btn-conflict${v.status === 'conflict' || suggestConflict ? ' review-btn-active' : ''}" data-action="conflict">${t('CONFLICT')}</button><button class="review-btn review-btn-danger${v.status === 'rejected' ? ' review-btn-active' : ''}" data-action="rejected">${t('NOT VOTING')}</button><button class="review-btn review-btn-danger${v.status === 'not_applicable' ? ' review-btn-active' : ''}" data-action="not_applicable">${t('Not applicable')}</button><button class="review-btn review-btn-danger${v.status === 'withdrawn' ? ' review-btn-active' : ''}" data-action="withdrawn">${t('Withdrawn')}</button></div><div class="review-threshold text-muted" style="font-size:.8rem;margin-top:.4rem">${t('Threshold')} <select class="review-thresh-sel" aria-label="${t('Threshold')}"><option value="">${t('Doc default ({label})', { label: esc(t(THRESHOLD_LABELS[docDefaultThreshold] || 'Simple')) })}</option><option value="simple">${t('Simple')}</option><option value="absolute">${t('Absolute')}</option><option value="two_thirds">⅔</option><option value="three_quarters">¾</option></select></div>`;
             const threshSel = card.querySelector('.review-thresh-sel');
             threshSel.value = v.majority_threshold || '';
             threshSel.addEventListener('change', async () => {
@@ -1010,7 +1010,7 @@ function openAccessModal(docId) {
             ${canEditSettings ? `
             <p class="mb-1" style="font-weight:600">${t('Default access')}</p>
             <div class="flex items-center gap-1 mb-1">
-                <select id="default-access-select" class="invite-role-select">
+                <select id="default-access-select" class="invite-role-select" aria-label="${t('Default access')}">
                     <option value="">${t('None — invite only')}</option>
                     ${defaultAccessLevels.map(l => `<option value="${l}"${l === currentDefault ? ' selected' : ''}>${t(l)}</option>`).join('')}
                 </select>
@@ -1022,7 +1022,7 @@ function openAccessModal(docId) {
                 <div class="flex items-center justify-between gap-1 mb-1 access-row${r.blocked ? ' access-row-blocked' : ''}" data-user="${esc(r.user_id)}">
                     <span>${esc(r.email)}</span>
                     ${isAdmin
-                        ? `<select class="invite-role-select access-level-sel" data-user="${esc(r.user_id)}" title="${t('Change access level')}">${ACCESS_LEVELS.map(l => `<option value="${l}"${l === r.access_level ? ' selected' : ''}>${t(l)}</option>`).join('')}</select>
+                        ? `<select class="invite-role-select access-level-sel" data-user="${esc(r.user_id)}" title="${t('Change access level')}" aria-label="${t('Change access level')}">${ACCESS_LEVELS.map(l => `<option value="${l}"${l === r.access_level ? ' selected' : ''}>${t(l)}</option>`).join('')}</select>
                            <span class="row-actions"><button class="btn btn-ghost btn-sm" data-block="${esc(r.user_id)}" data-blocked="${r.blocked ? 1 : 0}">${r.blocked ? t('Unblock') : t('Block')}</button><button class="btn btn-ghost btn-sm" data-remove="${esc(r.user_id)}">${t('Remove')}</button></span>`
                         : `<span class="text-muted">${esc(t(r.access_level))}${r.blocked ? ` ${t('(blocked)')}` : ''}</span>`}
                 </div>`).join('') || `<p class="text-muted">${t('No explicit access records.')}</p>`}
@@ -1031,15 +1031,15 @@ function openAccessModal(docId) {
             <p class="mb-1" style="font-weight:600">${t('Invite user')}</p>
             <div class="flex gap-1 mb-1" style="position:relative">
                 <div style="flex:1;position:relative">
-                    <input type="text" id="invite-search" placeholder="${t('Search by name, email or organisation…')}" autocomplete="off">
+                    <input type="text" id="invite-search" aria-label="${t('Search by name, email or organisation…')}" placeholder="${t('Search by name, email or organisation…')}" autocomplete="off">
                     <ul id="invite-results" class="user-search-dropdown" style="display:none"></ul>
                 </div>
-                <button class="btn btn-ghost btn-sm" id="invite-search-btn" title="${t('Search')}">🔍</button>
-                <select id="invite-level" class="invite-role-select">
+                <button class="btn btn-ghost btn-sm" id="invite-search-btn" title="${t('Search')}" aria-label="${t('Search')}">🔍</button>
+                <select id="invite-level" class="invite-role-select" aria-label="${t('Change access level')}">
                     ${allowedLevels.map(l => `<option value="${l}"${l === defaultLevel ? ' selected' : ''}>${t(l)}</option>`).join('')}
                 </select>
             </div>
-            <p id="invite-err" class="error-msg" style="display:none"></p>
+            <p id="invite-err" class="error-msg" role="alert" style="display:none"></p>
             <button id="invite-submit" class="btn btn-primary btn-sm">${t('Invite')}</button>
         `;
 
@@ -1152,10 +1152,10 @@ function openAccessModal(docId) {
 
 function openCreateDocModal(prefill = {}) {
     openModal(`
-        <div class="form-group"><label>${t('Title')}</label><input type="text" id="new-doc-title" placeholder="${t('Document title')}"></div>
-        <div class="form-group"><label>${t('Description')} <small class="text-muted">${t('(optional)')}</small></label><input type="text" id="new-doc-desc" placeholder="${t('Brief description')}"></div>
+        <div class="form-group"><label for="new-doc-title">${t('Title')}</label><input type="text" id="new-doc-title" placeholder="${t('Document title')}"></div>
+        <div class="form-group"><label for="new-doc-desc">${t('Description')} <small class="text-muted">${t('(optional)')}</small></label><input type="text" id="new-doc-desc" placeholder="${t('Brief description')}"></div>
         <div class="form-group">
-            <label>${t('Document text')}</label>
+            <label for="new-doc-text">${t('Document text')}</label>
             <div id="new-doc-dropzone" class="dropzone">
                 ${t('Drop a .txt or .md file here, or {browse}', { browse: `<label for="new-doc-file" class="link-style">${t('browse')}</label>` })}
                 <input type="file" id="new-doc-file" accept=".txt,.md" style="display:none">
@@ -1168,7 +1168,7 @@ function openCreateDocModal(prefill = {}) {
             </div>
         </div>
         <div class="form-group">
-            <label>${t('Lines per page')}</label>
+            <label for="new-doc-lpp">${t('Lines per page')}</label>
             <select id="new-doc-lpp">
                 <option value="auto">${t('Auto (page breaks in file)')}</option>
                 <option value="27">27</option>
@@ -1188,7 +1188,7 @@ function openCreateDocModal(prefill = {}) {
                 <label id="copy-comments-label" style="opacity:.45"><input type="checkbox" id="copy-comments" disabled> ${t('Copy comments')}</label>
             </div>
         </div>` : ''}
-        <p id="create-doc-err" class="error-msg" style="display:none"></p>
+        <p id="create-doc-err" class="error-msg" role="alert" style="display:none"></p>
         <div class="form-actions">
             <button id="create-doc-submit" class="btn btn-primary">${t('Create document')}</button>
             <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
@@ -1383,8 +1383,8 @@ function openDocSettingsModal(doc) {
     try { settings = typeof doc.settings === 'object' ? doc.settings : JSON.parse(doc.settings || '{}'); } catch {}
 
     openModal(`
-        <div class="form-group"><label>${t('Title')}</label><input type="text" id="s-title" value="${esc(doc.title)}"></div>
-        <div class="form-group"><label>${t('Description')}</label><input type="text" id="s-desc" value="${esc(doc.description || '')}"></div>
+        <div class="form-group"><label for="s-title">${t('Title')}</label><input type="text" id="s-title" value="${esc(doc.title)}"></div>
+        <div class="form-group"><label for="s-desc">${t('Description')}</label><input type="text" id="s-desc" value="${esc(doc.description || '')}"></div>
         <div class="form-group">
             <label><input type="checkbox" id="s-anon" ${settings.allow_anonymous_view ? 'checked' : ''}> ${t('Allow anonymous viewing')}</label>
         </div>
@@ -1402,7 +1402,7 @@ function openDocSettingsModal(doc) {
                 </select>
             </label>
         </div>
-        <p id="settings-err" class="error-msg" style="display:none"></p>
+        <p id="settings-err" class="error-msg" role="alert" style="display:none"></p>
         <div class="form-actions">
             <button id="save-settings" class="btn btn-primary">${t('Save')}</button>
             <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
@@ -1441,15 +1441,15 @@ function openDocSettingsModal(doc) {
 async function openEditTextModal(doc, autoPaged) {
     let text = '';
     try { ({ text } = await api('GET', `/documents/${doc.id}/text${autoPaged ? '?format=paged' : ''}`)); }
-    catch (err) { openModal(`<p class="error-msg">${esc(err.message)}</p>`, t('Edit text')); return; }
+    catch (err) { openModal(`<p class="error-msg" role="alert">${esc(err.message)}</p>`, t('Edit text')); return; }
     const hint = autoPaged
         ? t('Pages come from the <code>*Page N*</code> markers and line numbers from the numbered lines, which are renumbered 1, 2, 3… in order. Move text between lines until the numbers match the source.')
         : t('Every line of the text becomes one numbered line, {n} page(s) today. Split or join lines until the numbers match the source.', { n: esc(String(doc.total_pages)) });
     openModal(`
         <p class="text-muted" style="font-size:.85rem">${hint} ${t('Only a draft without proposals can be edited.')}</p>
-        <div class="form-group"><textarea id="edit-doc-text" style="min-height:320px;font-family:var(--font-mono)">${esc(text)}</textarea></div>
+        <div class="form-group"><textarea id="edit-doc-text" aria-label="${t('Document text')}" style="min-height:320px;font-family:var(--font-mono)">${esc(text)}</textarea></div>
         ${autoPaged ? `<div class="form-group"><label><input type="checkbox" id="edit-doc-keep"> ${t('Keep unnumbered lines')}</label></div>` : ''}
-        <p id="edit-text-err" class="error-msg" style="display:none"></p>
+        <p id="edit-text-err" class="error-msg" role="alert" style="display:none"></p>
         <div class="form-actions">
             <button id="save-doc-text" class="btn btn-primary">${t('Save text')}</button>
             <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>
@@ -1524,7 +1524,7 @@ function openStatusModal(doc) {
         ${talliesChoice}
         ${otherBtns}
         ${closeHint}
-        <p id="status-err" class="error-msg" style="display:none"></p>
+        <p id="status-err" class="error-msg" role="alert" style="display:none"></p>
     `, t('Change status'));
 
     const mc = document.getElementById('modal-content');

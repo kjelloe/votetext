@@ -3,6 +3,7 @@
 // US-9 — Supervisor: run the final vote and record results
 
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
 const path = require('path');
 const { apireq, aliceCookie, createDoc, createVariant, setStatus, AUTH_DIR } = require('./helpers');
 
@@ -95,4 +96,41 @@ test('overall document vote saves and persists', async ({ page }) => {
 
     await page.reload();
     await expect(page.locator('#dv-yes')).toHaveValue('40');
+});
+
+test('Export CSV downloads the tally sheet and Print HTML opens it in a new tab', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}/final-vote`);
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#export-csv-btn').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/\.csv$/);
+    const csv = fs.readFileSync(await download.path(), 'utf8');
+    expect(csv).toContain('US-9 solo');
+    expect(csv).toContain('US-9 parent');
+
+    const popupPromise = page.waitForEvent('popup');
+    await page.locator('#fv-print-btn').click();
+    const popup = await popupPromise;
+    await expect(popup.getByText('Overall document vote')).toBeVisible();
+    await expect(popup.getByText('US-9 solo').first()).toBeVisible();
+});
+
+test('a failing parent leaves its child open for a tally; a passing one greys it out', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}/final-vote`);
+    const parent = page.locator('.fv-card', { hasText: 'US-9 parent' }).first();
+    const child = page.locator(`.fv-card[data-parent-id="${parentVar}"]`);
+    await parent.locator('input[name="yes"]').fill('1');
+    await parent.locator('input[name="no"]').fill('5');
+    await parent.locator('input[name="abstain"]').fill('0');
+    await parent.locator('.fv-save-btn').click();
+    await expect(parent.locator('.fv-majority')).toHaveClass(/fv-majority-fail/);
+    await expect(child).not.toHaveClass(/fv-card-child-skipped/);
+    await expect(child.locator('input[name="yes"]')).toBeEnabled();
+
+    await parent.locator('input[name="yes"]').fill('6');
+    await parent.locator('input[name="no"]').fill('1');
+    await parent.locator('.fv-save-btn').click();
+    await expect(parent.locator('.fv-majority')).toHaveClass(/fv-majority-pass/);
+    await expect(child).toHaveClass(/fv-card-child-skipped/);
+    await expect(child.locator('.fv-skip-note')).toBeVisible();
 });

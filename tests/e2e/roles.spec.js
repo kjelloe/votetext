@@ -4,7 +4,7 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { AUTH_DIR } = require('./helpers');
+const { apireq, rootCookie, AUTH_DIR } = require('./helpers');
 
 test.use({ storageState: path.join(AUTH_DIR, 'bob.json') });
 
@@ -48,4 +48,21 @@ test('a superadmin grants and revokes creator from the Users page', async ({ bro
 
     await carolCtx.close();
     await root.close();
+});
+
+test.describe('users page', () => {
+    test.use({ storageState: path.join(AUTH_DIR, 'root.json') });
+
+    test('the superadmin toggles protection on a member and back', async ({ page }) => {
+        const carol = (await apireq('GET', '/users', { cookie: rootCookie() })).users.find(u => u.email === 'carol@e2e.test');
+        await page.goto('/#/admin/users');
+        const row = page.locator('.user-admin-row', { hasText: 'carol@e2e.test' });
+        await expect(row).toBeVisible();
+        await row.locator('.protect-toggle-btn').click();
+        await expect(row).toContainText('protected');
+        await expect.poll(async () => (await apireq('GET', '/users', { cookie: rootCookie() })).users.find(u => u.id === carol.id).is_protected).toBe(1);
+        await row.locator('.protect-toggle-btn').click();
+        await expect(row).not.toContainText('protected');
+        await expect.poll(async () => (await apireq('GET', '/users', { cookie: rootCookie() })).users.find(u => u.id === carol.id).is_protected).toBe(0);
+    });
 });

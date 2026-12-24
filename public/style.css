@@ -260,6 +260,10 @@ select {
 
 /* ===== Main Layout ===== */
 #app-main { flex: 1; }
+.skip-link { position: absolute; left: -999px; top: 0.5rem; z-index: 300; }
+.skip-link:focus { left: 0.5rem; }
+.flex-wrap { flex-wrap: wrap; }
+.comment-inline-text { width: 100%; min-height: 60px; font-size: 0.875rem; }
 
 /* ===== Cards ===== */
 .card {
@@ -922,6 +926,8 @@ mark.preview-ins {
 .selection-toolbar .btn { white-space: nowrap; }
 @media (pointer: coarse) {
     .selection-toolbar .btn-sm { padding: 0.55rem 0.9rem; font-size: 0.9rem; }
+    .btn-sm, .vote-btn, .nav-link, #lang-toggle, .review-btn { min-height: 2.75rem; }
+    .toast-dismiss { min-height: 2.75rem; min-width: 2.75rem; }
 }
 .sel-variant-choices { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0 1rem; }
 .sel-variant-choice { justify-content: flex-start; text-align: left; gap: 0.5rem; }
@@ -1268,6 +1274,8 @@ mark.preview-ins {
     #toast-container { left: 1rem; right: 1rem; max-width: none; }
     body.has-bottom-bar #toast-container { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
     body.has-bottom-bar .fab { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+    .fab { padding: 0.45rem 0.8rem; font-size: 0.8125rem; }
+    #app-main { padding-bottom: 3.5rem; }
     .doc-sidebar { position: static; top: auto; }
     .doc-text-header { flex-wrap: wrap; }
     .doc-text-header > div:first-child { flex: 1 1 100%; }
@@ -1279,6 +1287,10 @@ mark.preview-ins {
     .variant-layout { padding: 1rem; }
     .review-layout { grid-template-columns: 1fr; }
     .review-text-panel { position: static; max-height: 50vh; }
+}
+
+@media (min-width: 769px) {
+    .app-footer { padding-right: 15rem; }
 }
 
 @media (max-width: 480px) {

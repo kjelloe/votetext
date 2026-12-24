@@ -17,4 +17,5 @@ module.exports = async function globalTeardown() {
         if (fs.existsSync(f)) fs.unlinkSync(f);
     }
     fs.rmSync(path.resolve('data/e2e_studio'), { recursive: true, force: true });
+    fs.rmSync(path.resolve('data/e2e_MAINTENANCE'), { force: true });
 };

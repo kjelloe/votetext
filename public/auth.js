@@ -13,7 +13,7 @@ async function viewLogin() {
                     <label for="email-input">${esc(t('Email address'))}</label>
                     <input type="email" id="email-input" placeholder="you@example.com" autocomplete="email">
                 </div>
-                <p id="email-err" class="error-msg" style="display:none"></p>
+                <p id="email-err" class="error-msg" role="alert" style="display:none"></p>
                 <button id="send-btn" class="btn btn-primary" style="width:100%">${esc(t('Send code'))}</button>
             </div>
             <div id="step-otp" style="display:none">
@@ -23,7 +23,7 @@ async function viewLogin() {
                     <input type="text" id="otp-input" placeholder="123456" maxlength="6" autocomplete="one-time-code" inputmode="numeric"
                         style="font-family:var(--font-mono);font-size:1.75rem;letter-spacing:.3em;text-align:center">
                 </div>
-                <p id="otp-err" class="error-msg" style="display:none"></p>
+                <p id="otp-err" class="error-msg" role="alert" style="display:none"></p>
                 <button id="verify-btn" class="btn btn-primary" style="width:100%">${esc(t('Verify'))}</button>
                 <button id="back-btn" class="btn btn-ghost mt-1" style="width:100%">${esc(t('Use different email'))}</button>
             </div>
@@ -103,12 +103,12 @@ async function viewProfile() {
         <h1 class="page-title mb-2">${esc(t('Profile'))}</h1>
         <div class="card">
             <div class="form-group"><label>${esc(t('Email'))}</label><input type="text" value="${esc(state.user.email)}" disabled></div>
-            <div class="form-group"><label>${esc(t('Display name'))}</label><input type="text" id="profile-name" value="${esc(state.user.display_name || '')}"></div>
-            <div class="form-group"><label>${esc(t('Organization'))}</label><input type="text" id="profile-org" value="${esc(state.user.organization || '')}"></div>
+            <div class="form-group"><label for="profile-name">${esc(t('Display name'))}</label><input type="text" id="profile-name" value="${esc(state.user.display_name || '')}"></div>
+            <div class="form-group"><label for="profile-org">${esc(t('Organization'))}</label><input type="text" id="profile-org" value="${esc(state.user.organization || '')}"></div>
             <div class="form-group">
                 <label><input type="checkbox" id="profile-nonsearchable" ${state.user.is_non_searchable ? 'checked' : ''}> ${esc(t('Non-searchable profile — hide me from user search results'))}</label>
             </div>
-            <p id="profile-err" class="error-msg" style="display:none"></p>
+            <p id="profile-err" class="error-msg" role="alert" style="display:none"></p>
             <p id="profile-ok" class="text-success" style="display:none">${esc(t('Saved!'))}</p>
             <div class="form-actions">
                 <button id="save-profile-btn" class="btn btn-primary">${esc(t('Save profile'))}</button>
@@ -131,8 +131,8 @@ async function viewProfile() {
 /* ===== Profile completion modal ===== */
 function showProfileModal(onDone) {
     openModal(`<div class="form-group"><label>${esc(t('Email'))}</label><input type="text" value="${esc(state.user.email)}" disabled></div>
-        <div class="form-group"><label>${esc(t('Display name'))}</label><input type="text" id="pm-name" value="${esc(state.user.display_name||'')}"></div>
-        <div class="form-group"><label>${esc(t('Organization'))} <span class="text-muted">${esc(t('(optional)'))}</span></label><input type="text" id="pm-org" value="${esc(state.user.organization||'')}"></div>
+        <div class="form-group"><label for="pm-name">${esc(t('Display name'))}</label><input type="text" id="pm-name" value="${esc(state.user.display_name||'')}"></div>
+        <div class="form-group"><label for="pm-org">${esc(t('Organization'))} <span class="text-muted">${esc(t('(optional)'))}</span></label><input type="text" id="pm-org" value="${esc(state.user.organization||'')}"></div>
         <div class="flex gap-1 mt-2"><button id="pm-skip" class="btn btn-ghost btn-sm">${esc(t('Skip for now'))}</button><button id="pm-save" class="btn btn-primary btn-sm">${esc(t('Save and continue'))}</button></div>`,
         t('Complete your profile'));
     document.getElementById('pm-skip').onclick = () => { closeModal(); onDone(); };
@@ -148,7 +148,7 @@ function openSuggestModal() {
         <p class="text-muted" style="font-size:.85rem">${esc(t('Tell us what would make VoteText better. The site administrators read every suggestion.'))}</p>
         <div class="form-group"><label for="suggest-title">${esc(t('Title'))}</label><input type="text" id="suggest-title" maxlength="200" placeholder="${esc(t('One line'))}"></div>
         <div class="form-group"><label for="suggest-text">${esc(t('Suggestion'))}</label><textarea id="suggest-text" maxlength="5000" style="min-height:140px" placeholder="${esc(t('What should change, and why'))}"></textarea></div>
-        <p id="suggest-err" class="error-msg" style="display:none"></p>
+        <p id="suggest-err" class="error-msg" role="alert" style="display:none"></p>
         <div class="form-actions">
             <button id="suggest-send" class="btn btn-primary">${esc(t('Send'))}</button>
             <button class="btn btn-ghost modal-cancel">${esc(t('Cancel'))}</button>

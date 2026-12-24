@@ -4089,3 +4089,165 @@ test('AK6: the lockdown closes the studio too, and removing the token file close
     await sameAsUnknown(`${STUDIO_TOKEN}/`, 'switched off');
     await sameAsUnknown(`${STUDIO_TOKEN}/takes/oslo/no/ch06-1.wav`, 'stored takes are unreachable while off');
 });
+
+// ── AL: user-story step gaps found on 2026-12-24 (server behaviour behind steps the stories promise) ──
+
+async function alDoc(title, text, opts = {}) {
+    const r = await req('POST', '/documents', { body: { title, text, ...(opts.settings ? { settings: opts.settings } : {}) }, cookie: sessionCookie });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    const id = r.data.document.id;
+    for (const s of opts.chain || ['open']) {
+        const t = await req('POST', `/documents/${id}/status`, { body: { status: s }, cookie: sessionCookie });
+        assert.equal(t.status, 200, `${title}: → ${s}: ${JSON.stringify(t.data)}`);
+    }
+    return id;
+}
+async function alVariant(documentId, fields) {
+    const r = await req('POST', `/documents/${documentId}/variants`, { body: { operation: 'replace', rationale: 'AL', ...fields }, cookie: sessionCookie });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    return r.data.variant.id;
+}
+const alStatus = id => db.prepare('SELECT status, vote_order, parent_variant_id FROM variants WHERE id = ?').get(id);
+const AL_TEXT = 'Alpha beta gamma delta.\nSecond line of words.';
+
+test('AL1: a first-time sign-in gets the email prefix as display name (US-1 step 4)', async () => {
+    const cookie = await loginAs('al-newbie@test.com');
+    const me = await req('GET', '/auth/me', { cookie });
+    assert.equal(me.status, 200);
+    assert.equal(me.data.user.display_name, 'al-newbie');
+    assert.ok(!me.data.user.organization, 'no organisation yet');
+});
+
+test('AL2: editing a proposal persists new_text and rationale, and is logged once (US-5)', async () => {
+    const d = await alDoc('AL2 edit', AL_TEXT);
+    const v = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'Omega', title: 'AL2 original' });
+    const r = await req('PATCH', `/variants/${v}`, { body: { new_text: 'Sigma', rationale: 'Shorter word' }, cookie: sessionCookie });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const g = await req('GET', `/variants/${v}`, { cookie: sessionCookie });
+    assert.equal(g.data.variant.new_text, 'Sigma');
+    assert.equal(g.data.variant.rationale, 'Shorter word');
+    assert.equal(g.data.variant.title, 'AL2 original', 'untouched field kept');
+    const logged = db.prepare("SELECT COUNT(*) n FROM activity_log WHERE variant_id = ? AND action = 'variant_updated'").get(v).n;
+    assert.equal(logged, 1);
+});
+
+test('AL3: at resolve a child of a passing parent is not applicable; a child of a failing parent can pass (US-9 step 5)', async () => {
+    async function pair(title) {
+        const d = await alDoc(title, AL_TEXT);
+        const root = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'RRRR', title: `${title} root` });
+        const child = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'CCCC', title: `${title} child` });
+        const solo = await alVariant(d, { char_start: 24, char_end: 30, new_text: 'SSSS', title: `${title} solo` });
+        assert.equal((await req('POST', `/documents/${d}/status`, { body: { status: 'voting' }, cookie: sessionCookie })).status, 200);
+        assert.equal((await req('PATCH', `/variants/${root}/conflict-order`, { body: { vote_order: 1 }, cookie: sessionCookie })).status, 200);
+        assert.equal((await req('PATCH', `/variants/${child}/conflict-order`, { body: { parent_variant_id: root }, cookie: sessionCookie })).status, 200);
+        assert.equal((await req('POST', `/documents/${d}/status`, { body: { status: 'final_voting' }, cookie: sessionCookie })).status, 200);
+        await req('PATCH', `/variants/${solo}/final-vote`, { body: { yes: 5, no: 1, abstain: 0 }, cookie: sessionCookie });
+        return { d, root, child };
+    }
+    const a = await pair('AL3 parent passes');
+    await req('PATCH', `/variants/${a.root}/final-vote`, { body: { yes: 9, no: 1, abstain: 0 }, cookie: sessionCookie });
+    await req('PATCH', `/variants/${a.child}/final-vote`, { body: { yes: 8, no: 1, abstain: 0 }, cookie: sessionCookie });
+    const ra = await req('POST', `/documents/${a.d}/status`, { body: { status: 'resolved' }, cookie: sessionCookie });
+    assert.equal(ra.status, 200, JSON.stringify(ra.data));
+    assert.equal(alStatus(a.root).status, 'approved');
+    assert.equal(alStatus(a.child).status, 'not_applicable', 'the child is skipped when its parent passed, even with a passing tally');
+    assert.ok(ra.data.document.resolved_text.startsWith('RRRR beta'), 'the parent text is applied, not the child');
+
+    const b = await pair('AL3 parent fails');
+    await req('PATCH', `/variants/${b.root}/final-vote`, { body: { yes: 1, no: 7, abstain: 0 }, cookie: sessionCookie });
+    await req('PATCH', `/variants/${b.child}/final-vote`, { body: { yes: 6, no: 1, abstain: 0 }, cookie: sessionCookie });
+    const rb = await req('POST', `/documents/${b.d}/status`, { body: { status: 'resolved' }, cookie: sessionCookie });
+    assert.equal(rb.status, 200, JSON.stringify(rb.data));
+    assert.equal(alStatus(b.root).status, 'rejected');
+    assert.equal(alStatus(b.child).status, 'approved', 'the fallback wins when the parent failed');
+    assert.ok(rb.data.document.resolved_text.startsWith('CCCC beta'));
+});
+
+test('AL4: unblocking a blocked member restores their access (US-18 step 3)', async () => {
+    const d = await alDoc('AL4 unblock', AL_TEXT);
+    const bob = db.prepare("SELECT id FROM users WHERE email = 'bob@test.com'").get();
+    assert.equal((await req('POST', `/documents/${d}/access`, { body: { email: 'bob@test.com', access_level: 'voter' }, cookie: sessionCookie })).status, 201);
+    assert.equal((await req('PATCH', `/documents/${d}/access/${bob.id}`, { body: { blocked: true }, cookie: sessionCookie })).status, 200);
+    assert.equal((await req('GET', `/documents/${d}`, { cookie: viewerCookie })).status, 403);
+    const un = await req('PATCH', `/documents/${d}/access/${bob.id}`, { body: { blocked: false }, cookie: sessionCookie });
+    assert.equal(un.status, 200);
+    assert.equal((await req('GET', `/documents/${d}`, { cookie: viewerCookie })).status, 200);
+    const listing = await req('GET', `/documents/${d}/access`, { cookie: sessionCookie });
+    const bobRow = listing.data.access.find(x => x.email === 'bob@test.com');
+    assert.equal(bobRow.access_level, 'voter', 'the level survives the block');
+    assert.equal(bobRow.blocked, 0);
+    const row = db.prepare('SELECT blocked FROM user_document_access WHERE user_id = ? AND document_id = ?').get(bob.id, d);
+    assert.equal(row.blocked, 0);
+});
+
+test('AL5: review-status withdrawn clears the vote order, releases the children and logs variant_withdrawn (US-8 step 4)', async () => {
+    const d = await alDoc('AL5 withdrawn', AL_TEXT, { chain: ['open', 'voting'] });
+    const root = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'RRRR', title: 'AL5 root' });
+    const child = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'CCCC', title: 'AL5 child' });
+    assert.equal((await req('PATCH', `/variants/${root}/conflict-order`, { body: { vote_order: 1 }, cookie: sessionCookie })).status, 200);
+    assert.equal((await req('PATCH', `/variants/${child}/conflict-order`, { body: { parent_variant_id: root }, cookie: sessionCookie })).status, 200);
+    const r = await req('PATCH', `/variants/${root}/review-status`, { body: { status: 'withdrawn' }, cookie: sessionCookie });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.deepEqual(alStatus(root), { status: 'withdrawn', vote_order: null, parent_variant_id: null });
+    assert.equal(alStatus(child).parent_variant_id, null, 'the child is released');
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM activity_log WHERE variant_id = ? AND action = 'variant_withdrawn'").get(root).n, 1);
+    const list = await req('GET', `/documents/${d}/variants`, { cookie: sessionCookie });
+    assert.ok(!list.data.variants.some(v => v.id === root), 'withdrawn proposals leave the list');
+});
+
+test('AL6: a visitor sees the owner name in the document while proposer names stay masked (US-15 step 1)', async () => {
+    const d = await alDoc('AL6 visitor', AL_TEXT, { settings: { allow_anonymous_view: true } });
+    await alVariant(d, { char_start: 0, char_end: 5, new_text: 'Omega', title: 'AL6 proposal' });
+    const doc = await req('GET', `/documents/${d}`);
+    assert.equal(doc.status, 200);
+    assert.ok(doc.data.document.owner_name && doc.data.document.owner_name.length > 1, 'owner name is written out');
+    assert.equal(doc.data.document.owner_organization, undefined, 'organisation trimmed for visitors');
+    const list = await req('GET', `/documents/${d}/variants`);
+    assert.match(list.data.variants[0].proposer_name, /^\S\*{5}$/);
+});
+
+test('AL7: pinned decisions — a visitor gets no resolved text (401), any reader may take the paged markdown (US-10/US-12)', async () => {
+    const d = await alDoc('AL7 pins', AL_TEXT, { settings: { allow_anonymous_view: true } });
+    const v = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'Omega', title: 'AL7 proposal' });
+    for (const s of ['voting', 'final_voting']) assert.equal((await req('POST', `/documents/${d}/status`, { body: { status: s }, cookie: sessionCookie })).status, 200);
+    await req('PATCH', `/variants/${v}/final-vote`, { body: { yes: 5, no: 1, abstain: 0 }, cookie: sessionCookie });
+    assert.equal((await req('POST', `/documents/${d}/status`, { body: { status: 'resolved' }, cookie: sessionCookie })).status, 200);
+    assert.equal((await req('GET', `/documents/${d}/resolved-text`)).status, 401, 'visitors read the text and proposals, not the result (Q34a)');
+    const voter = await loginAs('al-voter@test.com');
+    assert.equal((await req('POST', `/documents/${d}/access`, { body: { email: 'al-voter@test.com', access_level: 'voter' }, cookie: sessionCookie })).status, 201);
+    const paged = await req('GET', `/documents/${d}/text?format=paged`, { cookie: voter });
+    assert.equal(paged.status, 200, 'the Export menu shows this to admins only; the server allows every reader (Q34b)');
+    assert.match(paged.data.text, /Alpha beta gamma delta\./);
+    assert.equal((await req('GET', `/documents/${d}/text?format=paged`)).status, 200, 'a visitor too, on an allow_anonymous_view document');
+});
+
+test('AL8: with a fixed page size the server stores the text verbatim — numbered-line detection and stripping are the client\'s job (US-19 step 2, document.spec.js)', async () => {
+    const r = await req('POST', '/documents', { body: { title: 'AL8 numbered', text: '  1  Alpha line\n  2  Beta line\n  3  Gamma line', settings: { lines_per_page: 5 } }, cookie: sessionCookie });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    assert.equal(r.data.document.total_lines, 3);
+    assert.equal(r.data.document.total_pages, 1);
+    const text = await req('GET', `/documents/${r.data.document.id}/text`, { cookie: sessionCookie });
+    assert.equal(text.status, 200);
+    assert.equal(text.data.text, '  1  Alpha line\n  2  Beta line\n  3  Gamma line');
+});
+
+test('AL9: pinned decision — the server does not gate final_voting on resolved conflicts; the green Ready button is a client rule (US-8 step 8, Q34c)', async () => {
+    const d = await alDoc('AL9 gate', AL_TEXT, { chain: ['open', 'voting'] });
+    await alVariant(d, { char_start: 0, char_end: 5, new_text: 'RRRR', title: 'AL9 a' });
+    await alVariant(d, { char_start: 2, char_end: 9, new_text: 'CCCC', title: 'AL9 b' });
+    const r = await req('POST', `/documents/${d}/status`, { body: { status: 'final_voting' }, cookie: sessionCookie });
+    assert.equal(r.status, 200);
+    assert.equal(r.data.document.status, 'final_voting');
+});
+
+test('AL10: the document list carries the status; the proposal list is in document order (US-2 steps 1 and 5)', async () => {
+    const d = await alDoc('AL10 order', AL_TEXT);
+    const later = await alVariant(d, { char_start: 24, char_end: 30, new_text: 'SSSS', title: 'AL10 second line first' });
+    const earlier = await alVariant(d, { char_start: 0, char_end: 5, new_text: 'RRRR', title: 'AL10 first line second' });
+    const list = await req('GET', '/documents', { cookie: sessionCookie });
+    const entry = list.data.documents.find(x => x.id === d);
+    assert.equal(entry.status, 'open');
+    assert.ok(entry.owner_name, 'owner shown on the card');
+    const vs = await req('GET', `/documents/${d}/variants`, { cookie: sessionCookie });
+    assert.deepEqual(vs.data.variants.map(v => v.id), [earlier, later]);
+});

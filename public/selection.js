@@ -184,10 +184,10 @@ function openForkModal(v, onCreated) {
         </div>`;
     openModal(`
         ${parent}
-        <div class="form-group"><label>${t('Title')}</label><input type="text" id="fork-title" value="${esc(defaultTitle)}"></div>
-        <div class="form-group"><label>${t('Proposed text')}</label><textarea id="fork-text" class="comment-form" rows="4"></textarea></div>
-        <div class="form-group"><label>${t('Rationale')}</label><textarea id="fork-rationale" class="comment-form" rows="2" placeholder="${t('Why does this variant differ?')}"></textarea></div>
-        <p id="fork-err" class="error-msg" style="display:none"></p>
+        <div class="form-group"><label for="fork-title">${t('Title')}</label><input type="text" id="fork-title" value="${esc(defaultTitle)}"></div>
+        <div class="form-group"><label for="fork-text">${t('Proposed text')}</label><textarea id="fork-text" class="comment-form" rows="4"></textarea></div>
+        <div class="form-group"><label for="fork-rationale">${t('Rationale')}</label><textarea id="fork-rationale" class="comment-form" rows="2" placeholder="${t('Why does this variant differ?')}"></textarea></div>
+        <p id="fork-err" class="error-msg" role="alert" style="display:none"></p>
         <div class="form-actions">
             <button id="fork-submit-btn" class="btn btn-primary">${t('Submit fork')}</button>
             <button class="btn btn-ghost modal-cancel">${t('Cancel')}</button>

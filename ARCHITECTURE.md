@@ -14,7 +14,11 @@ Express HTTP server  ──  static files (public/)
         ├── /api/documents  document CRUD + line parsing
         ├── /api/variants   variant proposals + relations
         ├── /api/comments   comment CRUD
-        └── /api/activity   event feed
+        ├── /api/activity   event feed
+        ├── /api/users      superadmin user admin (roles, is_protected)
+        ├── /api/suggestions improvement suggestions (UC-32)
+        ├── /studio/<token> voice studio (UC-36, only while the token file exists)
+        └── /healthz        liveness (exempt from the lockdown)
         │
         ▼
 better-sqlite3 (synchronous)
@@ -64,6 +68,8 @@ votetext/
 │   ├── db.js               — single better-sqlite3 connection + query helpers
 │   ├── lib/
 │   │   ├── text.js         — pure helpers: applyVariantsToText, passesThreshold, decideOutcomes, escapeHtml, importText (unit-tested)
+│   │   ├── limits.js       — text caps (checkText) for every stored string
+│   │   ├── cooldown.js     — per-user proposal and comment cooldowns
 │   │   ├── wav.js          — wavInfo() header check for uploaded takes, encodeWav() for fixtures (unit-tested)
 │   │   └── mail.js         — sendMail(): single Resend entry point, client created on first send
 │   ├── middleware/
@@ -77,6 +83,7 @@ votetext/
 │       ├── comments.js     — comment edit/delete + moderation hide/unhide (standalone path /api/comments/:id)
 │       ├── activity.js     — user activity feed
 │       ├── users.js        — superadmin user list + is_protected management
+│       ├── suggestions.js  — improvement suggestions: POST by any member (hourly cap), GET by the superadmin (UC-32)
 │       └── studio.js       — the voice studio: token check, page assets, beats, take upload/list/replay (UC-36)
 │   └── studio/             — the studio page itself (index.html, studio.js, studio.css, recorder-worklet.js, beats.json) — served only through routes/studio.js, never by the static middleware
 ├── public/
@@ -93,21 +100,29 @@ votetext/
 ├── specs/
 │   ├── localization-plan.md — Phase L: Norwegian + English interface, decisions, glossary, phases L.1–L.5
 │   ├── test-plan.md        — human-readable test scenarios
+│   ├── user-stories.md     — US-1 … US-20 and their Playwright coverage map
+│   ├── manual-validation.md — what only a person can check, with sign-off rows
+│   ├── voiceover-service.md — V.5 voice-over service design (parked)
+│   ├── tutorial-norwegian-tts.md — Chatterbox voice clone for the Norwegian narration (V.6)
 │   ├── use-cases.md        — detailed user flows (UC-1 …)
 │   ├── tutorial-video-script.md — video walkthrough script (EN + .no.md Norwegian; .oslo.md/.oslo.no.md for the Oslo scenario, with its production record)
 │   └── tutorial-norwegian-recording.md — step by step: the owner's Norwegian narration takes
 └── tests/
     ├── api.test.js         — integration tests (node:test, no extra deps)
-    ├── unit.test.js        — pure-helper unit tests for src/lib/text.js
-    ├── frontend.test.js    — cross-file JS contracts + passesThreshold sync check
-    └── e2e/                — Playwright browser tests (Firefox; own server + isolated DB)
+    ├── unit.test.js        — pure helpers (src/lib/text.js, src/lib/wav.js), the committed beats.json, the tutorial toolkit
+    ├── frontend.test.js    — cross-file JS contracts + passesThreshold sync check + i18n contract
+    ├── migrate.test.js     — upgrades databases built from the historical schemas in tests/fixtures/
+    ├── deploy.test.js      — contract checks for deploy.sh, backup-pull.sh, lockdown.sh, studio.sh and the cloud-init templates
+    ├── deploy/run-local.sh — deploy.sh against a local stand-in server (npm run test:deploy)
+    ├── fixtures/           — historical schema.sql versions (never edit)
+    └── e2e/                — Playwright browser tests (Firefox + Chromium phone + Chromium fake-mic projects; own server + isolated DB)
 ```
 
 ---
 
 ## Database Schema
 
-12 tables in a single SQLite file. Key relationships:
+13 tables in a single SQLite file. Key relationships:
 
 ```
 users ──────────────┬── sessions
@@ -266,6 +281,8 @@ Routes are grouped by resource and mounted in `server.js`:
                        (includes PATCH /:id/doc-vote — overall document vote tallies, supervisor+, final_voting only)
                        (includes GET /:id/moderation — hidden variants + moderator-hidden comments, supervisor+)
 /api/suggestions/* → src/routes/suggestions.js   (POST — any signed-in user, 10/hour; GET — superadmin list; UC-32)
+/api/users/*       → src/routes/users.js   (superadmin: list, PATCH /:id/role, PATCH /:id/protection)
+                       (the full per-endpoint table, incl. POST /auth/logout, DELETE /variants/:id/vote and PATCH|DELETE /documents/:id/access/:userId, is README § API Endpoints)
                        (includes /variants, /access, /activity sub-routes)
 /api/variants/*    → src/routes/variants.js
                        (includes /vote, /votes, /comments, /relations)
@@ -385,6 +402,7 @@ Single HTML page (`public/index.html`) with hash-based routing:
 #/documents/:id/final-vote    → viewFinalVoting(id)          — final voting walkthrough + export (public/review.js)
 #/documents/:id/resolved-text → viewResolvedText(id)        — resolved text preview/export, Mark as Resolved, Fork (public/review.js)
 #/documents/:id/moderation → viewModeration(id)             — hidden variants/comments + unhide, supervisor+ (public/review.js)
+#/documents/:id/line/:n   → viewDocument(id, n)            — the page that holds line n, with the line marked until the reader moves on (UC-34)
 #/admin/users            → viewUserAdmin()                  — user list + is_protected toggles, superadmin (public/review.js)
 #/feedback               → viewFeedback()                   — suggestions newest first + markdown download, superadmin (public/review.js)
 #/variants/:id           → viewVariant(id)
@@ -487,6 +505,8 @@ All interpolated user values go through `esc()` before entering any innerHTML st
 **Lockdown and offsite backups (2026-12-19).** `scripts/lockdown.sh on|off|status` writes or removes `MAINTENANCE` in the server's data directory over SSH (as the service user on the hardened layout). `src/server.js` checks for that file on every request before any other middleware: when it exists, `/api/*` answers `503 { error: 'The site is down for maintenance' }` and every other path the self-contained bilingual `public/maintenance.html` (503, `Retry-After: 600`, `no-store`, an optional message from the file's content escaped into it, a meta refresh every five minutes); `/healthz` is exempt so monitoring and the deploy health check still see a live process. The client's `api()` reloads the page on that 503, so open tabs show the notice within a poll interval. `MAINTENANCE_FILE` overrides the path (tests use it). `scripts/backup-pull.sh` (`npm run backup:pull`) takes a fresh `VACUUM INTO` backup on the server, rsyncs the whole backup directory to `~/votetext-backups` (outside every repository) and runs `PRAGMA integrity_check` on the newest copy with better-sqlite3. Both read `deploy.env` exactly as `deploy.sh` does, and all three multiplex their SSH calls over one master connection (`ControlMaster=auto`, a per-run `ControlPath`, closed by an EXIT trap) so a passphrase-protected key is asked for once per run; `tests/deploy.test.js` checks that they parse and only ever `sudo -n -u votetext`.
 
 **Voice studio (2026-12-21, UC-36).** `scripts/studio.sh on [token]` writes a `STUDIO` file with a random token into the data directory the same way; while it exists, `src/routes/studio.js` serves `src/studio/` at `/studio/<token>/` (SHA-256 digests compared in constant time, so no length oracle; a wrong or missing token falls through to the SPA shell, uploads to 404). The studio responses override the site's `Permissions-Policy` to `microphone=(self)` and add `no-store` and `noindex`; the CSP is untouched, so the page uses an external script, an `AudioWorklet` module and Web Audio playback instead of `blob:` URLs. The page records one beat at a time, trims and pads the silence, resamples to 48 kHz and encodes 16-bit mono WAV itself, then `PUT`s it to `takes/<scenario>/<lang>/<file>`; the route accepts only file names from `src/studio/beats.json`, checks the header with `wavInfo()` (`src/lib/wav.js`), caps the body at 40 MB and the length at 0.3–300 s, and writes the samples behind a canonical 44-byte header under `data/studio/` (so the listing can read 1 KB per file). `scripts/studio.sh` reads the token file and the takes as the service user on the hardened layout. `beats.json` is rendered from the four script files by `scripts/studio-beats.js` because the server never has `specs/` or `tutorial/`; a unit test fails when it is stale. `scripts/studio.sh pull [scenario] [lang]` rsyncs the takes into the recorder's audio folder, where a recorded take wins over a synthesised one. The maintenance lock closes the studio too.
+
+**Accessibility pass (2026-12-24).** The controls of the propose, edit, fork, share, profile, comment, access, settings and new-document forms have an `id` and their `<label for>`, or an `aria-label` through `t()` where there is no visible label; icon-only buttons carry an `aria-label` set through `t()` (modal close, toast dismiss); the vote card is a `role="group"` named *Your vote* whose buttons expose `aria-pressed` and hide the ▲▼◆ glyphs from readers; `#toast-container` is a polite live region and every `.error-msg` is `role="alert"`; a skip link (first element in `<body>`, visible on focus) jumps to `#app-main`; under `(pointer: coarse)` small buttons, vote pills, nav links and the language toggle are at least 2.75 rem tall; on phones the suggestion button shrinks and `#app-main` keeps room for it, and on desktop the footer leaves it room. Deferred: moving focus and the document title on route changes, a loading state on every slow button, a Norwegian overflow check at 375 px, sentence case for the review buttons (their labels are tutorial targets).
 
 **Link to a line (UC-34, 2026-12-19).** `#/documents/:id/line/:n` calls `viewDocument(id, n)`, which asks `GET /documents/:id/lines?line=n` for the page holding the line (the only server change: the lines route resolves `page_num` from `document_lines`, 404 `Line not found`), runs the existing `navigatePage(page, line)` scroll and adds `.line-linked` to the `.doc-line`; `markLinkedLine()` installs one capturing `pointerdown` listener that clears the mark on the first press inside the text or on a control within `#app-main` (header toggles do not clear). Clicking a `.line-num` copies the link to the clipboard, marks the line and toasts. A cold link without a session hits 401/403 in `router()`, which stores the hash in `state.afterLogin` and sends the visitor to the login card; `verify-otp` returns there.
 
@@ -752,7 +772,7 @@ All files share globals: `app.js` loads first and defines the helpers (`esc`, `e
 ## Testing
 
 ```bash
-npm test          # api + unit + frontend-contract + migration tests (node:test)
+npm test          # api + unit + frontend-contract + migration + deploy-contract tests (node:test)
 npm run test:e2e  # Playwright browser tests (Firefox desktop + Chromium phone project + Chromium fake-microphone project for the voice studio, own server on port 3001)
 npm run init-db   # (re)create database from schema
 npm run seed      # seed dev data + print session cookie for browser login

@@ -55,7 +55,7 @@ A **visitor** is not signed in and reads a document that allows anonymous viewin
 **Actor:** Any authenticated user
 **Goal:** Navigate to a document and understand its proposal landscape
 
-1. The document list shows each document's title, status badge (Draft / Open / Voting / Resolved), and total proposal count.
+1. The document list shows each document's title, status badge (Draft / Open / Voting / Resolved), line and page counts, the owner and when it last changed.
 2. User clicks a document in **Open** status.
 3. The document view opens: paginated text on the left, a proposal sidebar on the right.
 4. Lines covered by proposals are highlighted in amber. Hovering a highlighted line shows a tooltip with the overlapping proposal numbers; clicking it opens the first of them.
@@ -309,7 +309,7 @@ A **visitor** is not signed in and reads a document that allows anonymous viewin
 **Goal:** Offer a different wording for lines someone has already proposed on
 
 1. The proposer selects text that an existing proposal already covers. The floating toolbar offers **Propose** and **Variant of #N** (or **Variant…** when several proposals share the lines, with a chooser).
-2. They press **Variant of #N**. The fork modal opens prefilled with the original's text and the title *Variant of #N …*; they edit the wording and press **Submit fork** (UC-16).
+2. They press **Variant of #N**. The fork modal opens prefilled with the original's text and the title *Your variant of …*; they edit the wording and press **Submit fork** (UC-16).
 3. The new proposal appears with *forked as* / *based on* links between the two, so voters can compare the wordings side by side.
 4. The same is possible from the proposal page with the **Fork** button.
 
@@ -317,7 +317,7 @@ A **visitor** is not signed in and reads a document that allows anonymous viewin
 
 ## Coverage map
 
-> Every story has Playwright tests (140 tests in `tests/e2e/`, reviewed step by step on 2026-12-22: US-12, US-13, US-14 and US-20 are walked fully through the UI, the others partly — several steps are reached by URL or set up through the API; the remaining step gaps are listed under *Known limitations* in the Playwright section of `test-plan.md`; the voice studio of UC-36 is an operations page outside the stories, covered by `studio.spec.js` and `studio-record.spec.js`; the Spec files column names the files per story; US-16–US-20 were written on 2026-12-19 for flows the specs already covered: US-15 in `anonymous.spec.js` + the phone bar in `mobile.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
+> Every story has Playwright tests (160 tests in `tests/e2e/`; reviewed step by step on 2026-12-22 and completed on 2026-12-24: every numbered step a browser can perform has a test, several still reach the page by URL before pressing the button; the server behaviour behind the steps is Group AL + the earlier groups in `test-plan.md`; what no browser test can do is listed under *Known limitations* there; `maintenance.spec.js` covers the lockdown notice, which belongs to no story; the voice studio of UC-36 is an operations page outside the stories, covered by `studio.spec.js` and `studio-record.spec.js`; the Spec files column names the files per story; US-16–US-20 were written on 2026-12-19 for flows the specs already covered: US-15 in `anonymous.spec.js` + the phone bar in `mobile.spec.js`, US-14 in `norwegian.spec.js` (member path, list, comments, activity, login card) + the phone bar in `mobile.spec.js`, US-11 in `lifecycle.spec.js` + `markdown.spec.js` + `paged.spec.js`, US-12 in `export.spec.js`, US-13 in `feedback.spec.js` + the phone placement in `mobile.spec.js`, incl. XSS and regression guard-rail specs, the site-role flows of UC-22, the paged import of UC-23, the selection toolbar and sheets of UC-24 and the proposal order/filter of UC-25 on desktop and in a Chromium phone project) — see the Playwright section of `test-plan.md` for the story→spec-file mapping and known limitations (conflict drag-and-drop, comment edit UI).
 
 | Story | Playwright priority | Video segment | Spec files (`tests/e2e/*.spec.js`) |
 |-------|--------------------|-|-|

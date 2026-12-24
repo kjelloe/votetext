@@ -4,7 +4,7 @@
 
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { createDoc, createVariant, AUTH_DIR } = require('./helpers');
+const { apireq, aliceCookie, bobCookie, createDoc, createVariant, AUTH_DIR } = require('./helpers');
 
 test.use({ storageState: path.join(AUTH_DIR, 'alice.json') });
 
@@ -102,4 +102,29 @@ test('the lines around a change are fetched from the neighbouring pages of a pag
     await expect(preview.locator('.preview-line').first()).toContainText('Paged line 1 here');
     await expect(preview.locator('.preview-line').last()).toContainText('Paged line 7 here');
     await expect(preview.locator('.preview-line:not(.preview-context)')).toContainText('Paged line 4 here');
+});
+
+test('US-2 step 4: an amber line names its proposals in the tooltip and opens the first one on click', async ({ page }) => {
+    await page.goto(`/#/documents/${docId}`);
+    const line = page.locator('.line-text[data-variant-id]').first();
+    await expect(line).toHaveAttribute('title', /Proposal #\d+/);
+    await line.click();
+    await expect(page).toHaveURL(new RegExp(`#/variants/${varId}$`));
+});
+
+test('activity feed: All shows other members, Mine only my own actions', async ({ page }) => {
+    const actDoc = await createDoc('Activity toggle doc', 'Something happens here.');
+    const actVar = await createVariant(actDoc, { char_start: 0, char_end: 9, new_text: 'Nothing', title: 'Activity toggle proposal' });
+    await apireq('POST', `/documents/${actDoc}/access`, { body: { email: 'bob@e2e.test', access_level: 'commenter' }, cookie: aliceCookie() });
+    await apireq('POST', `/variants/${actVar}/comments`, { body: { text: 'Bob was here' }, cookie: bobCookie() });
+
+    await page.goto('/#/activity');
+    await expect(page.locator('#act-all-btn')).toHaveClass(/btn-primary/);
+    await expect(page.locator('.activity-item', { hasText: 'Activity toggle doc' }).filter({ hasText: 'bob' }).first()).toBeVisible();
+
+    await page.locator('#act-mine-btn').click();
+    await expect(page.locator('#act-mine-btn')).toHaveClass(/btn-primary/);
+    await expect(page.locator('.activity-item').first()).toBeVisible();
+    await expect(page.locator('.activity-item', { hasText: 'Activity toggle doc' }).filter({ hasText: 'bob' })).toHaveCount(0);
+    await expect(page.locator('.activity-item', { hasText: 'Activity toggle doc' }).filter({ hasText: 'Alice E2E' }).first()).toBeVisible();
 });
